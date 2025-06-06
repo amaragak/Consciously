@@ -1,0 +1,1 @@
+chrome.action.onClicked.addListener(e=>{chrome.tabs.create({url:chrome.runtime.getURL("newtab.html")})});chrome.runtime.onInstalled.addListener(()=>{console.log("Consciously Extension installed")});chrome.runtime.onMessage.addListener((e,n,t)=>(e.action==="openFocusApp"&&(chrome.tabs.create({url:chrome.runtime.getURL("newtab.html")}),t({success:!0})),!0));
