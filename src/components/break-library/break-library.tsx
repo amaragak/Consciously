@@ -1,147 +1,62 @@
-import { useState } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
-
-interface BreakItem {
-  id: string
-  name: string
-  category: string
-  duration: number
-  color: string
-}
+import { X } from "lucide-react"
 
 interface BreakLibraryProps {
   isOpen: boolean
   onToggle: () => void
-  onBreakSelect: (breakItem: BreakItem) => void
-  selectedBreak: BreakItem | null
+  onBreakSelect: (breakItem: any) => void
+  selectedBreak: any
   shouldCollapse: boolean
 }
 
-const breakItems: BreakItem[] = [
-  { id: "1", name: "Stretching", category: "Physical", duration: 5, color: "bg-yellow-200 text-yellow-800" },
-  { id: "2", name: "Mindfulness", category: "Mindful", duration: 10, color: "bg-green-200 text-green-800" },
-  { id: "3", name: "Journaling", category: "Creative", duration: 15, color: "bg-blue-200 text-blue-800" },
-  { id: "4", name: "Deep Breathing", category: "Stillness", duration: 5, color: "bg-purple-200 text-purple-800" },
-  { id: "5", name: "Quick Walk", category: "Physical", duration: 10, color: "bg-orange-200 text-orange-800" },
-  { id: "6", name: "Meditation", category: "Mindful", duration: 20, color: "bg-indigo-200 text-indigo-800" },
-  { id: "7", name: "Power Nap", category: "Stillness", duration: 15, color: "bg-gray-200 text-gray-800" },
-  { id: "8", name: "Creative Writing", category: "Creative", duration: 10, color: "bg-pink-200 text-pink-800" },
-]
+export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selectedBreak, shouldCollapse }: BreakLibraryProps) {
+  const breakActivities = [
+    { name: "Stretching", bgColor: "bg-yellow-100", textColor: "text-gray-800", duration: 5 },
+    { name: "Mindfulness", bgColor: "bg-green-100", textColor: "text-gray-800", duration: 10 },
+    { name: "Journaling", bgColor: "bg-blue-100", textColor: "text-gray-800", duration: 15 },
+    { name: "Deep Breathing", bgColor: "bg-purple-100", textColor: "text-gray-800", duration: 5 },
+    { name: "Quick Walk", bgColor: "bg-orange-100", textColor: "text-gray-800", duration: 10 },
+    { name: "Meditation", bgColor: "bg-blue-200", textColor: "text-gray-800", duration: 15 },
+    { name: "Power Nap", bgColor: "bg-gray-100", textColor: "text-gray-800", duration: 20 },
+    { name: "Creative Writing", bgColor: "bg-pink-100", textColor: "text-gray-800", duration: 15 }
+  ]
 
-const categories = ["All", "Mindful", "Creative", "Physical", "Stillness", "Duration"]
-const durations = ["All", "5 min", "10 min", "15 min", "20 min"]
-
-export default function BreakLibrary({
-  isOpen,
-  onToggle,
-  onBreakSelect,
-  selectedBreak,
-  shouldCollapse,
-}: BreakLibraryProps) {
-  const [selectedCategory, setSelectedCategory] = useState("All")
-  const [selectedDuration, setSelectedDuration] = useState("All")
-  const [hoveredCard, setHoveredCard] = useState<string | null>(null)
-
-  const filteredBreaks = breakItems.filter((item) => {
-    const categoryMatch =
-      selectedCategory === "All" || selectedCategory === "Duration" || item.category === selectedCategory
-    const durationMatch =
-      selectedDuration === "All" || item.duration === Number.parseInt(selectedDuration.split(" ")[0])
-    return categoryMatch && durationMatch
-  })
-
-  const effectiveIsOpen = isOpen && !shouldCollapse
+  const handleBreakSelect = (activity: any) => {
+    onBreakSelect(activity)
+  }
 
   return (
-    <>
-      {/* Toggle Button */}
-      <div className="fixed left-6 top-1/2 transform -translate-y-1/2 z-50">
-        <button
-          onClick={onToggle}
-          className="bg-slate-800/80 hover:bg-slate-700/80 text-white rounded-r-xl p-3 transition-all duration-300 shadow-xl border-l-0 border border-slate-600/50"
-        >
-          {effectiveIsOpen ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-        </button>
-      </div>
-
-      {/* Break Library Panel */}
-      <div
-        className={`fixed left-0 top-1/2 transform -translate-y-1/2 z-40 transition-all duration-300 ${
-          effectiveIsOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="bg-slate-800/90 backdrop-blur-xl rounded-r-2xl p-4 border border-slate-700/50 shadow-2xl w-72 max-h-[500px]">
-          <h2 className="text-xl font-semibold text-white mb-4">Break Library</h2>
-
-          {/* Category Filters */}
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {categories.map((category) => (
-              <button
-                key={category}
-                onClick={() => {
-                  setSelectedCategory(category)
-                  if (category !== "Duration") setSelectedDuration("All")
-                }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${
-                  selectedCategory === category
-                    ? "bg-white text-slate-800"
-                    : "bg-slate-700/50 text-slate-300 hover:bg-slate-600/50"
-                }`}
-              >
-                {category}
-              </button>
-            ))}
+    <div className={`fixed left-0 top-1/2 transform -translate-y-1/2 z-30 transition-transform duration-500 ease-in-out font-['Poppins'] ${
+      isOpen ? 'translate-x-0' : '-translate-x-full'
+    }`}>
+      <div className="w-80">
+        <div className="bg-white rounded-r-3xl p-6 shadow-2xl relative">
+          <div className="relative mb-6">
+            <h1 className="text-2xl font-bold text-gray-900 text-center font-['Poppins']">Break Library</h1>
+            <div 
+              className="absolute top-0 right-0 bg-gray-100 rounded-full w-7 h-7 flex items-center justify-center cursor-pointer hover:bg-gray-200 transition-colors"
+              onClick={onToggle}
+            >
+              <X className="w-4 h-4 text-gray-600" />
+            </div>
           </div>
 
-          {/* Duration Filter */}
-          {selectedCategory === "Duration" && (
-            <div className="flex flex-wrap gap-1.5 mb-4">
-              {durations.map((duration) => (
-                <button
-                  key={duration}
-                  onClick={() => setSelectedDuration(duration)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${
-                    selectedDuration === duration
-                      ? "bg-cyan-400 text-slate-800"
-                      : "bg-slate-700/50 text-slate-300 hover:bg-slate-600/50"
-                  }`}
-                >
-                  {duration}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Break Items - 2x2 Grid with Invisible Scrollbar */}
-          <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-            {filteredBreaks.map((breakItem) => (
-              <button
-                key={breakItem.id}
-                onClick={() => onBreakSelect(breakItem)}
-                onMouseEnter={() => setHoveredCard(breakItem.id)}
-                onMouseLeave={() => setHoveredCard(null)}
-                className={`h-20 p-3 rounded-xl text-left transition-all duration-200 relative flex flex-col justify-center ${
-                  selectedBreak?.id === breakItem.id
-                    ? `${breakItem.color} ring-2 ring-white ring-offset-2 ring-offset-slate-800`
-                    : breakItem.color
-                } ${hoveredCard === breakItem.id ? "scale-110 z-10 shadow-xl" : "hover:scale-105"}`}
+          <div className="grid grid-cols-2 gap-3">
+            {breakActivities.map((activity, index) => (
+              <div
+                key={index}
+                onClick={() => handleBreakSelect(activity)}
+                className={`${activity.bgColor} ${activity.textColor} h-20 rounded-2xl shadow-inner transition-transform hover:scale-105 cursor-pointer flex items-center justify-center ${
+                  selectedBreak?.name === activity.name ? 'ring-2 ring-blue-500 ring-offset-2' : ''
+                }`}
               >
-                <div className="font-medium text-sm truncate">{breakItem.name}</div>
-                <div className="text-xs opacity-80">{breakItem.duration} min</div>
-
-                {/* Hover Content */}
-                {hoveredCard === breakItem.id && (
-                  <div className="absolute inset-0 bg-black/80 text-white p-3 rounded-xl flex flex-col justify-center">
-                    <div className="font-medium text-sm mb-1">{breakItem.name}</div>
-                    <div className="text-xs opacity-90">{breakItem.duration} minutes</div>
-                    <div className="text-xs opacity-75 mt-1">{breakItem.category}</div>
-                  </div>
-                )}
-              </button>
+                <div className="text-base font-medium text-center font-['Poppins']">
+                  {activity.name}
+                </div>
+              </div>
             ))}
           </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }

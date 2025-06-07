@@ -566,18 +566,37 @@ function FocusScreenContent() {
           </Button>
         </div>
 
-        {/* Break Library */}
-        <BreakLibrary
-          isOpen={showBreakLibrary}
-          onToggle={toggleBreakLibrary}
-          onBreakSelect={handleBreakSelect}
-          selectedBreak={selectedBreak}
-          shouldCollapse={shouldCollapseBreakLibrary}
-        />
+        {/* Break Library - Only show in BREAK mode */}
+        {mode === "BREAK" && (
+          <>
+            {/* Play Button - Only show when library is closed */}
+            {!showBreakLibrary && (
+              <div className="fixed left-6 top-1/2 transform -translate-y-1/2 z-40">
+                <button
+                  onClick={toggleBreakLibrary}
+                  className="bg-white hover:bg-gray-100 text-gray-800 rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+            )}
+            
+            {/* Break Library */}
+            <BreakLibrary
+              isOpen={showBreakLibrary}
+              onToggle={toggleBreakLibrary}
+              onBreakSelect={handleBreakSelect}
+              selectedBreak={selectedBreak}
+              shouldCollapse={shouldCollapseBreakLibrary}
+            />
+          </>
+        )}
 
         {/* Audio Player */}
         {showAudioPlayer && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
             <div className="relative">
               <button
                 onClick={() => setShowAudioPlayer(false)}
@@ -594,7 +613,7 @@ function FocusScreenContent() {
 
         {/* Video Player */}
         {showVideoPlayer && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
             <div className="relative">
               <button
                 onClick={() => setShowVideoPlayer(false)}
