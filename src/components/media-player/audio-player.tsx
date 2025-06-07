@@ -1,155 +1,226 @@
-import type React from "react"
+import React, { useState, useEffect } from 'react';
+import { Volume2, Square, Play, RotateCcw, RotateCw, Moon } from 'lucide-react';
 
-import { useState, useRef, useEffect } from "react"
-import { Play, Pause, Minimize2, X, Volume2 } from "lucide-react"
+export default function MindfulnessPlayer() {
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false);
+  const [volume, setVolume] = useState(60);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [animationFrame, setAnimationFrame] = useState(0);
 
-interface AudioPlayerProps {
-  isOpen: boolean
-  onClose: () => void
-  breakTitle: string
-  isMinimized: boolean
-  onToggleMinimize: () => void
-  onPlay: () => void
-}
-
-export default function AudioPlayer({
-  isOpen,
-  onClose,
-  breakTitle,
-  isMinimized,
-  onToggleMinimize,
-  onPlay,
-}: AudioPlayerProps) {
-  const [isPlaying, setIsPlaying] = useState(false)
-  const [volume, setVolume] = useState(50)
-  const [position, setPosition] = useState({ x: 24, y: 24 })
-  const [isDragging, setIsDragging] = useState(false)
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 })
-  const dragRef = useRef<HTMLDivElement>(null)
-
-  const handlePlay = () => {
-    if (!isPlaying) {
-      onPlay() // Start the timer
-    }
-    setIsPlaying(!isPlaying)
-  }
-
-  // Dragging functionality for minimized player
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (isMinimized) {
-      setIsDragging(true)
-      setDragStart({
-        x: e.clientX - position.x,
-        y: e.clientY - position.y,
-      })
-    }
-  }
-
-  const handleMouseMove = (e: MouseEvent) => {
-    if (isDragging && isMinimized) {
-      setPosition({
-        x: e.clientX - dragStart.x,
-        y: e.clientY - dragStart.y,
-      })
-    }
-  }
-
-  const handleMouseUp = () => {
-    setIsDragging(false)
-  }
-
+  // Animation loop for dynamic waveform
   useEffect(() => {
-    if (isDragging) {
-      document.addEventListener("mousemove", handleMouseMove)
-      document.addEventListener("mouseup", handleMouseUp)
-      return () => {
-        document.removeEventListener("mousemove", handleMouseMove)
-        document.removeEventListener("mouseup", handleMouseUp)
-      }
+    let frameId: number;
+    
+    if (isPlaying) {
+      const animate = () => {
+        setAnimationFrame(prev => prev + 1);
+        frameId = requestAnimationFrame(animate);
+      };
+      frameId = requestAnimationFrame(animate);
     }
-  }, [isDragging, dragStart])
+    
+    return () => {
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+      }
+    };
+  }, [isPlaying]);
 
-  if (!isOpen) return null
+  // Keyboard controls for volume
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (showVolumeSlider) {
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setVolume(prev => Math.min(100, prev + 5));
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setVolume(prev => Math.max(0, prev - 5));
+        } else if (e.key === 'Escape') {
+          setShowVolumeSlider(false);
+        }
+      }
+    };
 
-  if (isMinimized) {
-    return (
-      <div
-        ref={dragRef}
-        className="fixed z-50 cursor-move"
-        style={{ left: position.x, top: position.y }}
-        onMouseDown={handleMouseDown}
-      >
-        <div className="bg-slate-800/90 backdrop-blur-xl rounded-xl p-4 border border-slate-700/50 shadow-xl">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handlePlay}
-              className="bg-white/20 hover:bg-white/30 text-white rounded-full w-10 h-10 flex items-center justify-center"
-            >
-              {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-            </button>
-            <div className="text-white text-sm font-medium">{breakTitle}</div>
-            <button onClick={onToggleMinimize} className="text-white/70 hover:text-white p-1">
-              <Minimize2 className="w-4 h-4" />
-            </button>
-          </div>
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [showVolumeSlider]);
+  
+  return (
+    <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8">
+      {/* Header Section */}
+      <div className="text-center mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
+          Mindfulness
+        </h1>
+        <p className="text-gray-500 text-lg">
+          Follow along with the audio
+        </p>
+      </div>
+
+      {/* Waveform Section */}
+      <div className="bg-gray-50 rounded-2xl p-6 mb-8">
+        <div className="flex items-end justify-center space-x-1 h-24" style={{ perspective: '1000px' }}>
+          {/* Dynamic 3D waveform bars */}
+          {[20, 35, 25, 45, 30, 55, 25, 65, 40, 30, 50, 35, 70, 45, 25, 60, 35, 45, 30, 55, 25, 40, 35, 65, 30, 45, 25, 55, 35].map((baseHeight, index) => {
+            const time = animationFrame * 0.1;
+            const dynamicHeight = isPlaying 
+              ? Math.max(10, baseHeight + Math.sin(time + index * 0.5) * 20)
+              : baseHeight;
+            const rotationY = isPlaying 
+              ? Math.sin(time * 0.3 + index * 0.2) * 8 
+              : 0;
+            const verticalMovement = isPlaying 
+              ? Math.sin(time * 0.4 + index * 0.3) * 8 
+              : 0;
+            
+            return (
+              <div
+                key={index}
+                className="rounded-sm transition-all duration-100 transform-gpu"
+                style={{
+                  width: '5px',
+                  height: `${dynamicHeight}%`,
+                  minHeight: '8px',
+                  transformStyle: 'preserve-3d',
+                  transform: `translateY(${verticalMovement}px) rotateY(${rotationY}deg) rotateX(${isPlaying ? Math.sin(time + index) * 3 : 0}deg) scaleZ(${isPlaying ? 1.3 : 1})`,
+                  boxShadow: isPlaying 
+                    ? `0 ${4 + Math.sin(time + index) * 2}px ${8 + Math.sin(time + index) * 4}px rgba(${Math.sin(time + index) * 127 + 127}, ${Math.cos(time + index) * 127 + 127}, ${Math.sin(time + index * 2) * 127 + 127}, 0.4)` 
+                    : '0 2px 4px rgba(37, 99, 235, 0.1)',
+                  background: isPlaying 
+                    ? `linear-gradient(${45 + Math.sin(time + index) * 60}deg, 
+                        hsl(${(time * 20 + index * 15) % 360}, 70%, 60%), 
+                        hsl(${(time * 25 + index * 20 + 60) % 360}, 80%, 65%), 
+                        hsl(${(time * 30 + index * 25 + 120) % 360}, 75%, 70%))` 
+                    : `hsl(${(index * 12) % 360}, 60%, 55%)`,
+                  filter: isPlaying ? `saturate(1.5) brightness(1.1)` : 'none'
+                }}
+              />
+            );
+          })}
         </div>
       </div>
-    )
-  }
 
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-slate-800/95 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50 shadow-2xl w-96">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-xl font-semibold text-white">Audio Guide</h3>
-          <div className="flex gap-2">
-            <button onClick={onToggleMinimize} className="text-white/70 hover:text-white p-1">
-              <Minimize2 className="w-5 h-5" />
+      {/* Time and Progress */}
+      <div className="mb-6">
+        <div className="flex items-center space-x-3">
+          {/* Volume Control */}
+          <div className="relative">
+            <button 
+              onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+              className="hover:bg-gray-100 rounded-full p-2 transition-colors"
+            >
+              <Volume2 className="w-5 h-5 text-gray-600" />
             </button>
-            <button onClick={onClose} className="text-white/70 hover:text-white p-1">
-              <X className="w-5 h-5" />
-            </button>
+            
+            {/* Enhanced Vertical Volume Slider */}
+            {showVolumeSlider && (
+              <div className="absolute left-1/2 transform -translate-x-1/2 bottom-full mb-3 bg-white rounded-2xl shadow-xl p-4 z-20 border border-gray-100">
+                {/* Volume Level Display */}
+                <div className="text-center mb-3">
+                  <span className="text-sm font-semibold text-gray-700">{Math.round(volume)}</span>
+                </div>
+                
+                {/* Vertical Slider Track */}
+                <div className="relative h-32 w-6 bg-gray-200 rounded-full mx-auto">
+                  {/* Fill */}
+                  <div 
+                    className="absolute bottom-0 bg-black rounded-full transition-all duration-200 ease-out"
+                    style={{ 
+                      height: `${volume}%`,
+                      width: '100%'
+                    }}
+                  />
+                  
+                  {/* Slider Handle */}
+                  <div 
+                    className="absolute w-5 h-5 bg-white border-2 border-black rounded-full shadow-lg transform -translate-x-1/2 -translate-y-1/2 cursor-pointer hover:scale-110 transition-transform"
+                    style={{ 
+                      left: '50%',
+                      bottom: `${volume}%`
+                    }}
+                  />
+                  
+                  {/* Hidden input for mouse/touch interaction */}
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={volume}
+                    onChange={(e) => setVolume(Number(e.target.value))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setVolume(prev => Math.min(100, prev + 5));
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setVolume(prev => Math.max(0, prev - 5));
+                      }
+                    }}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    style={{ 
+                      writingMode: 'bt-lr' as any,
+                      WebkitAppearance: 'slider-vertical'
+                    }}
+                  />
+                </div>
+                
+                {/* Volume Icon at Bottom */}
+                <div className="flex justify-center mt-3">
+                  <Volume2 className="w-4 h-4 text-gray-400" />
+                </div>
+                
+                {/* Instructions */}
+                <div className="text-xs text-gray-500 text-center mt-2">
+                  ↑↓ to adjust
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-
-        <div className="text-center mb-8">
-          <h4 className="text-lg font-medium text-white mb-2">{breakTitle}</h4>
-          <p className="text-slate-300">Follow along with the guided audio</p>
-        </div>
-
-        <div className="flex justify-center mb-6">
-          <button
-            onClick={handlePlay}
-            className="bg-white/20 hover:bg-white/30 text-white rounded-full w-16 h-16 flex items-center justify-center transition-all duration-200"
-          >
-            {isPlaying ? <Pause className="w-8 h-8" /> : <Play className="w-8 h-8" />}
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <Volume2 className="w-5 h-5 text-white" />
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
-              className="flex-1 h-2 bg-slate-600 rounded-lg appearance-none cursor-pointer"
-            />
+          
+          {/* Progress Bar with Time Labels */}
+          <span className="text-sm font-medium text-gray-600">0:50</span>
+          <div className="flex-1 bg-gray-200 rounded-full h-2 relative">
+            <div className="bg-black h-2 rounded-full" style={{ width: '17%' }}></div>
+            <div 
+              className="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-black rounded-full shadow-md"
+              style={{ left: '17%', marginLeft: '-8px' }}
+            ></div>
           </div>
-
-          <div className="bg-slate-700/50 rounded-lg p-3">
-            <div className="flex justify-between text-sm text-slate-300 mb-1">
-              <span>0:00</span>
-              <span>5:00</span>
-            </div>
-            <div className="w-full bg-slate-600 rounded-full h-1">
-              <div className="bg-white h-1 rounded-full w-1/4"></div>
-            </div>
-          </div>
+          <span className="text-sm font-medium text-gray-600">5:00</span>
         </div>
+      </div>
+
+      {/* Control Buttons */}
+      <div className="flex items-center justify-center space-x-4">
+        {/* -10 Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-sm font-semibold text-gray-700">-10</span>
+        </button>
+
+        {/* Stop Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <Square className="w-5 h-5 text-gray-700 fill-current" />
+        </button>
+
+        {/* Play Button */}
+        <button 
+          onClick={() => setIsPlaying(!isPlaying)}
+          className="bg-black hover:bg-gray-800 transition-colors rounded-full w-14 h-14 flex items-center justify-center"
+        >
+          <Play className="w-6 h-6 text-white fill-current ml-1" />
+        </button>
+
+        {/* +10 Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-sm font-semibold text-gray-700">+10</span>
+        </button>
+
+        {/* Sleep/Snooze Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-lg font-bold text-gray-700">Z</span>
+        </button>
       </div>
     </div>
-  )
+  );
 }

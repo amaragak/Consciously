@@ -16,6 +16,7 @@ import TaskManager from "@/components/task-panel/task-manager"
 import NotesOverlay from "@/components/notes-panel/notes-overlay"
 import FocusStatsCompact from "@/components/focus-screen-menus/focus-stats-compact"
 import BreakStatsCompact from "@/components/focus-screen-menus/break-stats-compact"
+import Calendar from "@/components/calendar/calendar"
 
 type FocusMode = "FOCUS" | "BREAK"
 
@@ -111,6 +112,7 @@ function FocusScreenContent() {
   const [showTaskManager, setShowTaskManager] = useState(false)
   const [showNotesOverlay, setShowNotesOverlay] = useState(false)
   const [showFocusStatsPanel, setShowFocusStatsPanel] = useState(false)
+  const [showCalendar, setShowCalendar] = useState(false)
 
   const intentionInputRef = useRef<HTMLInputElement>(null)
   const focusStatsButtonRef = useRef<HTMLButtonElement>(null)
@@ -350,8 +352,28 @@ function FocusScreenContent() {
           </Button>
         </div>
 
-        {/* Focus Stats Button - Top Right */}
-        <div className="fixed top-6 right-6 z-50">
+        {/* Focus Stats and Calendar Buttons - Top Right */}
+        <div className="fixed top-6 right-6 z-50 flex gap-4">
+          {/* Calendar Button */}
+          <div className="relative">
+            <Button
+              onClick={() => setShowCalendar(!showCalendar)}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </Button>
+
+            {/* Calendar Panel positioned as dropdown */}
+            {showCalendar && (
+              <div className="absolute top-full right-0 mt-2 z-50">
+                <Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />
+              </div>
+            )}
+          </div>
+
+          {/* Focus Stats Button */}
           <div className="relative">
             <Button
               ref={focusStatsButtonRef}
@@ -554,24 +576,38 @@ function FocusScreenContent() {
         />
 
         {/* Audio Player */}
-        <AudioPlayer
-          isOpen={showAudioPlayer}
-          onClose={() => setShowAudioPlayer(false)}
-          breakTitle={selectedBreak?.name || "Break"}
-          isMinimized={isAudioMinimized}
-          onToggleMinimize={() => setIsAudioMinimized(!isAudioMinimized)}
-          onPlay={() => startTimer("audio")}
-        />
+        {showAudioPlayer && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="relative">
+              <button
+                onClick={() => setShowAudioPlayer(false)}
+                className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
+              >
+                <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+              <AudioPlayer />
+            </div>
+          </div>
+        )}
 
         {/* Video Player */}
-        <VideoPlayer
-          isOpen={showVideoPlayer}
-          onClose={() => setShowVideoPlayer(false)}
-          breakTitle={selectedBreak?.name || "Break"}
-          isMinimized={isVideoMinimized}
-          onToggleMinimize={() => setIsVideoMinimized(!isVideoMinimized)}
-          onPlay={() => startTimer("video")}
-        />
+        {showVideoPlayer && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="relative">
+              <button
+                onClick={() => setShowVideoPlayer(false)}
+                className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
+              >
+                <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+              <VideoPlayer />
+            </div>
+          </div>
+        )}
 
         {/* Energy Level Popup */}
         <QuestionPopup
