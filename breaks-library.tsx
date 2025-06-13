@@ -1,9 +1,597 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { ChevronDown, ChevronRight, CheckCircle } from "lucide-react"
+import { ChevronDown, ChevronRight, CheckCircle, X, Volume2, Play, Pause, Square } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
+
+// Energy Level Prompt Component
+const EnergyLevelPrompt = ({ isOpen, onClose, onSubmit, title = "Describe your current energy levels?" }: {
+  isOpen: boolean
+  onClose: () => void
+  onSubmit: (level: number) => void
+  title?: string
+}) => {
+  const [selectedLevel, setSelectedLevel] = useState(5)
+
+  const handleSubmit = () => {
+    onSubmit(selectedLevel)
+    onClose()
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.9 }}
+        className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8 relative"
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="text-center mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
+            Energy Check
+          </h2>
+          <p className="text-gray-600 text-lg">
+            {title}
+          </p>
+        </div>
+
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <span className="text-sm text-gray-600">Low Energy</span>
+            <span className="text-sm text-gray-600">High Energy</span>
+          </div>
+          
+          <div className="relative">
+            <input
+              type="range"
+              min="1"
+              max="10"
+              value={selectedLevel}
+              onChange={(e) => setSelectedLevel(Number(e.target.value))}
+              className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer"
+              style={{
+                background: `linear-gradient(to right, #000000 0%, #000000 ${((selectedLevel-1)/9)*100}%, #e5e7eb ${((selectedLevel-1)/9)*100}%, #e5e7eb 100%)`
+              }}
+            />
+            <div 
+              className="absolute top-1/2 transform -translate-y-1/2 w-5 h-5 bg-black rounded-full shadow-md pointer-events-none"
+              style={{ left: `calc(${((selectedLevel-1)/9)*100}% - 10px)` }}
+            />
+          </div>
+          
+          <div className="flex justify-between mt-2 text-xs text-gray-500">
+            {[1,2,3,4,5,6,7,8,9,10].map(num => (
+              <span key={num}>{num}</span>
+            ))}
+          </div>
+          
+          <div className="text-center mt-4">
+            <span className="text-2xl font-bold text-gray-900">{selectedLevel}</span>
+          </div>
+        </div>
+
+        <button
+          onClick={handleSubmit}
+          className="w-full bg-black hover:bg-gray-800 text-white font-medium py-3 rounded-xl transition-colors"
+        >
+          Continue
+        </button>
+      </motion.div>
+    </div>
+  )
+}
+
+// Video Player Component
+const VideoPlayer = ({ onPlay }: { onPlay: () => void }) => {
+  const [volume, setVolume] = useState(75)
+  const [progress, setProgress] = useState(50)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false)
+
+  const handlePlay = () => {
+    setIsPlaying(!isPlaying)
+    if (!isPlaying) {
+      onPlay()
+    }
+  }
+
+  return (
+    <div className="max-w-lg mx-auto bg-white rounded-3xl shadow-lg p-8">
+      {/* Header */}
+      <div className="text-center mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2 font-sans">
+          Mindfulness
+        </h1>
+        <p className="text-gray-600 text-base font-sans">
+          Follow along with the guided video
+        </p>
+      </div>
+
+      {/* Video Player Area */}
+      <div className="bg-gray-100 rounded-2xl aspect-video mb-6 flex items-center justify-center relative overflow-hidden">
+        {/* Play Button */}
+        <button 
+          onClick={handlePlay}
+          className="bg-white rounded-full w-16 h-16 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 group"
+        >
+          <Play className="w-6 h-6 text-gray-700 ml-1 group-hover:text-gray-900 transition-colors" fill="currentColor" />
+        </button>
+      </div>
+      
+      {/* Progress Bar with Time Labels */}
+      <div className="flex items-center space-x-3 mb-8">
+        <div className="relative">
+          <button 
+            onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+            className="p-1 rounded hover:bg-gray-100 transition-colors"
+          >
+            <Volume2 className="w-5 h-5 text-gray-600" />
+          </button>
+          
+          {/* Vertical Volume Slider */}
+          {showVolumeSlider && (
+            <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-white rounded-full shadow-lg px-3 py-4 z-10 w-12">
+              <div className="h-20 flex flex-col items-center justify-end relative">
+                <div className="w-1 h-full bg-gray-200 rounded-full relative">
+                  <div 
+                    className="w-1 bg-black rounded-full absolute bottom-0 transition-all duration-150"
+                    style={{ height: `${volume}%` }}
+                  ></div>
+                  <div 
+                    className="w-3 h-3 bg-black rounded-full absolute left-1/2 transform -translate-x-1/2 cursor-pointer transition-all duration-150"
+                    style={{ bottom: `calc(${volume}% - 6px)` }}
+                  ></div>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={100 - volume}
+                  onChange={(e) => setVolume(100 - parseInt(e.target.value))}
+                  className="absolute w-full h-full opacity-0 cursor-pointer transform rotate-180"
+                  style={{ 
+                    writingMode: 'bt-lr',
+                    WebkitAppearance: 'slider-vertical'
+                  }}
+                />
+              </div>
+              <div className="text-xs text-gray-600 text-center mt-2 font-mono">{volume}</div>
+            </div>
+          )}
+        </div>
+        <span className="text-sm text-gray-600 font-mono leading-none">0:50</span>
+        <div className="flex-1 flex items-center">
+          <input
+            type="range"
+            min="0"
+            max="300"
+            value={progress}
+                               onChange={(e) => setProgress(Number(e.target.value))}
+            className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer slider"
+            style={{
+              background: `linear-gradient(to right, #000000 0%, #000000 ${(progress/300)*100}%, #e5e7eb ${(progress/300)*100}%, #e5e7eb 100%)`
+            }}
+          />
+        </div>
+        <span className="text-sm text-gray-600 font-mono leading-none">5:00</span>
+      </div>
+
+      {/* Control Buttons */}
+      <div className="flex items-center justify-center space-x-6">
+        <button className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors">
+          -10
+        </button>
+        
+        <button className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+          <Square className="w-5 h-5 text-gray-700" fill="currentColor" />
+        </button>
+        
+        <button 
+          onClick={handlePlay}
+          className="p-4 bg-black rounded-full hover:bg-gray-800 transition-colors"
+        >
+          {isPlaying ? (
+            <Pause className="w-6 h-6 text-white" fill="currentColor" />
+          ) : (
+            <Play className="w-6 h-6 text-white ml-0.5" fill="currentColor" />
+          )}
+        </button>
+        
+        <button className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors">
+          +10
+        </button>
+        
+        <button className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors">
+          Z
+        </button>
+      </div>
+
+      <style jsx>{`
+        .slider::-webkit-slider-thumb {
+          appearance: none;
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: #000000;
+          cursor: pointer;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .slider::-moz-range-thumb {
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          background: #000000;
+          cursor: pointer;
+          border: none;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+      `}</style>
+    </div>
+  )
+}
+
+// Audio Player Component
+const AudioPlayer = ({ onPlay }: { onPlay: () => void }) => {
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false)
+  const [volume, setVolume] = useState(60)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [animationFrame, setAnimationFrame] = useState(0)
+
+  // Animation loop for dynamic waveform
+  useEffect(() => {
+    let frameId
+    
+    if (isPlaying) {
+      const animate = () => {
+        setAnimationFrame(prev => prev + 1)
+        frameId = requestAnimationFrame(animate)
+      }
+      frameId = requestAnimationFrame(animate)
+    }
+    
+    return () => {
+      if (frameId) {
+        cancelAnimationFrame(frameId)
+      }
+    }
+  }, [isPlaying])
+
+  const handlePlay = () => {
+    setIsPlaying(!isPlaying)
+    if (!isPlaying) {
+      onPlay()
+    }
+  }
+
+  return (
+    <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8">
+      {/* Header Section */}
+      <div className="text-center mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
+          Mindfulness
+        </h1>
+        <p className="text-gray-500 text-lg">
+          Follow along with the audio
+        </p>
+      </div>
+
+      {/* Waveform Section */}
+      <div className="bg-gray-50 rounded-2xl p-6 mb-8">
+        <div className="flex items-end justify-center space-x-1 h-24" style={{ perspective: '1000px' }}>
+          {/* Dynamic 3D waveform bars */}
+          {[20, 35, 25, 45, 30, 55, 25, 65, 40, 30, 50, 35, 70, 45, 25, 60, 35, 45, 30, 55, 25, 40, 35, 65, 30, 45, 25, 55, 35].map((baseHeight, index) => {
+            const time = animationFrame * 0.1
+            const dynamicHeight = isPlaying 
+              ? Math.max(10, baseHeight + Math.sin(time + index * 0.5) * 20)
+              : baseHeight
+            const rotationY = isPlaying 
+              ? Math.sin(time * 0.3 + index * 0.2) * 8 
+              : 0
+            const verticalMovement = isPlaying 
+              ? Math.sin(time * 0.4 + index * 0.3) * 8 
+              : 0
+            
+            return (
+              <div
+                key={index}
+                className="rounded-sm transition-all duration-100 transform-gpu"
+                style={{
+                  width: '5px',
+                  height: `${dynamicHeight}%`,
+                  minHeight: '8px',
+                  transformStyle: 'preserve-3d',
+                  transform: `translateY(${verticalMovement}px) rotateY(${rotationY}deg) rotateX(${isPlaying ? Math.sin(time + index) * 3 : 0}deg) scaleZ(${isPlaying ? 1.3 : 1})`,
+                  boxShadow: isPlaying 
+                    ? `0 ${4 + Math.sin(time + index) * 2}px ${8 + Math.sin(time + index) * 4}px rgba(${Math.sin(time + index) * 127 + 127}, ${Math.cos(time + index) * 127 + 127}, ${Math.sin(time + index * 2) * 127 + 127}, 0.4)` 
+                    : '0 2px 4px rgba(37, 99, 235, 0.1)',
+                  background: isPlaying 
+                    ? `linear-gradient(${45 + Math.sin(time + index) * 60}deg, 
+                        hsl(${(time * 20 + index * 15) % 360}, 70%, 60%), 
+                        hsl(${(time * 25 + index * 20 + 60) % 360}, 80%, 65%), 
+                        hsl(${(time * 30 + index * 25 + 120) % 360}, 75%, 70%))` 
+                    : `hsl(${(index * 12) % 360}, 60%, 55%)`,
+                  filter: isPlaying ? `saturate(1.5) brightness(1.1)` : 'none'
+                }}
+              />
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Time and Progress */}
+      <div className="mb-6">
+        <div className="flex items-center space-x-3">
+          {/* Volume Control */}
+          <div className="relative">
+            <button 
+              onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+              className="hover:bg-gray-100 rounded-full p-2 transition-colors"
+            >
+              <Volume2 className="w-5 h-5 text-gray-600" />
+            </button>
+            
+            {/* Enhanced Vertical Volume Slider */}
+            {showVolumeSlider && (
+              <div className="absolute left-1/2 transform -translate-x-1/2 bottom-full mb-3 bg-white rounded-2xl shadow-xl p-4 z-20 border border-gray-100">
+                {/* Volume Level Display */}
+                <div className="text-center mb-3">
+                  <span className="text-sm font-semibold text-gray-700">{Math.round(volume)}</span>
+                </div>
+                
+                {/* Vertical Slider Track */}
+                <div className="relative h-32 w-6 bg-gray-200 rounded-full mx-auto">
+                  {/* Fill */}
+                  <div 
+                    className="absolute bottom-0 bg-black rounded-full transition-all duration-200 ease-out"
+                    style={{ 
+                      height: `${volume}%`,
+                      width: '100%'
+                    }}
+                  />
+                  
+                  {/* Slider Handle */}
+                  <div 
+                    className="absolute w-5 h-5 bg-white border-2 border-black rounded-full shadow-lg transform -translate-x-1/2 -translate-y-1/2 cursor-pointer hover:scale-110 transition-transform"
+                    style={{ 
+                      left: '50%',
+                      bottom: `${volume}%`
+                    }}
+                  />
+                  
+                  {/* Hidden input for mouse/touch interaction */}
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={volume}
+                    onChange={(e) => setVolume(Number(e.target.value))}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    style={{ 
+                      writingMode: 'bt-lr',
+                      WebkitAppearance: 'slider-vertical'
+                    }}
+                  />
+                </div>
+                
+                {/* Volume Icon at Bottom */}
+                <div className="flex justify-center mt-3">
+                  <Volume2 className="w-4 h-4 text-gray-400" />
+                </div>
+              </div>
+            )}
+          </div>
+          
+          {/* Progress Bar with Time Labels */}
+          <span className="text-sm font-medium text-gray-600">0:50</span>
+          <div className="flex-1 bg-gray-200 rounded-full h-2 relative">
+            <div className="bg-black h-2 rounded-full" style={{ width: '17%' }}></div>
+            <div 
+              className="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-black rounded-full shadow-md"
+              style={{ left: '17%', marginLeft: '-8px' }}
+            ></div>
+          </div>
+          <span className="text-sm font-medium text-gray-600">5:00</span>
+        </div>
+      </div>
+
+      {/* Control Buttons */}
+      <div className="flex items-center justify-center space-x-4">
+        {/* -10 Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-sm font-semibold text-gray-700">-10</span>
+        </button>
+
+        {/* Stop Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <Square className="w-5 h-5 text-gray-700 fill-current" />
+        </button>
+
+        {/* Play Button */}
+        <button 
+          onClick={handlePlay}
+          className="bg-black hover:bg-gray-800 transition-colors rounded-full w-14 h-14 flex items-center justify-center"
+        >
+          <Play className="w-6 h-6 text-white fill-current ml-1" />
+        </button>
+
+        {/* +10 Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-sm font-semibold text-gray-700">+10</span>
+        </button>
+
+        {/* Sleep/Snooze Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-lg font-bold text-gray-700">Z</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// Break Selection Modal Component
+const BreakSelectionModal = ({ isOpen, onClose, breakItem }: {
+  isOpen: boolean
+  onClose: () => void
+  breakItem: any
+}) => {
+  const [showEnergyPrompt, setShowEnergyPrompt] = useState(false)
+  const [showEndEnergyPrompt, setShowEndEnergyPrompt] = useState(false)
+  const [selectedBreakType, setSelectedBreakType] = useState<string | null>(null)
+  const [showPlayer, setShowPlayer] = useState(false)
+
+  const handleBreakTypeSelect = (type: string) => {
+    setSelectedBreakType(type)
+    setShowEnergyPrompt(true)
+  }
+
+  const handleEnergySubmit = (level: number) => {
+    console.log(`Starting ${selectedBreakType} break with energy level: ${level}`)
+    setShowPlayer(true)
+    // For demo, we'll show the end prompt after 5 seconds
+    setTimeout(() => {
+      setShowEndEnergyPrompt(true)
+    }, 5000)
+  }
+
+  const handleEndEnergySubmit = (level: number) => {
+    console.log(`Ending break with energy level: ${level}`)
+    onClose()
+    setSelectedBreakType(null)
+    setShowEnergyPrompt(false)
+    setShowEndEnergyPrompt(false)
+    setShowPlayer(false)
+  }
+
+  const handlePlayerPlay = () => {
+    // Player is already shown, this is just for the player's internal play functionality
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <>
+      <AnimatePresence>
+        {isOpen && !showEnergyPrompt && !showEndEnergyPrompt && !showPlayer && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl p-8 relative"
+            >
+              <button
+                onClick={onClose}
+                className="absolute top-6 right-6 text-gray-400 hover:text-gray-600 z-10"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              <div className="text-center mb-8">
+                <h2 className="text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                  How would you like to start your break?
+                </h2>
+                <p className="text-gray-600 text-lg">
+                  Choose your preferred break experience
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                {/* Video Break Option */}
+                <button
+                  onClick={() => handleBreakTypeSelect('video')}
+                  className="group p-8 bg-gray-50 rounded-2xl hover:bg-gray-100 transition-colors text-center"
+                >
+                  <div className="w-20 h-20 mx-auto mb-4 bg-white rounded-2xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow">
+                    <Play className="w-8 h-8 text-gray-700 ml-1" fill="currentColor" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">Video Break</h3>
+                  <p className="text-gray-600">Follow along with guided visual content</p>
+                </button>
+
+                {/* Audio Break Option */}
+                <button
+                  onClick={() => handleBreakTypeSelect('audio')}
+                  className="group p-8 bg-gray-50 rounded-2xl hover:bg-gray-100 transition-colors text-center"
+                >
+                  <div className="w-20 h-20 mx-auto mb-4 bg-white rounded-2xl flex items-center justify-center shadow-lg group-hover:shadow-xl transition-shadow">
+                    <div className="flex items-end space-x-1 h-8">
+                      {[3, 6, 4, 8, 5, 7, 4].map((height, index) => (
+                        <div
+                          key={index}
+                          className="w-1 bg-gray-700 rounded-full transition-all duration-300 group-hover:bg-teal-600"
+                          style={{ height: `${height * 2}px` }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">Audio Break</h3>
+                  <p className="text-gray-600">Listen to guided audio instructions</p>
+                </button>
+              </div>
+
+              <div className="text-center">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Continue to Extension</h3>
+                <p className="text-gray-600 text-sm">
+                  Your break session will continue in the browser extension for the full experience
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* Show Selected Player */}
+        {isOpen && showPlayer && !showEnergyPrompt && !showEndEnergyPrompt && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="relative"
+            >
+              <button
+                onClick={onClose}
+                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10 bg-white rounded-full p-2 shadow-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              {selectedBreakType === 'video' ? (
+                <VideoPlayer onPlay={handlePlayerPlay} />
+              ) : (
+                <AudioPlayer onPlay={handlePlayerPlay} />
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <EnergyLevelPrompt
+        isOpen={showEnergyPrompt}
+        onClose={() => setShowEnergyPrompt(false)}
+        onSubmit={handleEnergySubmit}
+        title="Describe your current energy levels?"
+      />
+
+      <EnergyLevelPrompt
+        isOpen={showEndEnergyPrompt}
+        onClose={() => setShowEndEnergyPrompt(false)}
+        onSubmit={handleEndEnergySubmit}
+        title="How are your energy levels now?"
+      />
+    </>
+  )
+}
 
 // Icons for break types
 const BreakIcons = {
@@ -375,6 +963,8 @@ export default function BreaksLibrary({ onNavigateToGrowthPillars }: BreaksLibra
     skillUp: true,
   })
   const [activeCategory, setActiveCategory] = useState("all")
+  const [showBreakModal, setShowBreakModal] = useState(false)
+  const [selectedBreak, setSelectedBreak] = useState<any>(null)
 
   const toggleFilter = (category, value) => {
     setFilters((prev) => ({
@@ -595,7 +1185,10 @@ export default function BreaksLibrary({ onNavigateToGrowthPillars }: BreaksLibra
                   {/* Start Break Button */}
                   <Button
                     className="w-full bg-teal-900 hover:bg-teal-800 text-white font-medium py-2.5 rounded-xl transition-colors"
-                    onClick={() => console.log(`Starting ${breakItem.title}`)}
+                    onClick={() => {
+                      setSelectedBreak(breakItem)
+                      setShowBreakModal(true)
+                    }}
                   >
                     Start Break
                   </Button>
@@ -638,6 +1231,16 @@ export default function BreaksLibrary({ onNavigateToGrowthPillars }: BreaksLibra
           </div>
         )}
       </div>
+
+      {/* Break Selection Modal */}
+      <BreakSelectionModal
+        isOpen={showBreakModal}
+        onClose={() => {
+          setShowBreakModal(false)
+          setSelectedBreak(null)
+        }}
+        breakItem={selectedBreak}
+      />
     </div>
   )
 }
