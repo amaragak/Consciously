@@ -11,7 +11,7 @@ import SoundscapesMenu from "./components/focus-screen-menus/soundscapes-menu"
 import SiteBlockerMenu from "./components/focus-screen-menus/site-blocker-menu"
 import TabStashMenu from "./components/focus-screen-menus/tab-stash-menu"
 import CompactSettingsMenu from "./components/focus-screen-menus/compact-settings-menu"
-import { Settings, CheckCircle, NotebookText, BarChart3, XCircle, Clock, Volume2, Video, Play, Pause } from "lucide-react"
+import { Settings, CheckCircle, NotebookText, BarChart3, XCircle, Clock, Volume2, Video, Play, Pause, Square } from "lucide-react"
 import TaskManager from "./components/task-panel/task-manager"
 import NotesOverlay from "./components/notes-panel/notes-overlay"
 import FocusStatsCompact from "./components/focus-screen-menus/focus-stats-compact"
@@ -23,6 +23,8 @@ import { getAuthenticatedClient } from "./lib/supabase"
 type FocusMode = "FOCUS" | "BREAK"
 
 const defaultBackgroundImage = "/1.png"
+
+let currentSessionIdRef: string | null = null;
 
 async function updateUserBreak(userId: string, breakId: string, updates: Record<string, any>) {
     const supabase = await getAuthenticatedClient()
@@ -41,9 +43,14 @@ async function updateUserBreak(userId: string, breakId: string, updates: Record<
 
     if (existing) {
         // Update existing session
+        const updateData = {
+            ...updates,
+            last_activity_at: new Date().toISOString(),
+            current_position: updates.current_position || 0
+        }
         const { data, error } = await supabase
             .from("user_breaks")
-            .update(updates)
+            .update(updateData)
             .eq("id", existing.id)
             .select()
             .single();
@@ -51,18 +58,52 @@ async function updateUserBreak(userId: string, breakId: string, updates: Record<
         return data;
     } else {
         // Create new session
+        const insertData = { 
+            user_id: userId, 
+            break_id: breakId,
+            total_duration_seconds: updates.total_duration_seconds || 0,
+            playback_events: [],
+            ...updates 
+        }
         const { data, error } = await supabase
             .from("user_breaks")
-            .insert([{ 
-                user_id: userId, 
-                break_id: breakId, 
-                ...updates 
-            }])
+            .insert([insertData])
             .select()
             .single();
         if (error) console.error("Error inserting user break:", error);
+        if (data) currentSessionIdRef = data.id;
         return data;
     }
+}
+
+async function logPlaybackEvent(sessionId: string, event: string, position: number) {
+    const supabase = await getAuthenticatedClient()
+    if (!supabase || !sessionId) return;
+
+    const eventData = {
+        type: event,
+        position: position,
+        timestamp: new Date().toISOString()
+    };
+
+    // Get current events and append new one
+    const { data: session } = await supabase
+        .from("user_breaks")
+        .select("playback_events")
+        .eq("id", sessionId)
+        .single();
+
+    const currentEvents = session?.playback_events || [];
+    const updatedEvents = [...currentEvents, eventData];
+
+    await supabase
+        .from("user_breaks")
+        .update({ 
+            playback_events: updatedEvents,
+            current_position: position,
+            last_activity_at: new Date().toISOString()
+        })
+        .eq("id", sessionId);
 }
 
 const soundscapes = [
@@ -129,6 +170,14 @@ function FocusScreenContent() {
   const [showEnergyPopup, setShowEnergyPopup] = useState(false)
   const [energyPromptType, setEnergyPromptType] = useState<"start" | "end">("start")
   const [energyCallback, setEnergyCallback] = useState<((energy: number) => void) | null>(null)
+  const [showMediaTypeSelection, setShowMediaTypeSelection] = useState(false)
+  const [selectedMediaType, setSelectedMediaType] = useState<'audio' | 'video' | null>(null)
+  const [breakStartTime, setBreakStartTime] = useState<number | null>(null)
+  const [elapsedTime, setElapsedTime] = useState(0)
+  const [playbackPosition, setPlaybackPosition] = useState(0)
+  const [minimizedAudioPosition, setMinimizedAudioPosition] = useState({ x: 0, y: 0 })
+  const [minimizedVideoPosition, setMinimizedVideoPosition] = useState({ x: 0, y: 0 })
+  const [isDragging, setIsDragging] = useState(false)
 
   // Theme and appearance
   const [selectedSoundscape, setSelectedSoundscape] = useState("ocean")
@@ -172,6 +221,32 @@ function FocusScreenContent() {
     }
   }, [getCurrentTask, mode])
 
+  // Track elapsed time when break is running
+  useEffect(() => {
+    let interval: NodeJS.Timeout
+    if (isRunning && mode === "BREAK") {
+      interval = setInterval(() => {
+        setElapsedTime(prev => {
+          const newElapsed = prev + 1
+          setPlaybackPosition(newElapsed)
+          
+          // Update position in database every 5 seconds
+          if (newElapsed % 5 === 0 && user && selectedBreak && currentSessionIdRef) {
+            updateUserBreak(user.id, selectedBreak.id, { 
+              current_position: newElapsed,
+              last_activity_at: new Date().toISOString()
+            })
+          }
+          
+          return newElapsed
+        })
+      }, 1000)
+    }
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [isRunning, mode, user, selectedBreak])
+
   useEffect(() => {
     let interval: NodeJS.Timeout
     if (isRunning && time > 0) {
@@ -213,15 +288,22 @@ function FocusScreenContent() {
 
   const startBreak = (energy: number) => {
     if (user && selectedBreak) {
+      const breakDurationSeconds = selectedBreak.duration * 60;
       updateUserBreak(user.id, selectedBreak.id, {
         energy_before: energy,
         status: "in_progress",
         started_at: new Date().toISOString(),
-        break_type: selectedBreak.media_type === 'video' ? 'video' : 'audio',
-      })
+        break_type: selectedMediaType || 'audio',
+        total_duration_seconds: breakDurationSeconds,
+        current_position: 0,
+        is_minimized: false
+      });
     }
     setMode("BREAK")
     setIsRunning(true)
+    setBreakStartTime(Date.now())
+    setElapsedTime(0)
+    setPlaybackPosition(0)
   }
 
   const handlePlayPauseClick = () => {
@@ -240,27 +322,175 @@ function FocusScreenContent() {
     }
   }
 
-  const handlePlayFromPopup = () => {
+  const handleMediaTypeSelect = (mediaType: 'audio' | 'video') => {
+    setSelectedMediaType(mediaType)
+    setShowMediaTypeSelection(false)
+    
+    // Open the respective player popup
+    if (mediaType === 'video') {
+      setShowVideoPlayer(true)
+      setIsVideoMinimized(false)
+    } else {
+      setShowAudioPlayer(true)
+      setIsAudioMinimized(false)
+    }
+  }
+
+  const handleAudioButtonClick = () => {
+    setSelectedMediaType('audio')
+    setShowAudioPlayer(true)
+    setIsAudioMinimized(false)
+  }
+
+  const handleVideoButtonClick = () => {
+    setSelectedMediaType('video')
+    setShowVideoPlayer(true)
+    setIsVideoMinimized(false)
+  }
+
+  const handlePlayerPlay = () => {
+    // Show energy prompt when user clicks play in the player
+    promptForEnergy("start", (energy) => {
+      startBreak(energy)
+    })
+  }
+
+  const handleMinimizeAudio = () => {
+    setIsAudioMinimized(true)
     setShowAudioPlayer(false)
+    if (user && selectedBreak && currentSessionIdRef) {
+      logPlaybackEvent(currentSessionIdRef, 'minimize', elapsedTime);
+      updateUserBreak(user.id, selectedBreak.id, { 
+        is_minimized: true,
+        current_position: elapsedTime
+      })
+    }
+  }
+
+  const handleMinimizeVideo = () => {
+    setIsVideoMinimized(true)
     setShowVideoPlayer(false)
-    if (!isRunning) {
-      promptForEnergy("start", startBreak)
+    if (user && selectedBreak && currentSessionIdRef) {
+      logPlaybackEvent(currentSessionIdRef, 'minimize', elapsedTime);
+      updateUserBreak(user.id, selectedBreak.id, { 
+        is_minimized: true,
+        current_position: elapsedTime
+      })
+    }
+  }
+
+  const handleMaximizeAudio = () => {
+    setIsAudioMinimized(false)
+    setShowAudioPlayer(true)
+    if (user && selectedBreak && currentSessionIdRef) {
+      logPlaybackEvent(currentSessionIdRef, 'maximize', elapsedTime);
+      updateUserBreak(user.id, selectedBreak.id, { 
+        is_minimized: false,
+        current_position: elapsedTime
+      })
+    }
+  }
+
+  const handleMaximizeVideo = () => {
+    setIsVideoMinimized(false)
+    setShowVideoPlayer(true)
+    if (user && selectedBreak && currentSessionIdRef) {
+      logPlaybackEvent(currentSessionIdRef, 'maximize', elapsedTime);
+      updateUserBreak(user.id, selectedBreak.id, { 
+        is_minimized: false,
+        current_position: elapsedTime
+      })
     }
   }
 
   const handleStop = () => {
+    const breakDuration = elapsedTime
     setIsRunning(false)
-    if (user && selectedBreak) {
-      updateUserBreak(user.id, selectedBreak.id, { status: "cancelled", ended_at: new Date().toISOString() })
+    setBreakStartTime(null)
+    setElapsedTime(0)
+    setPlaybackPosition(0)
+    
+    if (user && selectedBreak && currentSessionIdRef) {
+      logPlaybackEvent(currentSessionIdRef, 'stop', breakDuration);
+      updateUserBreak(user.id, selectedBreak.id, { 
+        status: "cancelled", 
+        ended_at: new Date().toISOString(),
+        current_position: breakDuration
+      })
+      
+      // Show energy prompt only if break ran for more than 60 seconds
+      if (breakDuration >= 60) {
+        setEnergyCallback(() => (energy: number) => {
+          updateUserBreak(user.id, selectedBreak.id, { 
+            energy_after: energy,
+            status: "completed"
+          })
+          setShowEnergyPopup(false)
+          setEnergyCallback(null)
+        })
+        setEnergyPromptType("end")
+        setShowEnergyPopup(true)
+      }
     }
+    
+    currentSessionIdRef = null;
     handleModeChange("FOCUS")
   }
 
   const handleSnooze = () => {
-    setTime((t) => t + 60)
-    if (user && selectedBreak) {
-      updateUserBreak(user.id, selectedBreak.id, { status: "in_progress" })
+    const breakDuration = elapsedTime
+    // Don't stop the break, just add 2 minutes to the timer
+    setTime(prev => prev + 2 * 60) // Add 2 minutes
+    
+    if (user && selectedBreak && currentSessionIdRef) {
+      logPlaybackEvent(currentSessionIdRef, 'snooze', breakDuration);
+      updateUserBreak(user.id, selectedBreak.id, { 
+        snoozed: true,
+        snooze_time: 2, // Track that 2 minutes were added (can be cumulative in database)
+        current_position: breakDuration,
+        last_activity_at: new Date().toISOString()
+      })
     }
+  }
+
+  const handlePlayerStop = () => {
+    const breakDuration = elapsedTime
+    setIsRunning(false)
+    setBreakStartTime(null)
+    setElapsedTime(0)
+    setPlaybackPosition(0)
+    setShowAudioPlayer(false)
+    setShowVideoPlayer(false)
+    setIsAudioMinimized(false)
+    setIsVideoMinimized(false)
+    
+    if (user && selectedBreak && currentSessionIdRef) {
+      logPlaybackEvent(currentSessionIdRef, 'player_stop', breakDuration);
+      updateUserBreak(user.id, selectedBreak.id, { 
+        status: "cancelled", 
+        ended_at: new Date().toISOString(),
+        current_position: breakDuration
+      })
+      
+      // Show energy prompt only if break ran for more than 60 seconds
+      if (breakDuration >= 60) {
+        setEnergyCallback(() => (energy: number) => {
+          updateUserBreak(user.id, selectedBreak.id, { 
+            energy_after: energy,
+            status: "completed"
+          })
+          setShowEnergyPopup(false)
+          setEnergyCallback(null)
+        })
+        setEnergyPromptType("end")
+        setShowEnergyPopup(true)
+      }
+    }
+    
+    currentSessionIdRef = null;
+    setSelectedBreak(null)
+    setSelectedMediaType(null)
+    handleModeChange("FOCUS")
   }
 
   const totalTime = mode === "FOCUS" ? 25 * 60 : selectedBreak ? selectedBreak.duration * 60 : 5 * 60
@@ -280,10 +510,18 @@ function FocusScreenContent() {
   const handleModeChange = (newMode: FocusMode) => {
     setMode(newMode)
     setIsRunning(false)
+    setBreakStartTime(null)
+    setElapsedTime(0)
     if (newMode === "FOCUS") {
       setTime(25 * 60)
       setShowBreakLibrary(false)
       setSelectedBreak(null)
+      setSelectedMediaType(null)
+      setShowMediaTypeSelection(false)
+      setShowAudioPlayer(false)
+      setShowVideoPlayer(false)
+      setIsAudioMinimized(false)
+      setIsVideoMinimized(false)
     } else {
       setTime(5 * 60)
       setShowBreakLibrary(true)
@@ -302,20 +540,14 @@ function FocusScreenContent() {
     setTime(breakItem.duration * 60)
     setShowBreakLibrary(false)
     
-    // Show energy prompt before starting break
-    promptForEnergy("start", (energy) => {
-      // After energy prompt, start the break and open appropriate player
-      startBreak(energy)
-      
-      // Open the appropriate media player based on break type
-      if (breakItem.media_type === 'video' || breakItem.video_url) {
-        setShowVideoPlayer(true)
-        setIsVideoMinimized(false)
-      } else if (breakItem.media_type === 'audio' || breakItem.audio_url) {
-        setShowAudioPlayer(true)
-        setIsAudioMinimized(false)
-      }
-    })
+    // Show media type selection if both audio and video are available
+    if (breakItem.audio_url && breakItem.video_url) {
+      setShowMediaTypeSelection(true)
+    } else if (breakItem.video_url || breakItem.media_type === 'video') {
+      setSelectedMediaType('video')
+    } else {
+      setSelectedMediaType('audio')
+    }
   }
 
   const toggleBreakLibrary = () => {
@@ -383,6 +615,49 @@ function FocusScreenContent() {
         backgroundSize: "cover",
         backgroundPosition: "center",
       }
+
+  // Helper function to get user display name
+  const getUserDisplayName = () => {
+    if (!user) return null;
+    if (user.user_metadata?.name) {
+      return user.user_metadata.name;
+    }
+    if (user.email) {
+      return user.email.split('@')[0];
+    }
+    return 'User';
+  }
+
+  const handleMouseDown = (e: React.MouseEvent, type: 'audio' | 'video') => {
+    setIsDragging(true)
+    const startX = e.clientX
+    const startY = e.clientY
+    const currentPos = type === 'audio' ? minimizedAudioPosition : minimizedVideoPosition
+    
+    const handleMouseMove = (e: MouseEvent) => {
+      const deltaX = e.clientX - startX
+      const deltaY = e.clientY - startY
+      const newPosition = {
+        x: currentPos.x + deltaX,
+        y: currentPos.y + deltaY
+      }
+      
+      if (type === 'audio') {
+        setMinimizedAudioPosition(newPosition)
+      } else {
+        setMinimizedVideoPosition(newPosition)
+      }
+    }
+    
+    const handleMouseUp = () => {
+      setIsDragging(false)
+      document.removeEventListener('mousemove', handleMouseMove)
+      document.removeEventListener('mouseup', handleMouseUp)
+    }
+    
+    document.addEventListener('mousemove', handleMouseMove)
+    document.addEventListener('mouseup', handleMouseUp)
+  }
 
   return (
     <div
@@ -562,24 +837,119 @@ function FocusScreenContent() {
                 </div>
               </div>
               <div className="absolute top-[380px] left-1/2 transform -translate-x-1/2 flex flex-col items-center">
-                {mode === "BREAK" && selectedBreak && (
+                {mode === "BREAK" && selectedBreak && !isRunning && (
                   <div className="flex gap-6 mb-6">
                     <button
-                      onClick={() => setShowAudioPlayer(true)}
-                      className="bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
+                      onClick={handleAudioButtonClick}
+                      className={`text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
+                        selectedMediaType === 'audio' ? 'bg-white/40 scale-110' : 'bg-white/20 hover:bg-white/30'
+                      }`}
                     >
                       <Volume2 className="w-7 h-7" />
                     </button>
                     <button
-                      onClick={() => setShowVideoPlayer(true)}
-                      className="bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
+                      onClick={handleVideoButtonClick}
+                      className={`text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
+                        selectedMediaType === 'video' ? 'bg-white/40 scale-110' : 'bg-white/20 hover:bg-white/30'
+                      }`}
                     >
                       <Video className="w-7 h-7" />
                     </button>
                   </div>
                 )}
 
-                {(mode === "FOCUS" || (mode === "BREAK" && selectedBreak)) && (
+                {/* Minimized player indicators */}
+                {mode === "BREAK" && isRunning && (isAudioMinimized || isVideoMinimized) && (
+                  <div className="flex gap-4 mb-6">
+                    {/* Minimized Audio Player */}
+                    {isAudioMinimized && selectedBreak && (
+                      <div 
+                        className={`absolute bg-white rounded-2xl shadow-lg p-4 z-30 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                        style={{
+                          right: minimizedAudioPosition.x === 0 ? '1rem' : 'auto',
+                          bottom: minimizedAudioPosition.y === 0 ? '1rem' : 'auto',
+                          left: minimizedAudioPosition.x !== 0 ? `${minimizedAudioPosition.x}px` : 'auto',
+                          top: minimizedAudioPosition.y !== 0 ? `${minimizedAudioPosition.y}px` : 'auto',
+                        }}
+                        onMouseDown={(e) => handleMouseDown(e, 'audio')}
+                      >
+                        <div className="flex items-center space-x-3">
+                          <button
+                            onClick={handleMaximizeAudio}
+                            className="bg-black text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-gray-800 transition-colors"
+                          >
+                            <Play className="w-5 h-5 ml-0.5" />
+                          </button>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-gray-900">{selectedBreak.title}</span>
+                            <span className="text-xs text-gray-500">
+                              {formatTime(elapsedTime)} / {formatTime(selectedBreak.duration * 60)}
+                            </span>
+                          </div>
+                          <button
+                            onClick={handleSnooze}
+                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
+                            title="Snooze +2 min"
+                          >
+                            <span className="text-xs font-bold text-gray-700">+2</span>
+                          </button>
+                          <button
+                            onClick={handlePlayerStop}
+                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
+                            title="Stop"
+                          >
+                            <Square className="w-4 h-4 text-gray-700" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Minimized Video Player */}
+                    {isVideoMinimized && selectedBreak && (
+                      <div 
+                        className={`absolute bg-white rounded-2xl shadow-lg p-4 z-30 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                        style={{
+                          right: minimizedVideoPosition.x === 0 ? '1rem' : 'auto',
+                          bottom: minimizedVideoPosition.y === 0 ? '5rem' : 'auto', // Offset to avoid overlap
+                          left: minimizedVideoPosition.x !== 0 ? `${minimizedVideoPosition.x}px` : 'auto',
+                          top: minimizedVideoPosition.y !== 0 ? `${minimizedVideoPosition.y}px` : 'auto',
+                        }}
+                        onMouseDown={(e) => handleMouseDown(e, 'video')}
+                      >
+                        <div className="flex items-center space-x-3">
+                          <button
+                            onClick={handleMaximizeVideo}
+                            className="bg-black text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-gray-800 transition-colors"
+                          >
+                            <Play className="w-5 h-5 ml-0.5" />
+                          </button>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium text-gray-900">{selectedBreak.title}</span>
+                            <span className="text-xs text-gray-500">
+                              {formatTime(elapsedTime)} / {formatTime(selectedBreak.duration * 60)}
+                            </span>
+                          </div>
+                          <button
+                            onClick={handleSnooze}
+                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
+                            title="Snooze +2 min"
+                          >
+                            <span className="text-xs font-bold text-gray-700">+2</span>
+                          </button>
+                          <button
+                            onClick={handlePlayerStop}
+                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
+                            title="Stop"
+                          >
+                            <Square className="w-4 h-4 text-gray-700" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {(mode === "FOCUS" || (mode === "BREAK" && selectedBreak && !isAudioMinimized && !isVideoMinimized)) && (
                   <button
                     onClick={handlePlayPauseClick}
                     className="bg-white/20 hover:bg-white/30 text-white rounded-full w-20 h-20 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
@@ -589,8 +959,12 @@ function FocusScreenContent() {
                 )}
                  {isRunning && mode === 'BREAK' && (
                   <div className="mt-6 flex items-center justify-center space-x-4">
-                    <button onClick={handleSnooze} className="flex items-center gap-2 p-2 bg-white/20 rounded-full"><Clock size={16} /> Snooze</button>
-                    <button onClick={handleStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full"><XCircle size={16} /> Stop</button>
+                    <button onClick={handleSnooze} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+                      <Clock size={16} /> +2 min
+                    </button>
+                    <button onClick={handlePlayerStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+                      <XCircle size={16} /> Stop
+                    </button>
                   </div>
                 )}
               </div>
@@ -648,12 +1022,30 @@ function FocusScreenContent() {
           <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
             <div className="relative">
               <button
-                onClick={() => setShowAudioPlayer(false)}
+                onClick={() => {
+                  setShowAudioPlayer(false)
+                  setIsAudioMinimized(false)
+                  setSelectedBreak(null)
+                  setSelectedMediaType(null)
+                }}
                 className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
               >
                 <XCircle />
               </button>
-              <AudioPlayer breakItem={selectedBreak} onPlay={handlePlayFromPopup} />
+              <AudioPlayer 
+                breakItem={selectedBreak} 
+                onPlay={handlePlayerPlay} 
+                onMinimize={handleMinimizeAudio}
+                onStop={handlePlayerStop}
+                onPlaybackEvent={(event, position) => {
+                  setPlaybackPosition(position)
+                  if (currentSessionIdRef) {
+                    logPlaybackEvent(currentSessionIdRef, event, position)
+                  }
+                }}
+                currentPosition={playbackPosition}
+                isActuallyPlaying={isRunning && mode === "BREAK"}
+              />
             </div>
           </div>
         )}
@@ -661,12 +1053,30 @@ function FocusScreenContent() {
           <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
             <div className="relative">
               <button
-                onClick={() => setShowVideoPlayer(false)}
+                onClick={() => {
+                  setShowVideoPlayer(false)
+                  setIsVideoMinimized(false)
+                  setSelectedBreak(null)
+                  setSelectedMediaType(null)
+                }}
                 className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
               >
                 <XCircle />
               </button>
-              <VideoPlayer breakItem={selectedBreak} onPlay={handlePlayFromPopup}/>
+              <VideoPlayer 
+                breakItem={selectedBreak} 
+                onPlay={handlePlayerPlay} 
+                onMinimize={handleMinimizeVideo}
+                onStop={handlePlayerStop}
+                onPlaybackEvent={(event, position) => {
+                  setPlaybackPosition(position)
+                  if (currentSessionIdRef) {
+                    logPlaybackEvent(currentSessionIdRef, event, position)
+                  }
+                }}
+                currentPosition={playbackPosition}
+                isActuallyPlaying={isRunning && mode === "BREAK"}
+              />
             </div>
           </div>
         )}
@@ -738,6 +1148,47 @@ function FocusScreenContent() {
             "I'm connected to my why and focused on the next step."
           </p>
         </div>
+        {showMediaTypeSelection && selectedBreak && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
+            <div className="bg-white rounded-2xl p-8 max-w-sm mx-4">
+              <h2 className="text-xl font-bold text-gray-900 mb-4 text-center">Choose Break Type</h2>
+              <p className="text-gray-600 text-center mb-6">How would you like to experience "{selectedBreak.title}"?</p>
+              
+              <div className="space-y-3">
+                {selectedBreak.audio_url && (
+                  <button
+                    onClick={() => handleMediaTypeSelect('audio')}
+                    className="w-full flex items-center justify-center gap-3 p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+                  >
+                    <Volume2 className="w-6 h-6 text-gray-700" />
+                    <span className="font-medium text-gray-900">Audio Break</span>
+                  </button>
+                )}
+                
+                {selectedBreak.video_url && (
+                  <button
+                    onClick={() => handleMediaTypeSelect('video')}
+                    className="w-full flex items-center justify-center gap-3 p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+                  >
+                    <Video className="w-6 h-6 text-gray-700" />
+                    <span className="font-medium text-gray-900">Video Break</span>
+                  </button>
+                )}
+              </div>
+              
+              <button
+                onClick={() => {
+                  setShowMediaTypeSelection(false)
+                  setSelectedBreak(null)
+                  setShowBreakLibrary(true)
+                }}
+                className="w-full mt-4 p-2 text-gray-500 hover:text-gray-700 transition-colors"
+              >
+                Go Back
+              </button>
+            </div>
+          </div>
+        )}
         <style>{`
           body {
             background-image: url(${customBackgroundImage || defaultBackgroundImage});

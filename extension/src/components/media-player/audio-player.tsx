@@ -5,13 +5,35 @@ import { Break } from "../break-library/break-library"
 export interface AudioPlayerProps {
   breakItem: Break
   onPlay: () => void
+  onMinimize?: () => void
+  onPlaybackEvent?: (event: string, position: number) => void
+  onStop?: () => void
+  currentPosition?: number
+  isActuallyPlaying?: boolean
 }
 
-const AudioPlayer: React.FC<AudioPlayerProps> = ({ breakItem, onPlay }) => {
+const AudioPlayer: React.FC<AudioPlayerProps> = ({ 
+  breakItem, 
+  onPlay, 
+  onMinimize, 
+  onPlaybackEvent,
+  onStop,
+  currentPosition = 0,
+  isActuallyPlaying = false
+}) => {
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
   const [volume, setVolume] = useState(60)
-  const [isPlaying, setIsPlaying] = useState(false)
+  const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
   const [animationFrame, setAnimationFrame] = useState(0)
+
+  const totalDurationSeconds = breakItem.duration * 60
+  const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
+  const remainingSeconds = Math.max(0, totalDurationSeconds - currentTimeSeconds)
+
+  // Update playing state when prop changes
+  useEffect(() => {
+    setIsPlaying(isActuallyPlaying)
+  }, [isActuallyPlaying])
 
   // Animation loop for dynamic waveform
   useEffect(() => {
@@ -33,14 +55,61 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({ breakItem, onPlay }) => {
   }, [isPlaying])
 
   const handlePlay = () => {
-    setIsPlaying(!isPlaying)
     if (!isPlaying) {
+      // Trigger the onPlay callback which will show energy prompt
       onPlay()
+    } else {
+      // Handle pause
+      onPlaybackEvent?.('pause', currentPosition)
     }
   }
 
+  const handleSeek = (newPosition: number) => {
+    const seekPosition = Math.max(0, Math.min(newPosition, totalDurationSeconds))
+    onPlaybackEvent?.('seek', seekPosition)
+  }
+
+  const handleFastForward = () => {
+    const newPosition = Math.min(currentPosition + 10, totalDurationSeconds)
+    onPlaybackEvent?.('fast_forward', newPosition)
+  }
+
+  const handleRewind = () => {
+    const newPosition = Math.max(currentPosition - 10, 0)
+    onPlaybackEvent?.('rewind', newPosition)
+  }
+
+  const handleStop = () => {
+    if (onStop) {
+      onStop()
+    } else {
+      onPlaybackEvent?.('stop', currentPosition)
+    }
+  }
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.floor(seconds % 60)
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
+
+  const progressPercentage = totalDurationSeconds > 0 ? (currentTimeSeconds / totalDurationSeconds) * 100 : 0
+
   return (
-    <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8">
+    <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8 relative">
+      {/* Minimize button */}
+      {onMinimize && (
+        <button
+          onClick={onMinimize}
+          className="absolute top-4 left-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
+          title="Minimize"
+        >
+          <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+          </svg>
+        </button>
+      )}
+
       {/* Header Section */}
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
@@ -154,27 +223,44 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({ breakItem, onPlay }) => {
           </div>
           
           {/* Progress Bar with Time Labels */}
-          <span className="text-sm font-medium text-gray-600">0:50</span>
+          <span className="text-sm font-medium text-gray-600">{formatTime(currentTimeSeconds)}</span>
           <div className="flex-1 bg-gray-200 rounded-full h-2 relative">
-            <div className="bg-black h-2 rounded-full" style={{ width: '17%' }}></div>
             <div 
-              className="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-black rounded-full shadow-md"
-              style={{ left: '17%', marginLeft: '-8px' }}
+              className="bg-black h-2 rounded-full transition-all duration-300" 
+              style={{ width: `${progressPercentage}%` }}
+            ></div>
+            <input
+              type="range"
+              min="0"
+              max={totalDurationSeconds}
+              value={currentTimeSeconds}
+              onChange={(e) => handleSeek(Number(e.target.value))}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div 
+              className="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-black rounded-full shadow-md pointer-events-none"
+              style={{ left: `${progressPercentage}%`, marginLeft: '-8px' }}
             ></div>
           </div>
-          <span className="text-sm font-medium text-gray-600">5:00</span>
+          <span className="text-sm font-medium text-gray-600">-{formatTime(remainingSeconds)}</span>
         </div>
       </div>
 
       {/* Control Buttons */}
       <div className="flex items-center justify-center space-x-4">
         {/* -10 Button */}
-        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+        <button 
+          onClick={handleRewind}
+          className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center"
+        >
           <span className="text-sm font-semibold text-gray-700">-10</span>
         </button>
 
         {/* Stop Button */}
-        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+        <button 
+          onClick={handleStop}
+          className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center"
+        >
           <Square className="w-5 h-5 text-gray-700 fill-current" />
         </button>
 
@@ -191,7 +277,10 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({ breakItem, onPlay }) => {
         </button>
 
         {/* +10 Button */}
-        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+        <button 
+          onClick={handleFastForward}
+          className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center"
+        >
           <span className="text-sm font-semibold text-gray-700">+10</span>
         </button>
 

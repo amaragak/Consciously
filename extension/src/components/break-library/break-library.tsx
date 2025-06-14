@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { X, ChevronLeft, ChevronRight } from "lucide-react"
+import { X, ChevronLeft, ChevronRight, Volume2, Video } from "lucide-react"
 import { getAuthenticatedClient } from "../../lib/supabase"
 
 export interface Break {
@@ -56,7 +56,7 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
 
       let query = authClient
         .from('breaks')
-        .select('*', { count: 'exact' })
+        .select('id, title, duration, description, short_description, break_type, category, tags, audio_url, video_url, media_type, energy_goal, mental_state, environment, sensory_preference, created_at, is_public', { count: 'exact' })
         .eq('is_public', true)
         .order('created_at', { ascending: false })
 
@@ -175,13 +175,28 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
                     className={`
                       ${getBreakTypeColor(breakItem.break_type)} 
                       rounded-xl p-4 cursor-pointer transition-all duration-300 hover:scale-105 hover:shadow-lg
-                      flex items-center justify-center text-center h-24
+                      flex flex-col items-center justify-center text-center h-24 relative
                       ${selectedBreak?.id === breakItem.id ? 'ring-4 ring-white ring-opacity-50 scale-105' : ''}
                     `}
                   >
-                    <h3 className="text-white font-semibold text-sm leading-tight">
+                    {/* Media type indicators */}
+                    <div className="absolute top-2 right-2 flex gap-1">
+                      {breakItem.audio_url && (
+                        <Volume2 className="w-3 h-3 text-white/80" />
+                      )}
+                      {breakItem.video_url && (
+                        <Video className="w-3 h-3 text-white/80" />
+                      )}
+                    </div>
+                    
+                    <h3 className="text-white font-semibold text-sm leading-tight mb-1">
                       {breakItem.title}
                     </h3>
+                    
+                    {/* Duration indicator */}
+                    <div className="text-white/80 text-xs">
+                      {Math.floor(breakItem.duration / 60)}:{(breakItem.duration % 60).toString().padStart(2, '0')}
+                    </div>
                   </div>
                 ))}
               </div>

@@ -1,27 +1,95 @@
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import { Play, Pause, Volume2, Square } from "lucide-react"
 import { Break } from "../break-library/break-library"
 
 export interface VideoPlayerProps {
   breakItem: Break
   onPlay: () => void
+  onMinimize?: () => void
+  onPlaybackEvent?: (event: string, position: number) => void
+  onStop?: () => void
+  currentPosition?: number
+  isActuallyPlaying?: boolean
 }
 
-const VideoPlayer: React.FC<VideoPlayerProps> = ({ breakItem, onPlay }) => {
+const VideoPlayer: React.FC<VideoPlayerProps> = ({ 
+  breakItem, 
+  onPlay, 
+  onMinimize,
+  onPlaybackEvent,
+  onStop,
+  currentPosition = 0,
+  isActuallyPlaying = false
+}) => {
   const [volume, setVolume] = useState(75)
-  const [progress, setProgress] = useState(50)
-  const [isPlaying, setIsPlaying] = useState(false)
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
+  const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
+
+  const totalDurationSeconds = breakItem.duration * 60
+  const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
+  const remainingSeconds = Math.max(0, totalDurationSeconds - currentTimeSeconds)
+
+  // Update playing state when prop changes
+  useEffect(() => {
+    setIsPlaying(isActuallyPlaying)
+  }, [isActuallyPlaying])
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.floor(seconds % 60)
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
+
+  const progressPercentage = totalDurationSeconds > 0 ? (currentTimeSeconds / totalDurationSeconds) * 100 : 0
 
   const handlePlay = () => {
-    setIsPlaying(!isPlaying)
     if (!isPlaying) {
+      // Trigger the onPlay callback which will show energy prompt
       onPlay()
+    } else {
+      // Handle pause
+      onPlaybackEvent?.('pause', currentPosition)
+    }
+  }
+
+  const handleSeek = (newPosition: number) => {
+    const seekPosition = Math.max(0, Math.min(newPosition, totalDurationSeconds))
+    onPlaybackEvent?.('seek', seekPosition)
+  }
+
+  const handleFastForward = () => {
+    const newPosition = Math.min(currentPosition + 10, totalDurationSeconds)
+    onPlaybackEvent?.('fast_forward', newPosition)
+  }
+
+  const handleRewind = () => {
+    const newPosition = Math.max(currentPosition - 10, 0)
+    onPlaybackEvent?.('rewind', newPosition)
+  }
+
+  const handleStop = () => {
+    if (onStop) {
+      onStop()
+    } else {
+      onPlaybackEvent?.('stop', currentPosition)
     }
   }
 
   return (
-    <div className="max-w-lg mx-auto bg-white rounded-3xl shadow-lg p-8">
+    <div className="max-w-lg mx-auto bg-white rounded-3xl shadow-lg p-8 relative">
+      {/* Minimize button */}
+      {onMinimize && (
+        <button
+          onClick={onMinimize}
+          className="absolute top-4 left-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
+          title="Minimize"
+        >
+          <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+          </svg>
+        </button>
+      )}
+
       {/* Header */}
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2 font-sans">
@@ -39,7 +107,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ breakItem, onPlay }) => {
           onClick={handlePlay}
           className="bg-white rounded-full w-16 h-16 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 group"
         >
-          <Play className="w-6 h-6 text-gray-700 ml-1 group-hover:text-gray-900 transition-colors" fill="currentColor" />
+          {isPlaying ? (
+            <Pause className="w-6 h-6 text-gray-700 group-hover:text-gray-900 transition-colors" fill="currentColor" />
+          ) : (
+            <Play className="w-6 h-6 text-gray-700 ml-1 group-hover:text-gray-900 transition-colors" fill="currentColor" />
+          )}
         </button>
       </div>
       
@@ -80,30 +152,36 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ breakItem, onPlay }) => {
             </div>
           )}
         </div>
-        <span className="text-sm text-gray-600 font-mono leading-none">0:50</span>
+        <span className="text-sm text-gray-600 font-mono leading-none">{formatTime(currentTimeSeconds)}</span>
         <div className="flex-1 flex items-center">
           <input
             type="range"
             min="0"
-            max="300"
-            value={progress}
-            onChange={(e) => setProgress(Number(e.target.value))}
+            max={totalDurationSeconds}
+            value={currentTimeSeconds}
+            onChange={(e) => handleSeek(Number(e.target.value))}
             className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer slider"
             style={{
-              background: `linear-gradient(to right, #000000 0%, #000000 ${(progress/300)*100}%, #e5e7eb ${(progress/300)*100}%, #e5e7eb 100%)`
+              background: `linear-gradient(to right, #000000 0%, #000000 ${progressPercentage}%, #e5e7eb ${progressPercentage}%, #e5e7eb 100%)`
             }}
           />
         </div>
-        <span className="text-sm text-gray-600 font-mono leading-none">5:00</span>
+        <span className="text-sm text-gray-600 font-mono leading-none">-{formatTime(remainingSeconds)}</span>
       </div>
 
       {/* Control Buttons */}
       <div className="flex items-center justify-center space-x-6">
-        <button className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors">
+        <button 
+          onClick={handleRewind}
+          className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors"
+        >
           -10
         </button>
         
-        <button className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+        <button 
+          onClick={handleStop}
+          className="p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+        >
           <Square className="w-5 h-5 text-gray-700" fill="currentColor" />
         </button>
         
@@ -118,7 +196,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ breakItem, onPlay }) => {
           )}
         </button>
         
-        <button className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors">
+        <button 
+          onClick={handleFastForward}
+          className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors"
+        >
           +10
         </button>
         
