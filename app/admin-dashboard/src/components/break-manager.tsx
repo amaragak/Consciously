@@ -1,16 +1,36 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
-import { Search, PlusCircle, UploadCloud, X, FileText } from "lucide-react"
+import { useState, useEffect } from "react"
+import { Search, PlusCircle, X, Loader2, Edit, Trash2, Eye } from "lucide-react"
 
-const dummyBreaks = [
-  { id: 1, title: "Box Breathing", duration: "5 min", type: "Breathwork", canHaveSkillUp: true },
-  { id: 2, title: "Shoulder Stretch", duration: "8 min", type: "Movement", canHaveSkillUp: false },
-  { id: 3, title: "Mindful Listening", duration: "10 min", type: "Stillness", canHaveSkillUp: true },
-  { id: 4, title: "Deep Breathing", duration: "7 min", type: "Breathwork", canHaveSkillUp: true },
-  { id: 5, title: "Quick Meditation", duration: "3 min", type: "Stillness", canHaveSkillUp: true },
-]
+interface Break {
+  id: string
+  title: string
+  duration: number
+  break_type: string
+  category?: string
+  description?: string
+  script?: string
+  mental_state?: string
+  environment?: string
+  energy_goal?: string
+  sensory_preference?: string
+  tags?: string[]
+  video_url?: string
+  mascot_image?: string
+  skillup_eligible: boolean
+  status?: string
+  recording?: string
+  is_public: boolean
+  admin_created: boolean
+  skillup_sub_pillars?: {
+    title: string
+    skillup_pillars: {
+      title: string
+    }
+  }
+}
 
 const categories = ["Deep evening", "Midday", "Late Afternoon", "Morning", "Afternoon"]
 const mentalStates = [
@@ -42,34 +62,58 @@ const zones = ["anytime", "morning", "afternoon", "evening"]
 export default function BreakManager() {
   const [search, setSearch] = useState("")
   const [showAddBreak, setShowAddBreak] = useState(false)
-  const [showImport, setShowImport] = useState(false)
-  const [showSkillUpLevel, setShowSkillUpLevel] = useState(false) // New state for SkillUp Level visibility
+  const [breaks, setBreaks] = useState<Break[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
 
-  // Add Break Form State - Updated with all CSV fields
+  // Add Break Form State
   const [breakForm, setBreakForm] = useState({
-    break_name: "",
+    title: "",
     duration: "",
-    Category: "Morning",
+    category: "Morning",
     description: "",
-    Script: "",
+    script: "",
     mental_state: "",
     environment: "",
     energy_goal: "",
     sensory_preference: "",
-    is_public: "Yes",
-    admin_created: false,
+    is_public: true,
+    admin_created: true,
     tags: "",
-    videoUrl: "",
-    videoSource: "Supabase Storage (Direct URL)",
-    mascotUrl: "",
+    video_url: "",
+    mascot_image: "",
     zone: "anytime",
-    Recording: "",
-    canHaveSkillUp: false,
-    skillUpLevel: "", // New field for SkillUp Level
+    recorded_by: "",
+    break_type: "Mindfulness",
+    skillup_eligible: false,
   })
 
-  const filteredBreaks = dummyBreaks.filter(
-    (b) => b.title.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase()),
+  useEffect(() => {
+    fetchBreaks()
+  }, [])
+
+  const fetchBreaks = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch('/api/admin/breaks')
+      if (response.ok) {
+        const data = await response.json()
+        setBreaks(data.breaks || [])
+      } else {
+        setError('Failed to fetch breaks')
+      }
+    } catch (error) {
+      console.error('Error fetching breaks:', error)
+      setError('Failed to fetch breaks')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const filteredBreaks = breaks.filter(
+    (b) => b.title.toLowerCase().includes(search.toLowerCase()) || 
+           b.break_type.toLowerCase().includes(search.toLowerCase()) ||
+           (b.category && b.category.toLowerCase().includes(search.toLowerCase()))
   )
 
   // Add Break Form Handlers
@@ -77,39 +121,71 @@ export default function BreakManager() {
     setBreakForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  const handleAddBreak = () => {
-    console.log("Adding break:", breakForm)
+  const handleAddBreak = async () => {
+    try {
+      const breakData = {
+        ...breakForm,
+        duration: parseInt(breakForm.duration) || 5,
+        tags: breakForm.tags ? breakForm.tags.split(',').map(tag => tag.trim()) : []
+      }
+
+      const response = await fetch('/api/admin/breaks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(breakData)
+      })
+
+      if (response.ok) {
+        await fetchBreaks() // Refresh the list
     setBreakForm({
-      break_name: "",
+          title: "",
       duration: "",
-      Category: "Morning",
+          category: "Morning",
       description: "",
-      Script: "",
+          script: "",
       mental_state: "",
       environment: "",
       energy_goal: "",
       sensory_preference: "",
-      is_public: "Yes",
-      admin_created: false,
+          is_public: true,
+          admin_created: true,
       tags: "",
-      videoUrl: "",
-      videoSource: "Supabase Storage (Direct URL)",
-      mascotUrl: "",
+          video_url: "",
+          mascot_image: "",
       zone: "anytime",
-      Recording: "",
-      canHaveSkillUp: false,
-      skillUpLevel: "", // Reset skillUpLevel
+          recorded_by: "",
+          break_type: "Mindfulness",
+          skillup_eligible: false,
     })
     setShowAddBreak(false)
-    setShowSkillUpLevel(false) // Also reset visibility
+      } else {
+        const errorData = await response.json()
+        setError(errorData.error || 'Failed to create break')
+      }
+    } catch (error) {
+      console.error('Error creating break:', error)
+      setError('Failed to create break')
+    }
   }
 
-  const handleImportCSV = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (file) {
-      console.log("Importing CSV:", file.name)
-      // CSV processing logic would go here
-      setShowImport(false)
+  const handleDeleteBreak = async (breakId: string) => {
+    if (!confirm('Are you sure you want to delete this break?')) return
+
+    try {
+      const response = await fetch(`/api/admin/breaks?id=${breakId}`, {
+        method: 'DELETE'
+      })
+
+      if (response.ok) {
+        await fetchBreaks() // Refresh the list
+      } else {
+        setError('Failed to delete break')
+      }
+    } catch (error) {
+      console.error('Error deleting break:', error)
+      setError('Failed to delete break')
     }
   }
 
@@ -126,14 +202,21 @@ export default function BreakManager() {
           >
             <PlusCircle size={18} /> Add Break
           </button>
-          <button
-            onClick={() => setShowImport(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800 transition-colors"
-          >
-            <UploadCloud size={18} /> Import CSV
-          </button>
         </div>
       </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="text-red-600 text-sm">{error}</div>
+          <button
+            onClick={() => setError("")}
+            className="text-red-400 hover:text-red-600 ml-2"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* Add Break Form */}
       {showAddBreak && (
@@ -153,59 +236,74 @@ export default function BreakManager() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Break Name</label>
                 <input
                   type="text"
-                  value={breakForm.break_name}
-                  onChange={(e) => handleBreakFormChange("break_name", e.target.value)}
+                  value={breakForm.title}
+                  onChange={(e) => handleBreakFormChange("title", e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                   placeholder="e.g., No-Screen Gratitude Breath"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Duration</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
                 <input
-                  type="text"
+                  type="number"
                   value={breakForm.duration}
                   onChange={(e) => handleBreakFormChange("duration", e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="e.g., 5 Minutes: Short pause"
+                  placeholder="5"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Break Type</label>
+                <select
+                  value={breakForm.break_type}
+                  onChange={(e) => handleBreakFormChange("break_type", e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="Mindfulness">Mindfulness</option>
+                  <option value="Creative">Creative</option>
+                  <option value="Reset">Reset</option>
+                  <option value="Physical">Physical</option>
+                </select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
                 <select
-                  value={breakForm.Category}
-                  onChange={(e) => handleBreakFormChange("Category", e.target.value)}
+                  value={breakForm.category}
+                  onChange={(e) => handleBreakFormChange("category", e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                 >
                   {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Zone</label>
-                <select
-                  value={breakForm.zone}
-                  onChange={(e) => handleBreakFormChange("zone", e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                >
-                  {zones.map((zone) => (
-                    <option key={zone} value={zone}>
-                      {zone}
-                    </option>
+                    <option key={cat} value={cat}>{cat}</option>
                   ))}
                 </select>
               </div>
             </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+              <textarea
+                value={breakForm.description}
+                onChange={(e) => handleBreakFormChange("description", e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                rows={3}
+                placeholder="Brief description of the break"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Script/Instructions</label>
+              <textarea
+                value={breakForm.script}
+                onChange={(e) => handleBreakFormChange("script", e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+                rows={4}
+                placeholder="Detailed instructions for the break"
+              />
           </div>
 
-          {/* Mental State & Environment */}
-          <div className="space-y-4">
-            <h4 className="font-medium text-gray-800 border-b pb-2">Context & Goals</h4>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Mental State</label>
@@ -216,9 +314,7 @@ export default function BreakManager() {
                 >
                   <option value="">Select mental state</option>
                   {mentalStates.map((state) => (
-                    <option key={state} value={state}>
-                      {state}
-                    </option>
+                    <option key={state} value={state}>{state}</option>
                   ))}
                 </select>
               </div>
@@ -232,9 +328,7 @@ export default function BreakManager() {
                 >
                   <option value="">Select environment</option>
                   {environments.map((env) => (
-                    <option key={env} value={env}>
-                      {env}
-                    </option>
+                    <option key={env} value={env}>{env}</option>
                   ))}
                 </select>
               </div>
@@ -248,9 +342,7 @@ export default function BreakManager() {
                 >
                   <option value="">Select energy goal</option>
                   {energyGoals.map((goal) => (
-                    <option key={goal} value={goal}>
-                      {goal}
-                    </option>
+                    <option key={goal} value={goal}>{goal}</option>
                   ))}
                 </select>
               </div>
@@ -264,166 +356,58 @@ export default function BreakManager() {
                 >
                   <option value="">Select sensory preference</option>
                   {sensoryPreferences.map((pref) => (
-                    <option key={pref} value={pref}>
-                      {pref}
-                    </option>
+                    <option key={pref} value={pref}>{pref}</option>
                   ))}
                 </select>
-              </div>
             </div>
           </div>
 
-          {/* Content */}
-          <div className="space-y-4">
-            <h4 className="font-medium text-gray-800 border-b pb-2">Content</h4>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <textarea
-                value={breakForm.description}
-                onChange={(e) => handleBreakFormChange("description", e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                rows={2}
-                placeholder="Brief description of the break"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Script</label>
-              <textarea
-                value={breakForm.Script}
-                onChange={(e) => handleBreakFormChange("Script", e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                rows={4}
-                placeholder="Full script for the break activity"
-              />
-            </div>
-          </div>
-
-          {/* Media & Settings */}
-          <div className="space-y-4">
-            <h4 className="font-medium text-gray-800 border-b pb-2">Media & Settings</h4>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Tags (comma-separated)</label>
                 <input
                   type="text"
                   value={breakForm.tags}
                   onChange={(e) => handleBreakFormChange("tags", e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="e.g., gratitude,no screen,reflection"
+                  placeholder="gratitude, breath, mindfulness"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Recording</label>
-                <input
-                  type="text"
-                  value={breakForm.Recording}
-                  onChange={(e) => handleBreakFormChange("Recording", e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="e.g., Mark"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Video URL</label>
-                <input
-                  type="url"
-                  value={breakForm.videoUrl}
-                  onChange={(e) => handleBreakFormChange("videoUrl", e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="https://..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mascot URL</label>
-                <input
-                  type="text"
-                  value={breakForm.mascotUrl}
-                  onChange={(e) => handleBreakFormChange("mascotUrl", e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="/sienna_noscreen.png"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-6">
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="isPublic"
-                  checked={breakForm.is_public === "Yes"}
-                  onChange={(e) => handleBreakFormChange("is_public", e.target.checked ? "Yes" : "No")}
-                  className="mr-2"
-                />
-                <label htmlFor="isPublic" className="text-sm text-gray-700">
-                  Is Public
-                </label>
-              </div>
-
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="adminCreated"
-                  checked={breakForm.admin_created}
-                  onChange={(e) => handleBreakFormChange("admin_created", e.target.checked)}
-                  className="mr-2"
-                />
-                <label htmlFor="adminCreated" className="text-sm text-gray-700">
-                  Admin Created
-                </label>
-              </div>
-
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="canHaveSkillUp"
-                  checked={breakForm.canHaveSkillUp}
-                  onChange={(e) => handleBreakFormChange("canHaveSkillUp", e.target.checked)}
-                  className="mr-2"
-                />
-                <label htmlFor="canHaveSkillUp" className="text-sm text-gray-700">
-                  Can be used in SkillUps
-                </label>
-              </div>
-
-              {/* New SkillUp Checkbox */}
-              <div className="flex items-center">
-                <input
-                  type="checkbox"
-                  id="skillUp"
-                  checked={showSkillUpLevel}
-                  onChange={(e) => {
-                    setShowSkillUpLevel(e.target.checked)
-                    if (!e.target.checked) {
-                      handleBreakFormChange("skillUpLevel", "") // Clear value if unchecked
-                    }
-                  }}
-                  className="mr-2"
-                />
-                <label htmlFor="skillUp" className="text-sm text-gray-700">
-                  SkillUp
-                </label>
-              </div>
-            </div>
-
-            {/* Conditional SkillUp Level Dropdown */}
-            {showSkillUpLevel && (
-              <div className="mt-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">SkillUp Level</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Zone</label>
                 <select
-                  value={breakForm.skillUpLevel}
-                  onChange={(e) => handleBreakFormChange("skillUpLevel", e.target.value)}
+                  value={breakForm.zone}
+                  onChange={(e) => handleBreakFormChange("zone", e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
                 >
-                  <option value="">Select SkillUp Level</option>
-                  <option value="Foundation">Foundation</option>
-                  <option value="Deepening">Deepening</option>
-                  <option value="Integration">Integration</option>
+                  {zones.map((zone) => (
+                    <option key={zone} value={zone}>{zone}</option>
+                  ))}
                 </select>
               </div>
-            )}
+            </div>
+
+            <div className="flex items-center gap-4">
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={breakForm.is_public}
+                  onChange={(e) => handleBreakFormChange("is_public", e.target.checked)}
+                  className="mr-2"
+                />
+                Public Break
+                </label>
+              <label className="flex items-center">
+                <input
+                  type="checkbox"
+                  checked={breakForm.skillup_eligible}
+                  onChange={(e) => handleBreakFormChange("skillup_eligible", e.target.checked)}
+                  className="mr-2"
+                />
+                SkillUp Eligible
+                </label>
+            </div>
           </div>
 
           <div className="flex gap-3 pt-4 border-t">
@@ -432,44 +416,6 @@ export default function BreakManager() {
             </button>
             <button
               onClick={() => setShowAddBreak(false)}
-              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Import CSV Form */}
-      {showImport && (
-        <div className="bg-white rounded-xl shadow-lg border p-6 space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-gray-900">Import CSV</h3>
-            <button onClick={() => setShowImport(false)} className="text-gray-400 hover:text-gray-600">
-              <X size={20} />
-            </button>
-          </div>
-
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-            <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <div className="space-y-2">
-              <p className="text-sm text-gray-600">Choose a CSV file to import breaks</p>
-              <p className="text-xs text-gray-500">
-                Expected format: break_name, duration, Category, description, etc.
-              </p>
-              <input type="file" accept=".csv" onChange={handleImportCSV} className="hidden" id="csv-upload" />
-              <label
-                htmlFor="csv-upload"
-                className="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 cursor-pointer"
-              >
-                Browse Files
-              </label>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              onClick={() => setShowImport(false)}
               className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
             >
               Cancel
@@ -493,22 +439,63 @@ export default function BreakManager() {
           />
         </div>
 
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="animate-spin mr-2" size={20} />
+            <span className="text-gray-600">Loading breaks...</span>
+          </div>
+        ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredBreaks.map((breakItem) => (
             <div key={breakItem.id} className="bg-white p-4 rounded-xl shadow border">
               <div className="text-lg font-bold text-gray-900">{breakItem.title}</div>
               <div className="text-sm text-gray-600">
-                {breakItem.duration} • {breakItem.type}
+                  {breakItem.duration} min • {breakItem.break_type}
+                </div>
+                {breakItem.category && (
+                  <div className="text-xs text-gray-500 mt-1">{breakItem.category}</div>
+                )}
+                {breakItem.skillup_eligible && (
+                  <div className="text-xs text-indigo-600 mt-1">✓ SkillUp Eligible</div>
+                )}
+                {breakItem.skillup_sub_pillars && (
+                  <div className="text-xs text-purple-600 mt-1">
+                    {breakItem.skillup_sub_pillars.skillup_pillars.title} → {breakItem.skillup_sub_pillars.title}
+                  </div>
+                )}
+                {breakItem.tags && breakItem.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {breakItem.tags.slice(0, 3).map((tag, index) => (
+                      <span key={index} className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                        {tag}
+                      </span>
+                    ))}
               </div>
-              {breakItem.canHaveSkillUp && <div className="text-xs text-indigo-600 mt-1">✓ SkillUp Eligible</div>}
+                )}
               <div className="mt-3 flex gap-3">
-                <button className="text-xs text-blue-600 hover:underline">Edit</button>
-                <button className="text-xs text-red-600 hover:underline">Delete</button>
-                <button className="text-xs text-green-600 hover:underline">Preview</button>
+                  <button className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                    <Edit size={12} /> Edit
+                  </button>
+                  <button 
+                    onClick={() => handleDeleteBreak(breakItem.id)}
+                    className="text-xs text-red-600 hover:underline flex items-center gap-1"
+                  >
+                    <Trash2 size={12} /> Delete
+                  </button>
+                  <button className="text-xs text-green-600 hover:underline flex items-center gap-1">
+                    <Eye size={12} /> Preview
+                  </button>
               </div>
             </div>
           ))}
         </div>
+        )}
+
+        {!loading && filteredBreaks.length === 0 && (
+          <div className="text-center py-12">
+            <div className="text-gray-500">No breaks found. {search ? 'Try a different search term.' : 'Upload a CSV file to get started.'}</div>
+          </div>
+        )}
       </div>
     </div>
   )

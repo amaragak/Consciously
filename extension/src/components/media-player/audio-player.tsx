@@ -1,0 +1,207 @@
+import React, { useState, useEffect } from "react"
+import { Play, Pause, Volume2, Square } from "lucide-react"
+import { Break } from "../break-library/break-library"
+
+export interface AudioPlayerProps {
+  breakItem: Break
+  onPlay: () => void
+}
+
+const AudioPlayer: React.FC<AudioPlayerProps> = ({ breakItem, onPlay }) => {
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false)
+  const [volume, setVolume] = useState(60)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [animationFrame, setAnimationFrame] = useState(0)
+
+  // Animation loop for dynamic waveform
+  useEffect(() => {
+    let frameId: number
+    
+    if (isPlaying) {
+      const animate = () => {
+        setAnimationFrame(prev => prev + 1)
+        frameId = requestAnimationFrame(animate)
+      }
+      frameId = requestAnimationFrame(animate)
+    }
+    
+    return () => {
+      if (frameId) {
+        cancelAnimationFrame(frameId)
+      }
+    }
+  }, [isPlaying])
+
+  const handlePlay = () => {
+    setIsPlaying(!isPlaying)
+    if (!isPlaying) {
+      onPlay()
+    }
+  }
+
+  return (
+    <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8">
+      {/* Header Section */}
+      <div className="text-center mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
+          {breakItem.title}
+        </h1>
+        <p className="text-gray-500 text-lg">
+          Follow along with the audio
+        </p>
+      </div>
+
+      {/* Waveform Section */}
+      <div className="bg-gray-50 rounded-2xl p-6 mb-8">
+        <div className="flex items-end justify-center space-x-1 h-24" style={{ perspective: '1000px' }}>
+          {/* Dynamic 3D waveform bars */}
+          {[20, 35, 25, 45, 30, 55, 25, 65, 40, 30, 50, 35, 70, 45, 25, 60, 35, 45, 30, 55, 25, 40, 35, 65, 30, 45, 25, 55, 35].map((baseHeight, index) => {
+            const time = animationFrame * 0.1
+            const dynamicHeight = isPlaying 
+              ? Math.max(10, baseHeight + Math.sin(time + index * 0.5) * 20)
+              : baseHeight
+            const rotationY = isPlaying 
+              ? Math.sin(time * 0.3 + index * 0.2) * 8 
+              : 0
+            const verticalMovement = isPlaying 
+              ? Math.sin(time * 0.4 + index * 0.3) * 8 
+              : 0
+            
+            return (
+              <div
+                key={index}
+                className="rounded-sm transition-all duration-100 transform-gpu"
+                style={{
+                  width: '5px',
+                  height: `${dynamicHeight}%`,
+                  minHeight: '8px',
+                  transformStyle: 'preserve-3d',
+                  transform: `translateY(${verticalMovement}px) rotateY(${rotationY}deg) rotateX(${isPlaying ? Math.sin(time + index) * 3 : 0}deg) scaleZ(${isPlaying ? 1.3 : 1})`,
+                  boxShadow: isPlaying 
+                    ? `0 ${4 + Math.sin(time + index) * 2}px ${8 + Math.sin(time + index) * 4}px rgba(${Math.sin(time + index) * 127 + 127}, ${Math.cos(time + index) * 127 + 127}, ${Math.sin(time + index * 2) * 127 + 127}, 0.4)` 
+                    : '0 2px 4px rgba(37, 99, 235, 0.1)',
+                  background: isPlaying 
+                    ? `linear-gradient(${45 + Math.sin(time + index) * 60}deg, 
+                        hsl(${(time * 20 + index * 15) % 360}, 70%, 60%), 
+                        hsl(${(time * 25 + index * 20 + 60) % 360}, 80%, 65%), 
+                        hsl(${(time * 30 + index * 25 + 120) % 360}, 75%, 70%))` 
+                    : `hsl(${(index * 12) % 360}, 60%, 55%)`,
+                  filter: isPlaying ? `saturate(1.5) brightness(1.1)` : 'none'
+                }}
+              />
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Time and Progress */}
+      <div className="mb-6">
+        <div className="flex items-center space-x-3">
+          {/* Volume Control */}
+          <div className="relative">
+            <button 
+              onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+              className="hover:bg-gray-100 rounded-full p-2 transition-colors"
+            >
+              <Volume2 className="w-5 h-5 text-gray-600" />
+            </button>
+            
+            {/* Enhanced Vertical Volume Slider */}
+            {showVolumeSlider && (
+              <div className="absolute left-1/2 transform -translate-x-1/2 bottom-full mb-3 bg-white rounded-2xl shadow-xl p-4 z-20 border border-gray-100">
+                {/* Volume Level Display */}
+                <div className="text-center mb-3">
+                  <span className="text-sm font-semibold text-gray-700">{Math.round(volume)}</span>
+                </div>
+                
+                {/* Vertical Slider Track */}
+                <div className="relative h-32 w-6 bg-gray-200 rounded-full mx-auto">
+                  {/* Fill */}
+                  <div 
+                    className="absolute bottom-0 bg-black rounded-full transition-all duration-200 ease-out"
+                    style={{ 
+                      height: `${volume}%`,
+                      width: '100%'
+                    }}
+                  />
+                  
+                  {/* Slider Handle */}
+                  <div 
+                    className="absolute w-5 h-5 bg-white border-2 border-black rounded-full shadow-lg transform -translate-x-1/2 -translate-y-1/2 cursor-pointer hover:scale-110 transition-transform"
+                    style={{ 
+                      left: '50%',
+                      bottom: `${volume}%`
+                    }}
+                  />
+                  
+                  {/* Hidden input for mouse/touch interaction */}
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={volume}
+                    onChange={(e) => setVolume(Number(e.target.value))}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </div>
+                
+                {/* Volume Icon at Bottom */}
+                <div className="flex justify-center mt-3">
+                  <Volume2 className="w-4 h-4 text-gray-400" />
+                </div>
+              </div>
+            )}
+          </div>
+          
+          {/* Progress Bar with Time Labels */}
+          <span className="text-sm font-medium text-gray-600">0:50</span>
+          <div className="flex-1 bg-gray-200 rounded-full h-2 relative">
+            <div className="bg-black h-2 rounded-full" style={{ width: '17%' }}></div>
+            <div 
+              className="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-black rounded-full shadow-md"
+              style={{ left: '17%', marginLeft: '-8px' }}
+            ></div>
+          </div>
+          <span className="text-sm font-medium text-gray-600">5:00</span>
+        </div>
+      </div>
+
+      {/* Control Buttons */}
+      <div className="flex items-center justify-center space-x-4">
+        {/* -10 Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-sm font-semibold text-gray-700">-10</span>
+        </button>
+
+        {/* Stop Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <Square className="w-5 h-5 text-gray-700 fill-current" />
+        </button>
+
+        {/* Play Button */}
+        <button 
+          onClick={handlePlay}
+          className="bg-black hover:bg-gray-800 transition-colors rounded-full w-14 h-14 flex items-center justify-center"
+        >
+          {isPlaying ? (
+            <Pause className="w-6 h-6 text-white fill-current" />
+          ) : (
+            <Play className="w-6 h-6 text-white fill-current ml-1" />
+          )}
+        </button>
+
+        {/* +10 Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-sm font-semibold text-gray-700">+10</span>
+        </button>
+
+        {/* Sleep/Snooze Button */}
+        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+          <span className="text-lg font-bold text-gray-700">Z</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default AudioPlayer

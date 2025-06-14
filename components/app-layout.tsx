@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Home, Calendar, BookOpen, Volume2, BarChart3, User, LogOut, TrendingUp, Lock } from "lucide-react"
+import { signOut } from "@/lib/auth"
+import { useRouter } from "next/navigation"
 import PracticeDashboard from "../growth-pillar-dashboard"
 import BreaksLibrary from "../breaks-library"
 import { BreakAnalytics } from "../break-analytics"
@@ -25,6 +27,14 @@ const navigationItems = [
 export default function AppLayout() {
   const [activeSection, setActiveSection] = useState("home")
   const [analyticsView, setAnalyticsView] = useState<"dashboard" | "overview">("dashboard")
+  const router = useRouter()
+
+  const handleLogout = async () => {
+    const result = await signOut()
+    if (result.success) {
+      router.push('/signin')
+    }
+  }
 
   return (
     <div className="flex h-screen bg-[#fefcf8] font-['Inter',sans-serif]">
@@ -33,7 +43,7 @@ export default function AppLayout() {
         {navigationItems.map((item) => (
           <button
             key={item.id}
-            onClick={() => setActiveSection(item.id)}
+            onClick={() => item.id === 'logout' ? handleLogout() : setActiveSection(item.id)}
             className={`p-3 rounded-xl transition-all duration-200 ${
               activeSection === item.id
                 ? "bg-teal-900 text-white shadow-lg"
@@ -109,13 +119,6 @@ export default function AppLayout() {
             <div className="text-slate-900 text-center mt-20">
               <h2 className="text-2xl font-bold mb-4">User Profile</h2>
               <p className="text-slate-600">Manage your account and preferences</p>
-            </div>
-          </div>
-        ) : activeSection === "logout" ? (
-          <div className="p-8 h-full overflow-y-auto">
-            <div className="text-slate-900 text-center mt-20">
-              <h2 className="text-2xl font-bold mb-4">Logout</h2>
-              <p className="text-slate-600">Are you sure you want to sign out?</p>
             </div>
           </div>
         ) : (

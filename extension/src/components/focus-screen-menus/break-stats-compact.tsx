@@ -1,0 +1,585 @@
+import React, { useState } from 'react';
+import { ChevronDown, ChevronLeft, ChevronRight, BarChart3, CheckCircle, Timer, Shield, ArrowRight, Check } from 'lucide-react';
+
+interface BreakStatsCompactProps {
+  isOpen: boolean
+  onClose: () => void
+}
+
+const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
+  const [currentView, setCurrentView] = useState('stats');
+  const [selectedRange, setSelectedRange] = useState('Last 7 days');
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const [showGoalEditor, setShowGoalEditor] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState({ month: 'Jun', year: 2025 });
+  const [breakGoal, setBreakGoal] = useState({ 
+    enabled: true, 
+    minutes: 90, 
+    days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] 
+  });
+
+  if (!isOpen) return null;
+
+  const rangeOptions = [
+    'Last 7 days',
+    'Last 14 days', 
+    'Last 30 days',
+    'This week',
+    'This month'
+  ];
+
+  // Generate data based on selected range
+  const generateChartData = (range: string) => {
+    const today = new Date();
+    const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const fullDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    
+    switch (range) {
+      case 'Last 7 days':
+        return Array.from({ length: 7 }, (_, i) => {
+          const date = new Date(today);
+          date.setDate(today.getDate() - (6 - i));
+          const dayIndex = date.getDay();
+          return {
+            day: dayNames[dayIndex],
+            hours: Math.random() * 3,
+            completed: Math.random() > 0.4
+          };
+        });
+        
+      case 'Last 14 days':
+        return Array.from({ length: 14 }, (_, i) => {
+          const date = new Date(today);
+          date.setDate(today.getDate() - (13 - i));
+          return {
+            day: `${date.getDate()}`,
+            hours: Math.random() * 3,
+            completed: Math.random() > 0.4
+          };
+        });
+        
+      case 'Last 30 days':
+        // Show 14 bars representing 30 days (grouped)
+        return Array.from({ length: 14 }, (_, i) => {
+          const startDate = new Date(today);
+          startDate.setDate(today.getDate() - 29 + (i * 2));
+          const endDate = new Date(startDate);
+          endDate.setDate(startDate.getDate() + 1);
+          return {
+            day: `${startDate.getDate()}-${endDate.getDate()}`,
+            hours: Math.random() * 4,
+            completed: Math.random() > 0.3
+          };
+        });
+        
+      case 'This week':
+        const startOfWeek = new Date(today);
+        startOfWeek.setDate(today.getDate() - today.getDay() + 1); // Monday
+        return Array.from({ length: 7 }, (_, i) => {
+          const date = new Date(startOfWeek);
+          date.setDate(startOfWeek.getDate() + i);
+          return {
+            day: fullDayNames[(i + 1) % 7].slice(0, 3), // Mon, Tue, etc
+            hours: Math.random() * 3,
+            completed: Math.random() > 0.4
+          };
+        });
+        
+      case 'This month':
+        return Array.from({ length: 7 }, (_, i) => {
+          const date = new Date(today);
+          date.setDate(today.getDate() - (6 - i));
+          const dayIndex = date.getDay();
+          return {
+            day: dayNames[dayIndex],
+            hours: Math.random() * 3,
+            completed: Math.random() > 0.4
+          };
+        });
+        
+      default:
+        return [];
+    }
+  };
+
+  const weekData = generateChartData(selectedRange);
+
+  const historyDataByMonth = {
+    'Jun 2025': [
+      { date: 'Fri Jun 6', time: '12m', completed: false, breaks: 2 },
+      { date: 'Thu Jun 5', time: '45m', completed: false, breaks: 3 },
+      { date: 'Wed Jun 4', time: '—', completed: false, breaks: 0 },
+      { date: 'Tue Jun 3', time: '1h 48m', completed: true, breaks: 6 },
+      { date: 'Mon Jun 2', time: '2h 12m', completed: true, breaks: 8 },
+      { date: 'Sun Jun 1', time: '1h 30m', completed: true, breaks: 5 }
+    ],
+    'May 2025': [
+      { date: 'Sat May 31', time: '25m', completed: false, breaks: 2 },
+      { date: 'Fri May 30', time: '18m', completed: false, breaks: 1 },
+      { date: 'Thu May 29', time: '—', completed: false, breaks: 0 },
+      { date: 'Wed May 28', time: '—', completed: false, breaks: 0 },
+      { date: 'Tue May 27', time: '—', completed: false, breaks: 0 },
+      { date: 'Mon May 26', time: '—', completed: false, breaks: 0 },
+      { date: 'Sun May 25', time: '—', completed: false, breaks: 0 },
+      { date: 'Sat May 24', time: '—', completed: false, breaks: 0 },
+      { date: 'Fri May 23', time: '—', completed: false, breaks: 0 },
+      { date: 'Thu May 22', time: '—', completed: false, breaks: 0 },
+      { date: 'Wed May 21', time: '—', completed: false, breaks: 0 }
+    ]
+  };
+
+  const currentMonthKey = `${currentMonth.month} ${currentMonth.year}`;
+  const historyData = historyDataByMonth[currentMonthKey as keyof typeof historyDataByMonth] || historyDataByMonth['Jun 2025'];
+
+  const monthlyTotals = {
+    'Jun 2025': { rested: '7h 27m rested', breaksTaken: 24, avgDuration: '12m', topType: 'Creative' },
+    'May 2025': { rested: '43m rested', breaksTaken: 3, avgDuration: '14m', topType: 'Reset' }
+  };
+
+  const currentMonthData = monthlyTotals[currentMonthKey as keyof typeof monthlyTotals] || monthlyTotals['Jun 2025'];
+  const totalRested = currentView === 'stats' ? '7h 30m rested' : currentMonthData.rested;
+  const monthYear = currentMonthKey;
+
+  // Calculate dynamic chart parameters based on goal - fixed for exact hour positioning
+  const goalHours = breakGoal.minutes / 60;
+  const maxHours = 4; // Fixed 4-hour scale (0h, 1h, 2h, 3h, 4h)
+  const chartHeight = 100; // Fixed height for consistent positioning
+  const yAxisLabels = [4, 3, 2, 1, 0]; // Exact hour labels from top to bottom
+
+  const formatTime = (hours: number) => {
+    if (hours === 0) return '0m';
+    const h = Math.floor(hours);
+    const m = Math.round((hours - h) * 60);
+    if (h === 0) return `${m}m`;
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m}m`;
+  };
+
+  const handleStartResting = () => {
+    console.log('Starting break session...');
+  };
+
+  const handleBreakHistory = () => {
+    setCurrentView('history');
+  };
+
+  const handleBackToStats = () => {
+    setCurrentView('stats');
+  };
+
+  const handlePreviousMonth = () => {
+    if (currentMonth.month === 'Jun') {
+      setCurrentMonth({ month: 'May', year: 2025 });
+    } else if (currentMonth.month === 'May') {
+      setCurrentMonth({ month: 'Apr', year: 2025 });
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (currentMonth.month === 'May') {
+      setCurrentMonth({ month: 'Jun', year: 2025 });
+    } else if (currentMonth.month === 'Apr') {
+      setCurrentMonth({ month: 'May', year: 2025 });
+    }
+  };
+
+  const handleEditGoal = () => {
+    setShowGoalEditor(true);
+    setShowMenu(false);
+  };
+
+  const handleSaveGoal = () => {
+    setShowGoalEditor(false);
+    console.log('Saving goal:', breakGoal);
+  };
+
+  const toggleDay = (dayIndex: number) => {
+    const newDays = [...breakGoal.days];
+    const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const day = dayLabels[dayIndex];
+    
+    if (newDays.includes(day)) {
+      newDays.splice(newDays.indexOf(day), 1);
+    } else {
+      newDays.push(day);
+    }
+    
+    setBreakGoal({ ...breakGoal, days: newDays });
+  };
+
+  const handleMinutesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = Math.max(1, Math.min(480, parseInt(e.target.value) || 1));
+    setBreakGoal({ ...breakGoal, minutes: value });
+  };
+
+  // Goal Editor Modal
+  if (showGoalEditor) {
+    return (
+      <div className="w-[320px] h-[400px] bg-white rounded-2xl p-4 shadow-xl border border-gray-200 font-['Poppins']">
+        <div className="flex items-center gap-3 mb-6">
+          <button 
+            onClick={() => setShowGoalEditor(false)}
+            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5 text-gray-600" />
+          </button>
+          <h2 className="text-lg font-semibold text-gray-900">Edit Daily Break Goal</h2>
+        </div>
+
+        <div className="flex items-center justify-between mb-6">
+          <span className="text-gray-700 font-medium">DAILY BREAK GOAL</span>
+          <button
+            onClick={() => setBreakGoal({ ...breakGoal, enabled: !breakGoal.enabled })}
+            className={`relative w-12 h-6 rounded-full transition-colors ${
+              breakGoal.enabled ? 'bg-teal-500' : 'bg-gray-300'
+            }`}
+            style={{ backgroundColor: breakGoal.enabled ? '#f97316' : '' }}
+          >
+            <div className={`absolute w-5 h-5 bg-white rounded-full top-0.5 transition-transform ${
+              breakGoal.enabled ? 'translate-x-6' : 'translate-x-0.5'
+            }`} />
+          </button>
+        </div>
+
+        <div className="mb-6">
+          <label className="block text-gray-500 text-sm font-medium mb-2">MINUTES</label>
+          <input
+            type="number"
+            value={breakGoal.minutes}
+            onChange={handleMinutesChange}
+            min="1"
+            max="480"
+            className="w-full bg-transparent border-b-2 border-gray-300 text-gray-900 text-2xl font-bold pb-2 focus:outline-none focus:border-teal-500"
+            style={{ '--tw-border-opacity': 1, borderColor: 'rgb(249 115 22 / var(--tw-border-opacity))' } as React.CSSProperties}
+          />
+        </div>
+
+        <div className="mb-8">
+          <label className="block text-gray-500 text-sm font-medium mb-4">DAYS</label>
+          <div className="flex gap-2 justify-between">
+            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+              <button
+                key={index}
+                onClick={() => toggleDay(index)}
+                className={`w-10 h-10 rounded-full font-medium transition-colors ${
+                  breakGoal.days.includes(day)
+                    ? 'text-white'
+                    : 'bg-gray-200 text-gray-600'
+                }`}
+                style={{ 
+                  backgroundColor: breakGoal.days.includes(day) ? '#f97316' : ''
+                }}
+              >
+                {day}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          onClick={handleSaveGoal}
+          className="w-full text-white py-3 px-6 rounded-xl font-medium transition-colors hover:opacity-90"
+          style={{ backgroundColor: '#f97316' }}
+        >
+          Save
+        </button>
+      </div>
+    );
+  }
+
+  if (currentView === 'history') {
+    return (
+      <div className="w-[320px] h-[400px] bg-white rounded-2xl p-4 shadow-xl border border-gray-200 font-['Poppins']">
+        <div className="flex items-center gap-3 mb-5">
+          <button 
+            onClick={handleBackToStats}
+            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5 text-gray-600" />
+          </button>
+          <h2 className="text-lg font-semibold text-gray-900">Break History</h2>
+        </div>
+
+        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-3 mb-4 border border-orange-100 shadow-sm">
+          <div className="flex items-center justify-between mb-2">
+            <button 
+              onClick={handlePreviousMonth}
+              className="p-1 hover:bg-white/50 rounded transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4 text-gray-600" />
+            </button>
+            <div className="text-center">
+              <div className="text-gray-600 text-xs font-medium font-['Poppins']">{monthYear}</div>
+              <div className="text-lg font-bold text-gray-900 font-['Poppins']">{totalRested}</div>
+            </div>
+            <button 
+              onClick={handleNextMonth}
+              className="p-1 hover:bg-white/50 rounded transition-colors"
+            >
+              <ChevronRight className="w-4 h-4 text-gray-600" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 mb-4">
+          <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-2 text-center border border-orange-200 shadow-sm">
+            <div className="text-lg font-bold text-orange-800 font-['Poppins']">{currentMonthData.breaksTaken}</div>
+            <div className="flex items-center justify-center gap-1 text-orange-600 text-[10px] font-medium font-['Poppins']">
+              <span>🛋️</span>
+              Breaks Taken
+            </div>
+          </div>
+          <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-2 text-center border border-blue-200 shadow-sm">
+            <div className="text-lg font-bold text-blue-800 font-['Poppins']">{currentMonthData.avgDuration}</div>
+            <div className="flex items-center justify-center gap-1 text-blue-600 text-[10px] font-medium font-['Poppins']">
+              <Timer className="w-3 h-3" />
+              Avg Duration
+            </div>
+          </div>
+          <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-2 text-center border border-purple-200 shadow-sm">
+            <div className="text-lg font-bold text-purple-800 font-['Poppins']">{currentMonthData.topType}</div>
+            <div className="flex items-center justify-center gap-1 text-purple-600 text-[10px] font-medium font-['Poppins']">
+              <span>🎨</span>
+              Top Type
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-1 max-h-40 overflow-y-auto">
+          {historyData.map((day, index: number) => (
+            <div key={index} className="flex items-center justify-between py-1 px-2 rounded-lg hover:bg-gray-50 transition-colors">
+              <div className="flex items-center gap-2">
+                <span className="text-gray-900 text-xs font-medium min-w-[70px] font-['Poppins']">{day.date}</span>
+                {day.breaks > 0 && (
+                  <div className="flex items-center gap-1 bg-orange-100 px-1 py-0.5 rounded-full">
+                    <span className="text-[8px]">🛋️</span>
+                    <span className="text-[10px] text-orange-700 font-medium font-['Poppins']">{day.breaks}</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-gray-700 text-xs font-medium min-w-[40px] text-right font-['Poppins']">{day.time}</span>
+                <div className="w-4 h-4">
+                  {day.completed ? (
+                    <div className="w-4 h-4 rounded-full flex items-center justify-center shadow-sm" style={{ backgroundColor: '#f97316' }}>
+                      <Check className="w-2 h-2 text-white" />
+                    </div>
+                  ) : (
+                    <div className="w-4 h-4 border-2 border-gray-300 rounded-full bg-gray-50"></div>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-[320px] h-[400px] bg-white rounded-2xl p-4 shadow-xl border border-gray-200 font-['Poppins']">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="w-4 h-4 text-gray-600" />
+          <h2 className="text-base font-semibold text-gray-900 font-['Poppins']">Break Stats</h2>
+        </div>
+        <button 
+          onClick={() => setShowMenu(!showMenu)}
+          className="p-1 hover:bg-gray-100 rounded-lg transition-colors relative"
+        >
+          <div className="flex flex-col gap-0.5">
+            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+          </div>
+          
+          {showMenu && (
+            <div className="absolute top-full right-0 mt-1 rounded-xl shadow-xl z-20 min-w-[140px] py-1" style={{ backgroundColor: '#f97316' }}>
+              <button
+                onClick={handleEditGoal}
+                className="w-full px-3 py-2 text-left text-white hover:bg-black/10 rounded-xl transition-colors"
+              >
+                <span className="text-sm font-medium whitespace-nowrap">Edit daily break goal</span>
+              </button>
+            </div>
+          )}
+        </button>
+      </div>
+
+                <div className="relative mb-2">
+        <button
+          onClick={() => setShowDropdown(!showDropdown)}
+          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+        >
+          <span className="text-xs font-['Poppins']">{selectedRange}</span>
+          <ChevronDown className="w-3 h-3" />
+        </button>
+        
+        {showDropdown && (
+          <div className="absolute top-full left-0 mt-1 rounded-xl shadow-xl z-10 min-w-[140px] py-1" style={{ backgroundColor: '#f97316' }}>
+            {rangeOptions.map((option) => (
+              <button
+                key={option}
+                onClick={() => {
+                  setSelectedRange(option);
+                  setShowDropdown(false);
+                }}
+                className="w-full px-3 py-2 text-left text-white hover:bg-black/10 first:rounded-t-xl last:rounded-b-xl transition-colors flex items-center gap-2"
+              >
+                <div className={`w-2.5 h-2.5 rounded-full border border-white ${
+                  selectedRange === option ? 'bg-white' : 'bg-transparent'
+                }`}></div>
+                <span className="text-sm font-medium font-['Poppins']">{option}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="text-base font-bold text-gray-900 mb-2 font-['Poppins']">{totalRested}</div>
+
+      <div className="mb-4">
+        <div className="flex items-end justify-between relative px-2" style={{ height: `140px` }}>
+          {/* Y-axis labels positioned inside */}
+          <div className="absolute left-0 top-0 bottom-4 w-4 flex flex-col justify-between text-right py-1">
+            {yAxisLabels.map((hour) => (
+              <span key={hour} className="text-[7px] text-gray-400 leading-none">
+                {hour}h
+              </span>
+            ))}
+          </div>
+          
+          {/* Grid lines start after y-axis */}
+          <div className="absolute left-4 right-0 top-0 bottom-4 flex flex-col justify-between py-1">
+            {yAxisLabels.map((hour) => (
+              <div key={hour} className="h-px bg-gray-200"></div>
+            ))}
+          </div>
+          
+          {/* Goal line - positioned exactly at goal hour mark */}
+                     <div 
+            className="absolute left-4 right-0 h-px z-10"
+            style={{ 
+              bottom: `${4 + ((4 - goalHours) / 4) * 120}px`,
+              backgroundColor: '#f97316'
+            }}
+          >
+          </div>
+          
+          {/* Goal label positioned at exact goal line */}
+                     <div 
+            className="absolute text-right z-10"
+            style={{ 
+              bottom: `${4 + ((4 - goalHours) / 4) * 120 - 6}px`,
+              left: '-12px',
+              width: '10px'
+            }}
+          >
+            <span className="text-[7px] font-bold leading-none" style={{ color: '#f97316' }}>
+              Goal
+            </span>
+          </div>
+
+          {/* Chart bars - positioned to start exactly at the 0h grid line */}
+          <div className="absolute left-4 right-0 bottom-4" style={{ height: `120px` }}>
+            <div className="flex items-end justify-between h-full">
+              {weekData.map((data, index) => (
+                <div key={index} className="flex flex-col items-center group relative flex-1">
+                  {/* Completion indicator positioned above the bar */}
+                  {data.completed && data.hours > 0 && (
+                                         <div 
+                      className="absolute left-1/2 transform -translate-x-1/2 z-20"
+                      style={{ bottom: `${(data.hours / 4) * 120 + 2}px` }}
+                    >
+                      <div className="w-1.5 h-1.5 bg-white rounded-full flex items-center justify-center border" style={{ borderColor: '#f97316' }}>
+                        <Check className="w-1 h-1" style={{ color: '#f97316' }} />
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Bar that grows upward from 0h baseline */}
+                  <div
+                    className={`w-2.5 rounded-t-sm transition-all duration-300 relative ${
+                      data.hours > 0 
+                        ? 'bg-gray-200'
+                        : 'bg-gray-200'
+                    }`}
+                    style={{ 
+                      height: `${Math.max((data.hours / 4) * 120, data.hours > 0 ? 2 : 1)}px`,
+                      backgroundColor: data.hours > 0 ? '#f97316' : '#e5e7eb'
+                    }}
+                  >
+                    <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-[7px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
+                      {formatTime(data.hours)}
+                    </div>
+                  </div>
+                  
+                  {/* Day label below the chart */}
+                  <span className="text-[7px] text-gray-500 mt-1 font-medium absolute font-['Poppins']" style={{ bottom: '-16px' }}>
+                    {data.day}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5 mb-3">
+        <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#fff7ed' }}>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">12</div>
+          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
+            <span style={{ fontSize: '8px' }}>🛋️</span>
+            Breaks Taken
+          </div>
+        </div>
+        
+        <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#fff7ed' }}>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">Creative</div>
+          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
+            <span style={{ fontSize: '8px' }}>🎨</span>
+            Top Break Type
+          </div>
+        </div>
+        
+        <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#fff7ed' }}>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">3-Day</div>
+          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
+            <span style={{ fontSize: '8px' }}>🔁</span>
+            Streak
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-1.5">
+        <button 
+          onClick={handleStartResting}
+          className="flex-1 text-white py-2 px-3 rounded-lg text-xs font-medium transition-colors hover:opacity-90 font-['Poppins']"
+          style={{ backgroundColor: '#f97316' }}
+        >
+          Start resting
+        </button>
+        <button 
+          onClick={handleBreakHistory}
+          className="flex items-center gap-1 text-gray-600 hover:text-gray-900 py-2 px-3 rounded-lg border border-gray-300 hover:border-gray-400 transition-colors text-xs font-['Poppins']"
+        >
+          Break History
+          <ArrowRight className="w-3 h-3" />
+        </button>
+      </div>
+
+      {(showDropdown || showMenu) && (
+        <div 
+          className="fixed inset-0 z-0" 
+          onClick={() => {
+            setShowDropdown(false);
+            setShowMenu(false);
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default BreakStatsCompact;
