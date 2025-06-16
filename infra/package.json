@@ -13,6 +13,11 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@aws-cdk/aws-apigateway": "^1.203.0",
+    "@aws-cdk/aws-cognito": "^1.203.0",
+    "@aws-cdk/aws-dynamodb": "^1.203.0",
+    "@aws-cdk/aws-iam": "^1.203.0",
+    "@aws-cdk/aws-lambda": "^1.203.0",
     "@types/aws-lambda": "^8.10.150",
     "aws-cdk-lib": "^2.201.0",
     "aws-sdk": "^2.1692.0",
