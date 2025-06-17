@@ -1,5 +1,6 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { DynamoDB } from 'aws-sdk';
+import { createResponse } from '../utils/cors';
 
 const dynamoDB = new DynamoDB.DocumentClient();
 const BREAKS_TABLE = process.env.BREAKS_TABLE!;
@@ -7,6 +8,11 @@ const USERS_TABLE = process.env.USERS_TABLE!;
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
+    // Handle OPTIONS request for CORS
+    if (event.httpMethod === 'OPTIONS') {
+      return createResponse(200, {});
+    }
+
     switch (event.httpMethod) {
       case 'GET':
         return await getBreaks(event);
@@ -17,17 +23,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       case 'DELETE':
         return await deleteBreak(event);
       default:
-        return {
-          statusCode: 400,
-          body: JSON.stringify({ message: 'Unsupported HTTP method' }),
-        };
+        return createResponse(400, { message: 'Unsupported HTTP method' });
     }
   } catch (error) {
     console.error('Error:', error);
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ message: 'Internal server error' }),
-    };
+    return createResponse(500, { message: 'Internal server error' });
   }
 };
 
@@ -42,16 +42,10 @@ async function getBreaks(event: APIGatewayProxyEvent): Promise<APIGatewayProxyRe
     }).promise();
 
     if (!result.Item) {
-      return {
-        statusCode: 404,
-        body: JSON.stringify({ message: 'Break not found' }),
-      };
+      return createResponse(404, { message: 'Break not found' });
     }
 
-    return {
-      statusCode: 200,
-      body: JSON.stringify(result.Item),
-    };
+    return createResponse(200, result.Item);
   }
 
   if (userId) {
@@ -64,30 +58,21 @@ async function getBreaks(event: APIGatewayProxyEvent): Promise<APIGatewayProxyRe
       },
     }).promise();
 
-    return {
-      statusCode: 200,
-      body: JSON.stringify(result.Items),
-    };
+    return createResponse(200, result.Items);
   }
 
   const result = await dynamoDB.scan({
     TableName: BREAKS_TABLE,
   }).promise();
 
-  return {
-    statusCode: 200,
-    body: JSON.stringify(result.Items),
-  };
+  return createResponse(200, result.Items);
 }
 
 async function createBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const breakData = JSON.parse(event.body || '{}');
   
   if (!breakData.userId || !breakData.startTime || !breakData.endTime) {
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ message: 'userId, startTime, and endTime are required' }),
-    };
+    return createResponse(400, { message: 'userId, startTime, and endTime are required' });
   }
 
   // Verify user exists
@@ -97,10 +82,7 @@ async function createBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxy
   }).promise();
 
   if (!userResult.Item) {
-    return {
-      statusCode: 404,
-      body: JSON.stringify({ message: 'User not found' }),
-    };
+    return createResponse(404, { message: 'User not found' });
   }
 
   const breakId = `break_${Date.now()}`;
@@ -115,10 +97,7 @@ async function createBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxy
     Item: breakItem,
   }).promise();
 
-  return {
-    statusCode: 201,
-    body: JSON.stringify(breakItem),
-  };
+  return createResponse(201, breakItem);
 }
 
 async function updateBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
@@ -126,10 +105,7 @@ async function updateBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxy
   const updates = JSON.parse(event.body || '{}');
 
   if (!breakId) {
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ message: 'breakId is required' }),
-    };
+    return createResponse(400, { message: 'breakId is required' });
   }
 
   const updateExpression = 'set ' + Object.keys(updates)
@@ -150,20 +126,14 @@ async function updateBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxy
     ExpressionAttributeValues: expressionAttributeValues,
   }).promise();
 
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ message: 'Break updated successfully' }),
-  };
+  return createResponse(200, { message: 'Break updated successfully' });
 }
 
 async function deleteBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const breakId = event.pathParameters?.breakId;
 
   if (!breakId) {
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ message: 'breakId is required' }),
-    };
+    return createResponse(400, { message: 'breakId is required' });
   }
 
   await dynamoDB.delete({
@@ -171,8 +141,5 @@ async function deleteBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxy
     Key: { breakId },
   }).promise();
 
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ message: 'Break deleted successfully' }),
-  };
+  return createResponse(200, { message: 'Break deleted successfully' });
 } 

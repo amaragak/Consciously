@@ -1,11 +1,17 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { DynamoDB } from 'aws-sdk';
+import { createResponse } from '../utils/cors';
 
 const dynamoDB = new DynamoDB.DocumentClient();
 const USERS_TABLE = process.env.USERS_TABLE!;
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
+    // Handle OPTIONS request for CORS
+    if (event.httpMethod === 'OPTIONS') {
+      return createResponse(200, {});
+    }
+
     switch (event.httpMethod) {
       case 'GET':
         return await getUsers(event);
@@ -16,17 +22,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       case 'DELETE':
         return await deleteUser(event);
       default:
-        return {
-          statusCode: 400,
-          body: JSON.stringify({ message: 'Unsupported HTTP method' }),
-        };
+        return createResponse(400, { message: 'Unsupported HTTP method' });
     }
   } catch (error) {
     console.error('Error:', error);
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ message: 'Internal server error' }),
-    };
+    return createResponse(500, { message: 'Internal server error' });
   }
 };
 
@@ -40,36 +40,24 @@ async function getUsers(event: APIGatewayProxyEvent): Promise<APIGatewayProxyRes
     }).promise();
 
     if (!result.Item) {
-      return {
-        statusCode: 404,
-        body: JSON.stringify({ message: 'User not found' }),
-      };
+      return createResponse(404, { message: 'User not found' });
     }
 
-    return {
-      statusCode: 200,
-      body: JSON.stringify(result.Item),
-    };
+    return createResponse(200, result.Item);
   }
 
   const result = await dynamoDB.scan({
     TableName: USERS_TABLE,
   }).promise();
 
-  return {
-    statusCode: 200,
-    body: JSON.stringify(result.Items),
-  };
+  return createResponse(200, result.Items);
 }
 
 async function createUser(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const user = JSON.parse(event.body || '{}');
   
   if (!user.userId || !user.email) {
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ message: 'userId and email are required' }),
-    };
+    return createResponse(400, { message: 'userId and email are required' });
   }
 
   await dynamoDB.put({
@@ -77,10 +65,7 @@ async function createUser(event: APIGatewayProxyEvent): Promise<APIGatewayProxyR
     Item: user,
   }).promise();
 
-  return {
-    statusCode: 201,
-    body: JSON.stringify(user),
-  };
+  return createResponse(201, user);
 }
 
 async function updateUser(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
@@ -88,10 +73,7 @@ async function updateUser(event: APIGatewayProxyEvent): Promise<APIGatewayProxyR
   const updates = JSON.parse(event.body || '{}');
 
   if (!userId) {
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ message: 'userId is required' }),
-    };
+    return createResponse(400, { message: 'userId is required' });
   }
 
   const updateExpression = 'set ' + Object.keys(updates)
@@ -112,20 +94,14 @@ async function updateUser(event: APIGatewayProxyEvent): Promise<APIGatewayProxyR
     ExpressionAttributeValues: expressionAttributeValues,
   }).promise();
 
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ message: 'User updated successfully' }),
-  };
+  return createResponse(200, { message: 'User updated successfully' });
 }
 
 async function deleteUser(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const userId = event.pathParameters?.userId;
 
   if (!userId) {
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ message: 'userId is required' }),
-    };
+    return createResponse(400, { message: 'userId is required' });
   }
 
   await dynamoDB.delete({
@@ -133,8 +109,5 @@ async function deleteUser(event: APIGatewayProxyEvent): Promise<APIGatewayProxyR
     Key: { userId },
   }).promise();
 
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ message: 'User deleted successfully' }),
-  };
+  return createResponse(200, { message: 'User deleted successfully' });
 } 
