@@ -1,5 +1,5 @@
 {
-  "app": "npx ts-node --prefer-ts-exts bin/infra.ts",
+  "app": "npx ts-node --prefer-ts-exts bin/backend.ts",
   "watch": {
     "include": [
       "**"
@@ -51,4 +51,4 @@
     "@aws-cdk/aws-redshift-alpha:columnId": true,
     "@aws-cdk/aws-kms:aliasNameRef": true
   }
-} 
+}

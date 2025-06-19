@@ -46,3 +46,54 @@ export interface SkillUpLevel {
   locked?: boolean; // 'boolean', nullable
   rewardCp?: number; // 'bigint', nullable
 }
+
+export interface BreakFromCsv {
+  skillUpPillar: string;
+  status: string;
+  skillUpLevel: string;
+  subPillar: string;
+  breakName: string;
+  breakType: string;
+  duration: string;
+  category: string;
+  recording: string;
+  beatriceEdit: string;
+  newScript: string;
+  script: string;
+  description: string;
+  mentalState: string;
+  environment: string;
+  energyGoal: string;
+  sensoryPreference: string;
+  isPublic: string;
+  adminCreated: string;
+  tags: string;
+  videoUrl: string;
+  videoSource: string;
+  mascotUrl: string;
+  zone: string;
+}
+
+export interface BreakFromCsvAugmented {
+  skillUpPillar: string;
+  skillUpLevel: string;
+  subPillar: string;
+  breakName: string;
+  breakType: string;
+  durationMinutes: number;
+  category: string;
+  recording: string;
+  beatriceEdit: string;
+  newScript: string;
+  script: string;
+  description: string;
+  mentalState: string;
+  environment: string;
+  energyGoal: string;
+  sensoryPreference: string;
+  tags: string[];
+  videoUrl: string;
+  videoSource: string;
+  mascotUrl: string;
+  zone: string;
+}

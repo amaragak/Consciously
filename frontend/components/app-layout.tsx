@@ -4,12 +4,12 @@ import { useState } from "react"
 import { Home, Calendar, BookOpen, Volume2, BarChart3, User, LogOut, TrendingUp, Lock } from "lucide-react"
 import { signOut } from "@/lib/auth"
 import { useRouter } from "next/navigation"
-import PracticeDashboard from "../growth-pillar-dashboard"
-import BreaksLibrary from "../breaks-library"
-import { BreakAnalytics } from "../break-analytics"
-import { Analytics } from "../analytics-overview"
-import { AmbientSounds } from "../ambient-sounds"
-import { Schedule } from "../schedule"
+import PracticeDashboard from "@/growth-pillar-dashboard"
+import BreaksLibrary from "@/breaks-library"
+import { BreakAnalytics } from "@/break-analytics"
+import { Analytics } from "@/analytics-overview"
+import { AmbientSounds } from "@/ambient-sounds"
+import { Schedule } from "@/schedule"
 
 const navigationItems = [
   { icon: Home, id: "home" },
