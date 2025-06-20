@@ -13,6 +13,7 @@ import * as amplify from 'aws-cdk-lib/aws-amplify';
 import * as amplifyAlpha from '@aws-cdk/aws-amplify-alpha';
 import * as codebuild from 'aws-cdk-lib/aws-codebuild';
 import { SecretValue } from 'aws-cdk-lib';
+import { Nextjs } from 'cdk-nextjs-standalone';
 
 const appName = 'ConciouslyExtension';
 
@@ -36,48 +37,48 @@ export class BackendStack extends cdk.Stack {
     //   },
     // });
 
-    const amplifyApp = new amplifyAlpha.App(this, `${appName.toLowerCase()}-amplify-${environment}`, {
-      platform: amplifyAlpha.Platform.WEB_COMPUTE,
-      sourceCodeProvider: new amplifyAlpha.GitHubSourceCodeProvider({
-        owner: 'dherealmark289',
-        repository: 'Extension',
-        oauthToken: SecretValue.secretsManager('mark-gh-token'),
-      }),
-      autoBranchDeletion: true, // Automatically delete branches when removed
-      buildSpec: codebuild.BuildSpec.fromObjectToYaml({
-        // Alternatively add a `amplify.yml` to the repo
-        version: '1.0',
-        frontend: {
-          phases: {
-            preBuild: {
-              commands: [
-                'pwd',
-                'cd frontend',
-                'npm install'
-              ],
-            },
-            build: {
-              commands: [
-                'pwd',
-                'npm run build'
-              ],
-            },
-          },
-          artifacts: {
-            // baseDirectory: 'frontend/.next',
-            baseDirectory: '.next',
-            files: [ '**/*' ],
-          },
-        },
-      }),
-    });
+    // const amplifyApp = new amplifyAlpha.App(this, `${appName.toLowerCase()}-amplify-${environment}`, {
+    //   platform: amplifyAlpha.Platform.WEB_COMPUTE,
+    //   sourceCodeProvider: new amplifyAlpha.GitHubSourceCodeProvider({
+    //     owner: 'dherealmark289',
+    //     repository: 'Extension',
+    //     oauthToken: SecretValue.secretsManager('mark-gh-token'),
+    //   }),
+    //   autoBranchDeletion: true, // Automatically delete branches when removed
+    //   buildSpec: codebuild.BuildSpec.fromObjectToYaml({
+    //     // Alternatively add a `amplify.yml` to the repo
+    //     version: '1.0',
+    //     frontend: {
+    //       phases: {
+    //         preBuild: {
+    //           commands: [
+    //             'pwd',
+    //             'cd frontend',
+    //             'npm install'
+    //           ],
+    //         },
+    //         build: {
+    //           commands: [
+    //             'pwd',
+    //             'npm run build'
+    //           ],
+    //         },
+    //       },
+    //       artifacts: {
+    //         // baseDirectory: 'frontend/.next',
+    //         baseDirectory: '.next',
+    //         files: [ '**/*' ],
+    //       },
+    //     },
+    //   }),
+    // });
 
     // const main = amplifyApp.addBranch('main'); // `id` will be used as repo branch name
-    const dev = amplifyApp.addBranch('v4', {
-      performanceMode: true, // optional, enables performance mode
-      autoBuild: true
-    });
-    dev.addEnvironment('STAGE', 'dev');
+    // const dev = amplifyApp.addBranch('v4', {
+    //   performanceMode: true, // optional, enables performance mode
+    //   autoBuild: true
+    // });
+    // dev.addEnvironment('STAGE', 'dev');
 
     // const websiteBucket = new s3.Bucket(this, 'WebsiteBucket', {
     //   bucketName: `conciously-extension-${environment}`,
@@ -466,6 +467,14 @@ export class BackendStack extends cdk.Stack {
       cognito.UserPoolOperation.POST_CONFIRMATION,
       postConfirmationTrigger
     );
+
+    new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
+      nextjsPath: path.join(__dirname, '../../frontend'),
+      environment: {
+        NEXT_PUBLIC_API_URL: `https://${api.url}`,
+      },
+      buildCommand: 'npx @opennextjs/aws@latest build'
+    });
 
     new cdk.CfnOutput(this, `${appName}UserPoolId`, {
       value: userPool.userPoolId,
