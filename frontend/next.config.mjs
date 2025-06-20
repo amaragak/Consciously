@@ -15,14 +15,14 @@ const nextConfig = {
     // Enable app directory features
     appDir: true,
   },
-  target: 'serverless', // Required for SSR deployment in AWS Amplify
-  reactStrictMode: true,
-  webpack(config, { isServer }) {
-    if (isServer) {
-      require('./scripts/generate-sitemap'); // Optional: to generate a sitemap dynamically
-    }
-    return config;
-  },
+  // target: 'serverless', // Required for SSR deployment in AWS Amplify
+  // reactStrictMode: true,
+  // webpack(config, { isServer }) {
+  //   if (isServer) {
+  //     require('./scripts/generate-sitemap'); // Optional: to generate a sitemap dynamically
+  //   }
+  //   return config;
+  // },
 }
 
 export default nextConfig
