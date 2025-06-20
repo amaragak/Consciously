@@ -37,6 +37,7 @@ export class BackendStack extends cdk.Stack {
     });
 
     const amplifyApp = new amplifyAlpha.App(this, `${appName.toLowerCase()}-amplify-${environment}`, {
+      platform: amplifyAlpha.Platform.WEB_COMPUTE,
       sourceCodeProvider: new amplifyAlpha.GitHubSourceCodeProvider({
         owner: 'dherealmark289',
         repository: 'Extension',
