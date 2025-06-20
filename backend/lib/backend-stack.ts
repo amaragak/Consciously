@@ -9,6 +9,12 @@ import { Construct } from 'constructs';
 import * as path from 'path';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as amplify from 'aws-cdk-lib/aws-amplify';
+import * as amplifyAlpha from '@aws-cdk/aws-amplify-alpha';
+import * as codebuild from 'aws-cdk-lib/aws-codebuild';
+import { SecretValue } from 'aws-cdk-lib';
+
+const appName = 'ConciouslyExtension';
 
 export interface BackendStackProps extends cdk.StackProps {
   environment: string;
@@ -22,7 +28,7 @@ export class BackendStack extends cdk.Stack {
 
     const originAccessControl = new cloudfront.CfnOriginAccessControl(this, 'OAC', {
       originAccessControlConfig: {
-        name: 'ConciouslyOAC',
+        name: `${appName.toLowerCase()}-oac`,
         originAccessControlOriginType: 's3',
         signingBehavior: 'always',
         signingProtocol: 'sigv4',
@@ -30,8 +36,48 @@ export class BackendStack extends cdk.Stack {
       },
     });
 
+    const amplifyApp = new amplifyAlpha.App(this, 'AmplifyCDK', {
+      sourceCodeProvider: new amplifyAlpha.GitHubSourceCodeProvider({
+        owner: 'dherealmark289',
+        repository: 'Extension',
+        oauthToken: SecretValue.secretsManager('mark-gh-token'),
+      }),
+      autoBranchDeletion: true, // Automatically delete branches when removed
+      buildSpec: codebuild.BuildSpec.fromObjectToYaml({
+        // Alternatively add a `amplify.yml` to the repo
+        version: '1.0',
+        frontend: {
+          phases: {
+            preBuild: {
+              commands: [
+                'cd frontend',
+                'npm install'
+              ],
+            },
+            build: {
+              commands: [
+                'cd frontend',
+                'npm run build'
+              ],
+            },
+          },
+          artifacts: {
+            baseDirectory: 'frontend/.next',
+            files:
+            - '**/*',
+          },
+        },
+      }),
+    });
+
+    // const main = amplifyApp.addBranch('main'); // `id` will be used as repo branch name
+    const dev = amplifyApp.addBranch('v4', {
+      performanceMode: true, // optional, enables performance mode
+    });
+    dev.addEnvironment('STAGE', 'dev');
+
     const websiteBucket = new s3.Bucket(this, 'WebsiteBucket', {
-      bucketName: `conciously-website-${environment}`,
+      bucketName: `conciously-extension-${environment}`,
       websiteIndexDocument: 'index.html',
       websiteErrorDocument: 'index.html',
       publicReadAccess: false,
@@ -39,6 +85,20 @@ export class BackendStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
     });
+
+    // // Lambda function for SSR with Next.js
+    // const ssrLambda = new lambda.Function(this, 'SSRLambda', {
+    //   runtime: lambda.Runtime.NODEJS_18_X,
+    //   handler: 'ssr.handler',
+    //   code: lambda.Code.fromAsset(path.join(__dirname, '../lambda/ssr')), // Ensure you have the SSR Lambda code in the correct directory
+    //   environment: {
+    //     BUCKET_NAME: websiteBucket.bucketName,
+    //     NEXTJS_DIST_DIR: '/var/task/.next', // Path where .next files are stored in the Lambda
+    //   },
+    // });
+
+    // // Attach an IAM role to the Lambda to allow access to S3
+    // websiteBucket.grantRead(ssrLambda);
 
     const distribution = new cloudfront.CfnDistribution(this, 'Distribution', {
       distributionConfig: {
@@ -50,7 +110,7 @@ export class BackendStack extends cdk.Stack {
             domainName: websiteBucket.bucketRegionalDomainName,
             s3OriginConfig: {},  // required and must be an empty object when using OAC
             originAccessControlId: originAccessControl.ref,
-          },
+          }
         ],
         defaultCacheBehavior: {
           targetOriginId: 'S3Origin',
@@ -80,26 +140,34 @@ export class BackendStack extends cdk.Stack {
       },
     });
 
-    // Explicitly allow CloudFront to access objects in the bucket
-    const bucketPolicy = new iam.PolicyStatement({
-      actions: ['s3:GetObject'],
-      resources: [websiteBucket.arnForObjects('*')],
-      principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
-      conditions: {
-        StringEquals: {
-          'AWS:SourceArn': `arn:aws:cloudfront::${this.account}:distribution/${distribution.attrId}`,
-        },
-      },
+    // Create bucket policy for CloudFront access with OAC
+    const bucketPolicy = new s3.BucketPolicy(this, 'WebsiteBucketPolicy', {
+      bucket: websiteBucket,
     });
+
+    bucketPolicy.document.addStatements(
+      new iam.PolicyStatement({
+        actions: ['s3:GetObject'],
+        resources: [websiteBucket.arnForObjects('*')],
+        principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
+        conditions: {
+          StringEquals: {
+            'AWS:SourceArn': `arn:aws:cloudfront::${this.account}:distribution/${distribution.attrId}`,
+          },
+        },
+      })
+    );
 
     // Create DynamoDB tables
     const usersTable = new dynamodb.Table(this, 'UsersTable', {
+      tableName: `${appName.toLowerCase()}-users-${environment}`,
       partitionKey: { name: 'userId', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       removalPolicy: cdk.RemovalPolicy.DESTROY, // For development only
     });
 
     const breaksTable = new dynamodb.Table(this, 'BreaksTable', {
+      tableName: `${appName.toLowerCase()}-breaks-${environment}`,
       partitionKey: { name: 'breakId', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'userId', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
@@ -115,6 +183,7 @@ export class BackendStack extends cdk.Stack {
 
     // Create skillUps table
     const skillUpsTable = new dynamodb.Table(this, 'SkillUpsTable', {
+      tableName: `${appName.toLowerCase()}-skillups-${environment}`,
       partitionKey: { name: 'skillUpId', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
@@ -129,6 +198,7 @@ export class BackendStack extends cdk.Stack {
 
     // Create Cognito User Pool
     const userPool = new cognito.UserPool(this, 'BreaksUserPool', {
+      userPoolName: `${appName.toLowerCase()}-userpool-${environment}`,
       selfSignUpEnabled: true,
       signInAliases: {
         email: true,
@@ -154,6 +224,7 @@ export class BackendStack extends cdk.Stack {
     });
 
     const userPoolClient = userPool.addClient('BreaksUserPoolClient', {
+      userPoolClientName: `${appName.toLowerCase()}-client-${environment}`,
       authFlows: {
         userPassword: true,
         userSrp: true,
@@ -172,6 +243,7 @@ export class BackendStack extends cdk.Stack {
 
     // Create Lambda functions
     const lambdaRole = new iam.Role(this, 'LambdaRole', {
+      roleName: `${appName.toLowerCase()}-lambda-role-${environment}`,
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
     });
 
@@ -182,6 +254,7 @@ export class BackendStack extends cdk.Stack {
 
     // Create Lambda functions for CRUD operations
     const usersLambda = new lambda.Function(this, 'UsersLambda', {
+      functionName: `${appName.toLowerCase()}-users-lambda-${environment}`,
       runtime: lambda.Runtime.NODEJS_18_X,
       handler: 'index.handler',
       code: lambda.Code.fromAsset(path.join(__dirname, '../lambda/users')),
@@ -192,6 +265,7 @@ export class BackendStack extends cdk.Stack {
     });
 
     const breaksLambda = new lambda.Function(this, 'BreaksLambda', {
+      functionName: `${appName.toLowerCase()}-breaks-lambda-${environment}`,
       runtime: lambda.Runtime.NODEJS_18_X,
       handler: 'index.handler',
       code: lambda.Code.fromAsset(path.join(__dirname, '../lambda/breaks')),
@@ -203,6 +277,7 @@ export class BackendStack extends cdk.Stack {
     });
 
     const skillUpsLambda = new lambda.Function(this, 'SkillUpsLambda', {
+      functionName: `${appName.toLowerCase()}-skillups-lambda-${environment}`,
       runtime: lambda.Runtime.NODEJS_18_X,
       handler: 'index.handler',
       code: lambda.Code.fromAsset(path.join(__dirname, '../lambda/skillups')),
@@ -214,6 +289,7 @@ export class BackendStack extends cdk.Stack {
 
     // Create Lambda function for populating breaks table
     const populateBreaksLambda = new lambda.Function(this, 'PopulateBreaksLambda', {
+      functionName: `${appName.toLowerCase()}-populate-breaks-lambda-${environment}`,
       runtime: lambda.Runtime.NODEJS_18_X,
       handler: 'index.handler',
       code: lambda.Code.fromAsset(path.join(__dirname, '../lambda/seed/breaks')),
@@ -234,14 +310,17 @@ export class BackendStack extends cdk.Stack {
         },
         physicalResourceId: PhysicalResourceId.of('PopulateBreaksResource'),
       },
-      policy: AwsCustomResourcePolicy.fromSdkCalls({
-        resources: [populateBreaksLambda.functionArn],
-      }),
+      policy: AwsCustomResourcePolicy.fromStatements([
+        new iam.PolicyStatement({
+          actions: ['lambda:InvokeFunction'],
+          resources: [populateBreaksLambda.functionArn],
+        }),
+      ]),
     });
 
     // Create API Gateway with CORS
     const api = new apigateway.RestApi(this, 'BreaksApi', {
-      restApiName: 'Breaks Service',
+      restApiName: `${appName.toLowerCase()}-api-${environment}`,
       description: 'API for managing breaks and users',
       defaultCorsPreflightOptions: {
         allowOrigins: apigateway.Cors.ALL_ORIGINS,
@@ -261,6 +340,7 @@ export class BackendStack extends cdk.Stack {
 
     // Add Cognito authorizer
     const authorizer = new apigateway.CognitoUserPoolsAuthorizer(this, 'BreaksAuthorizer', {
+      authorizerName: `${appName.toLowerCase()}-authorizer-${environment}`,
       cognitoUserPools: [userPool],
     });
 
@@ -361,33 +441,6 @@ export class BackendStack extends cdk.Stack {
       ],
     });
 
-    // Add CORS configuration for skillUps resource
-    skillUps.addMethod('OPTIONS', new apigateway.MockIntegration({
-      integrationResponses: [{
-        statusCode: '200',
-        responseParameters: {
-          'method.response.header.Access-Control-Allow-Headers': "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Amz-User-Agent'",
-          'method.response.header.Access-Control-Allow-Origin': "'*'",
-          'method.response.header.Access-Control-Allow-Methods': "'OPTIONS,GET,POST,PUT,DELETE'",
-          'method.response.header.Access-Control-Allow-Credentials': "'true'",
-        },
-      }],
-      passthroughBehavior: apigateway.PassthroughBehavior.NEVER,
-      requestTemplates: {
-        "application/json": "{\"statusCode\": 200}"
-      },
-    }), {
-      methodResponses: [{
-        statusCode: '200',
-        responseParameters: {
-          'method.response.header.Access-Control-Allow-Headers': true,
-          'method.response.header.Access-Control-Allow-Origin': true,
-          'method.response.header.Access-Control-Allow-Methods': true,
-          'method.response.header.Access-Control-Allow-Credentials': true,
-        },
-      }]
-    });
-
     // Add methods for skillUps resource
     skillUps.addMethod('GET', new apigateway.LambdaIntegration(skillUpsLambda));
     skillUps.addMethod('POST', new apigateway.LambdaIntegration(skillUpsLambda));
@@ -396,6 +449,7 @@ export class BackendStack extends cdk.Stack {
 
     // Add Cognito triggers for user table synchronization
     const postConfirmationTrigger = new lambda.Function(this, 'PostConfirmationTrigger', {
+      functionName: `${appName.toLowerCase()}-post-confirmation-trigger-${environment}`,
       runtime: lambda.Runtime.NODEJS_18_X,
       handler: 'index.handler',
       code: lambda.Code.fromAsset(path.join(__dirname, '../lambda/cognito-triggers/post-confirmation')),
@@ -410,17 +464,39 @@ export class BackendStack extends cdk.Stack {
       postConfirmationTrigger
     );
 
-    // Output values
-    new cdk.CfnOutput(this, 'UserPoolId', {
+    new cdk.CfnOutput(this, `${appName}UserPoolId`, {
       value: userPool.userPoolId,
+      description: 'Cognito User Pool ID',
+      exportName: `${appName}UserPoolId`,
     });
 
-    new cdk.CfnOutput(this, 'UserPoolClientId', {
+    new cdk.CfnOutput(this, `${appName}UserPoolClientId`, {
       value: userPoolClient.userPoolClientId,
+      description: 'Cognito User Pool Client ID',
+      exportName: `${appName}UserPoolClientId`,
     });
 
-    new cdk.CfnOutput(this, 'ApiEndpoint', {
+    new cdk.CfnOutput(this, `${appName}APIEndpoint`, {
       value: api.url,
+      description: 'API Gateway Endpoint',
+      exportName: `${appName}APIEndpoint`,
+    });
+
+    new cdk.CfnOutput(this, `${appName}BucketName`, {
+      value: websiteBucket.bucketName,
+      description: 'Website S3 Bucket Name',
+      exportName: `${appName}BucketName`,
+    });
+
+    new cdk.CfnOutput(this, `${appName}DistributionDomainName`, {
+      value: `https://${distribution.attrDomainName}`,
+      description: 'CloudFront Distribution Domain Name',
+      exportName: `${appName}DistributionDomainName`,
+    });
+
+    new cdk.CfnOutput(this, `${appName}DistributionId`, {
+      value: distribution.attrId,
+      exportName: `${appName}DistributionId`,
     });
   }
 } 

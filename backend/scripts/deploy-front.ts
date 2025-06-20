@@ -4,6 +4,8 @@ import { fromIni } from '@aws-sdk/credential-providers';
 import path from 'path';
 import fs from 'fs';
 
+const appName = 'ConciouslyExtension';
+
 const profileIndex = process.argv.findIndex(arg => arg === '--profile');
 const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
 
@@ -24,21 +26,21 @@ export async function deployFront() {
     ).toString();
     const stackOutputs = JSON.parse(stackOutputsRaw);
 
-    const apiUrl = stackOutputs.find((output: any) => output.OutputKey === 'APIEndpoint')?.OutputValue;
-    const bucketName = stackOutputs.find((output: any) => output.OutputKey === 'BucketName')?.OutputValue;
-    const distributionId = stackOutputs.find((output: any) => output.OutputKey === 'DistributionId')?.OutputValue;
+    const apiUrl = stackOutputs.find((output: any) => output.OutputKey === `${appName}APIEndpoint`)?.OutputValue;
+    const bucketName = stackOutputs.find((output: any) => output.OutputKey === `${appName}BucketName`)?.OutputValue;
+    const distributionId = stackOutputs.find((output: any) => output.OutputKey === `${appName}DistributionId`)?.OutputValue;
 
     if (!apiUrl || !bucketName || !distributionId) {
-      throw new Error('Missing stack output(s): APIEndpoint, BucketName, or DistributionId');
+      throw new Error(`Missing stack output(s): ${appName}APIEndpoint, ${appName}BucketName, or ${appName}DistributionId`);
     }
 
-    fs.writeFileSync(path.join(frontDir, '.env'), `VITE_API_URL=${apiUrl}\n`);
+    fs.writeFileSync(path.join(frontDir, '.env'), `NEXT_PUBLIC_API_URL=${apiUrl}\n`);
     console.log(`✅ Wrote API URL to .env: ${apiUrl}`);
 
     console.log('Building frontend...');
-    execSync('npm run build', { cwd: frontDir, stdio: 'inherit' });
+    execSync('npm run export', { cwd: frontDir, stdio: 'inherit' });
 
-    const buildDir = path.join(frontDir, 'dist');
+    const buildDir = path.join(frontDir, '.next');
     console.log(`Uploading to S3 bucket: ${bucketName}`);
     execSync(`aws s3 sync ${buildDir} s3://${bucketName} --delete --profile ${profile}`, { stdio: 'inherit' });
 
