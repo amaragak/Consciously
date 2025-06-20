@@ -56,7 +56,6 @@ export class BackendStack extends cdk.Stack {
             },
             build: {
               commands: [
-                'cd frontend',
                 'npm run build'
               ],
             },
@@ -72,6 +71,7 @@ export class BackendStack extends cdk.Stack {
     // const main = amplifyApp.addBranch('main'); // `id` will be used as repo branch name
     const dev = amplifyApp.addBranch('v4', {
       performanceMode: true, // optional, enables performance mode
+      autoBuild: true
     });
     dev.addEnvironment('STAGE', 'dev');
 
