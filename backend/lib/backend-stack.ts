@@ -64,8 +64,8 @@ export class BackendStack extends cdk.Stack {
             },
           },
           artifacts: {
-            // baseDirectory: 'frontend/.next',
-            baseDirectory: '.next',
+            baseDirectory: 'frontend/.next',
+            // baseDirectory: '.next',
             files: [ '**/*' ],
           },
         },
