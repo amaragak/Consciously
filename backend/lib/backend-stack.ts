@@ -26,15 +26,15 @@ export class BackendStack extends cdk.Stack {
 
     const { environment } = props;
 
-    const originAccessControl = new cloudfront.CfnOriginAccessControl(this, 'OAC', {
-      originAccessControlConfig: {
-        name: `${appName.toLowerCase()}-oac`,
-        originAccessControlOriginType: 's3',
-        signingBehavior: 'always',
-        signingProtocol: 'sigv4',
-        description: 'OAC for CloudFront to access S3',
-      },
-    });
+    // const originAccessControl = new cloudfront.CfnOriginAccessControl(this, 'OAC', {
+    //   originAccessControlConfig: {
+    //     name: `${appName.toLowerCase()}-oac`,
+    //     originAccessControlOriginType: 's3',
+    //     signingBehavior: 'always',
+    //     signingProtocol: 'sigv4',
+    //     description: 'OAC for CloudFront to access S3',
+    //   },
+    // });
 
     const amplifyApp = new amplifyAlpha.App(this, `${appName.toLowerCase()}-amplify-${environment}`, {
       platform: amplifyAlpha.Platform.WEB_COMPUTE,
@@ -64,8 +64,8 @@ export class BackendStack extends cdk.Stack {
             },
           },
           artifacts: {
-            baseDirectory: 'frontend/.next',
-            // baseDirectory: '.next',
+            // baseDirectory: 'frontend/.next',
+            baseDirectory: '.next',
             files: [ '**/*' ],
           },
         },
@@ -79,15 +79,15 @@ export class BackendStack extends cdk.Stack {
     });
     dev.addEnvironment('STAGE', 'dev');
 
-    const websiteBucket = new s3.Bucket(this, 'WebsiteBucket', {
-      bucketName: `conciously-extension-${environment}`,
-      websiteIndexDocument: 'index.html',
-      websiteErrorDocument: 'index.html',
-      publicReadAccess: false,
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, // Ensuring public access is blocked
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
+    // const websiteBucket = new s3.Bucket(this, 'WebsiteBucket', {
+    //   bucketName: `conciously-extension-${environment}`,
+    //   websiteIndexDocument: 'index.html',
+    //   websiteErrorDocument: 'index.html',
+    //   publicReadAccess: false,
+    //   blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL, // Ensuring public access is blocked
+    //   removalPolicy: cdk.RemovalPolicy.DESTROY,
+    //   autoDeleteObjects: true,
+    // });
 
     // // Lambda function for SSR with Next.js
     // const ssrLambda = new lambda.Function(this, 'SSRLambda', {
@@ -103,63 +103,63 @@ export class BackendStack extends cdk.Stack {
     // // Attach an IAM role to the Lambda to allow access to S3
     // websiteBucket.grantRead(ssrLambda);
 
-    const distribution = new cloudfront.CfnDistribution(this, 'Distribution', {
-      distributionConfig: {
-        enabled: true,
-        defaultRootObject: 'index.html',
-        origins: [
-          {
-            id: 'S3Origin',
-            domainName: websiteBucket.bucketRegionalDomainName,
-            s3OriginConfig: {},  // required and must be an empty object when using OAC
-            originAccessControlId: originAccessControl.ref,
-          }
-        ],
-        defaultCacheBehavior: {
-          targetOriginId: 'S3Origin',
-          viewerProtocolPolicy: 'redirect-to-https',
-          allowedMethods: ['GET', 'HEAD'],
-          cachedMethods: ['GET', 'HEAD'],
-          forwardedValues: {
-            queryString: false,
-            cookies: { forward: 'none' },
-          },
-        },
-        customErrorResponses: [
-          {
-            errorCode: 403,
-            responseCode: 200,
-            responsePagePath: '/index.html',
-            errorCachingMinTtl: 0,
-          },
-          {
-            errorCode: 404,
-            responseCode: 200,
-            responsePagePath: '/index.html',
-            errorCachingMinTtl: 0,
-          },
-        ],
-        priceClass: 'PriceClass_100',
-      },
-    });
+    // const distribution = new cloudfront.CfnDistribution(this, 'Distribution', {
+    //   distributionConfig: {
+    //     enabled: true,
+    //     defaultRootObject: 'index.html',
+    //     origins: [
+    //       {
+    //         id: 'S3Origin',
+    //         domainName: websiteBucket.bucketRegionalDomainName,
+    //         s3OriginConfig: {},  // required and must be an empty object when using OAC
+    //         originAccessControlId: originAccessControl.ref,
+    //       }
+    //     ],
+    //     defaultCacheBehavior: {
+    //       targetOriginId: 'S3Origin',
+    //       viewerProtocolPolicy: 'redirect-to-https',
+    //       allowedMethods: ['GET', 'HEAD'],
+    //       cachedMethods: ['GET', 'HEAD'],
+    //       forwardedValues: {
+    //         queryString: false,
+    //         cookies: { forward: 'none' },
+    //       },
+    //     },
+    //     customErrorResponses: [
+    //       {
+    //         errorCode: 403,
+    //         responseCode: 200,
+    //         responsePagePath: '/index.html',
+    //         errorCachingMinTtl: 0,
+    //       },
+    //       {
+    //         errorCode: 404,
+    //         responseCode: 200,
+    //         responsePagePath: '/index.html',
+    //         errorCachingMinTtl: 0,
+    //       },
+    //     ],
+    //     priceClass: 'PriceClass_100',
+    //   },
+    // });
 
     // Create bucket policy for CloudFront access with OAC
-    const bucketPolicy = new s3.BucketPolicy(this, 'WebsiteBucketPolicy', {
-      bucket: websiteBucket,
-    });
+    // const bucketPolicy = new s3.BucketPolicy(this, 'WebsiteBucketPolicy', {
+    //   bucket: websiteBucket,
+    // });
 
-    bucketPolicy.document.addStatements(
-      new iam.PolicyStatement({
-        actions: ['s3:GetObject'],
-        resources: [websiteBucket.arnForObjects('*')],
-        principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
-        conditions: {
-          StringEquals: {
-            'AWS:SourceArn': `arn:aws:cloudfront::${this.account}:distribution/${distribution.attrId}`,
-          },
-        },
-      })
-    );
+    // bucketPolicy.document.addStatements(
+    //   new iam.PolicyStatement({
+    //     actions: ['s3:GetObject'],
+    //     resources: [websiteBucket.arnForObjects('*')],
+    //     principals: [new iam.ServicePrincipal('cloudfront.amazonaws.com')],
+    //     conditions: {
+    //       StringEquals: {
+    //         'AWS:SourceArn': `arn:aws:cloudfront::${this.account}:distribution/${distribution.attrId}`,
+    //       },
+    //     },
+    //   })
+    // );
 
     // Create DynamoDB tables
     const usersTable = new dynamodb.Table(this, 'UsersTable', {
@@ -485,21 +485,21 @@ export class BackendStack extends cdk.Stack {
       exportName: `${appName}APIEndpoint`,
     });
 
-    new cdk.CfnOutput(this, `${appName}BucketName`, {
-      value: websiteBucket.bucketName,
-      description: 'Website S3 Bucket Name',
-      exportName: `${appName}BucketName`,
-    });
+    // new cdk.CfnOutput(this, `${appName}BucketName`, {
+    //   value: websiteBucket.bucketName,
+    //   description: 'Website S3 Bucket Name',
+    //   exportName: `${appName}BucketName`,
+    // });
 
-    new cdk.CfnOutput(this, `${appName}DistributionDomainName`, {
-      value: `https://${distribution.attrDomainName}`,
-      description: 'CloudFront Distribution Domain Name',
-      exportName: `${appName}DistributionDomainName`,
-    });
+    // new cdk.CfnOutput(this, `${appName}DistributionDomainName`, {
+    //   value: `https://${distribution.attrDomainName}`,
+    //   description: 'CloudFront Distribution Domain Name',
+    //   exportName: `${appName}DistributionDomainName`,
+    // });
 
-    new cdk.CfnOutput(this, `${appName}DistributionId`, {
-      value: distribution.attrId,
-      exportName: `${appName}DistributionId`,
-    });
+    // new cdk.CfnOutput(this, `${appName}DistributionId`, {
+    //   value: distribution.attrId,
+    //   exportName: `${appName}DistributionId`,
+    // });
   }
 } 
