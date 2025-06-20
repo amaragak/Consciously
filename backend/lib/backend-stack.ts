@@ -50,12 +50,14 @@ export class BackendStack extends cdk.Stack {
           phases: {
             preBuild: {
               commands: [
+                'pwd',
                 'cd frontend',
                 'npm install'
               ],
             },
             build: {
               commands: [
+                'pwd',
                 'npm run build'
               ],
             },
