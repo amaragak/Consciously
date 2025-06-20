@@ -3,7 +3,9 @@ import { deployFront } from "./deploy-front";
 
 async function deploy() {
   deployBack();
-  await deployFront();
+
+  // no longer needed with amplify deploy
+  // await deployFront();
 }
 
 deploy();
