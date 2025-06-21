@@ -38,7 +38,7 @@ export async function deployFront() {
     console.log(`✅ Wrote API URL to .env: ${apiUrl}`);
 
     console.log('Building frontend...');
-    execSync('npm run build', { cwd: frontDir, stdio: 'inherit' });
+    execSync('npx @opennextjs/aws@latest build', { cwd: frontDir, stdio: 'inherit' });
 
     const buildDir = path.join(frontDir, '.next');
     console.log(`Uploading to S3 bucket: ${bucketName}`);
@@ -61,4 +61,7 @@ export async function deployFront() {
   }
 }
 
-deployFront();
+if (require.main === module) {
+  console.log('Deploying frontend...');
+  deployFront();
+}

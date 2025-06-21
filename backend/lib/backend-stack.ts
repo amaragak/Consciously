@@ -473,7 +473,7 @@ export class BackendStack extends cdk.Stack {
       postConfirmationTrigger
     );
 
-    new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
+    const nextApp = new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
       nextjsPath: path.join(__dirname, '../../frontend'),
       environment: {
         NEXT_PUBLIC_API_URL: `https://${api.url}`,
@@ -504,21 +504,21 @@ export class BackendStack extends cdk.Stack {
       exportName: `${appName}APIEndpoint`,
     });
 
-    // new cdk.CfnOutput(this, `${appName}BucketName`, {
-    //   value: websiteBucket.bucketName,
-    //   description: 'Website S3 Bucket Name',
-    //   exportName: `${appName}BucketName`,
-    // });
+    new cdk.CfnOutput(this, `${appName}BucketName`, {
+      value: nextApp.bucket.bucketName,
+      description: 'Website S3 Bucket Name',
+      exportName: `${appName}BucketName`,
+    });
 
-    // new cdk.CfnOutput(this, `${appName}DistributionDomainName`, {
-    //   value: `https://${distribution.attrDomainName}`,
-    //   description: 'CloudFront Distribution Domain Name',
-    //   exportName: `${appName}DistributionDomainName`,
-    // });
+    new cdk.CfnOutput(this, `${appName}DistributionDomainName`, {
+      value: `https://${nextApp.distribution.distributionDomain}`,
+      description: 'CloudFront Distribution Domain Name',
+      exportName: `${appName}DistributionDomainName`,
+    });
 
-    // new cdk.CfnOutput(this, `${appName}DistributionId`, {
-    //   value: distribution.attrId,
-    //   exportName: `${appName}DistributionId`,
-    // });
+    new cdk.CfnOutput(this, `${appName}DistributionId`, {
+      value: nextApp.distribution.distributionId,
+      exportName: `${appName}DistributionId`,
+    });
   }
 } 

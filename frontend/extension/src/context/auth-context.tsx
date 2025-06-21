@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { getSessionFromMainApp } from '../lib/session-sync'
-import { Auth } from 'aws-amplify';
+import { Auth, Hub } from 'aws-amplify';
 import { CognitoUser, CognitoUserSession } from 'amazon-cognito-identity-js';
-import { CognitoHostedUIIdentityProvider } from 'aws-amplify/auth';
+import { CognitoHostedUIIdentityProvider } from '@aws-amplify/auth';
 
 interface AuthContextType {
   user: any | null
@@ -35,11 +35,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithMagicLink = async (email: string) => {
     try {
+      console.log('cognito:', email);
       console.log('Sending magic link to:', email);
       
       // Send magic link via Cognito (email-based OTP)
       await Auth.federatedSignIn({
-        provider: CognitoHostedUIIdentityProvider.COGNITO,
+        provider: CognitoHostedUIIdentityProvider.Cognito,
         customState: email, // Pass email to track session
       });
 
@@ -62,17 +63,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     checkAuthStatus();
 
-    // Listen for changes in Cognito session
-    const subscription = Auth.onAuthStateChanged((state) => {
-      if (state === 'signedIn') {
-        checkAuthStatus();
-      } else {
-        setUser(null);
+    const authListener = Hub.listen('auth', ({ payload }) => {
+      switch (payload.event) {
+        case 'signIn':
+          setUser(payload.data);
+          break;
+        case 'signOut':
+          setUser(null);
+          break;
+        default:
+          break;
       }
+      setLoading(false);
     });
 
     return () => {
-      subscription.unsubscribe();
+      authListener();
     };
   }, []);
 

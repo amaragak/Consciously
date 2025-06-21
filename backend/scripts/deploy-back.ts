@@ -1,22 +1,22 @@
 import { execSync } from 'child_process';
 import path from 'path';
 
-// Get environment from command-line arguments or default to 'dev'
-const environment = process.argv.find(arg => arg.startsWith('--environment'))?.split('=')[1] || 'dev';
-
-// Set the stackId dynamically based on the environment
-const stackId = `ConciouslyExtensionStack-${environment}`; // e.g., ConciouslyWebsiteStack-dev or ConciouslyWebsiteStack-prod
-
-// Log the environment and stackId
-console.log(`Deploying CDK backend stack: ${stackId}...`);
-
-// Profile management (default to 'default' if no profile is provided)
-const profileIndex = process.argv.findIndex(arg => arg === '--profile');
-const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
-
-const infraDir = path.resolve(__dirname, '../');
-
 export function deployBack() {
+// Get environment from command-line arguments or default to 'dev'
+  const environment = process.argv.find(arg => arg.startsWith('--environment'))?.split('=')[1] || 'dev';
+
+  // Set the stackId dynamically based on the environment
+  const stackId = `ConciouslyExtensionStack-${environment}`; // e.g., ConciouslyWebsiteStack-dev or ConciouslyWebsiteStack-prod
+
+  // Log the environment and stackId
+  console.log(`Deploying CDK backend stack: ${stackId}...`);
+
+  // Profile management (default to 'default' if no profile is provided)
+  const profileIndex = process.argv.findIndex(arg => arg === '--profile');
+  const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
+
+  const infraDir = path.resolve(__dirname, '../');
+
   try {
     console.log(`Deploying stack with profile: ${profile} and environment: ${environment}`);
     
@@ -46,4 +46,7 @@ export function deployBack() {
   }
 }
 
-deployBack();
+if (require.main === module) {
+  console.log('Deploying backend...');
+  deployBack();
+}
