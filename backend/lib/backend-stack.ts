@@ -472,6 +472,11 @@ export class BackendStack extends cdk.Stack {
       nextjsPath: path.join(__dirname, '../../frontend'),
       environment: {
         NEXT_PUBLIC_API_URL: `https://${api.url}`,
+        NEXT_PUBLIC_REGION: this.region, // region
+        NEXT_PUBLIC_USER_POOL_ID: userPool.userPoolId, // Cognito User Pool ID
+        NEXT_PUBLIC_USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId, // Cognito Client ID
+        NEXT_PUBLIC_MANDATORY_SIGN_IN: 'false', // Use true or false depending on the setup
+      
       },
       buildCommand: 'npx @opennextjs/aws@latest build'
     });

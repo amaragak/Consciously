@@ -9,7 +9,8 @@ export function MagicLinkSignin() {
   const [showEmailForm, setShowEmailForm] = useState(false);
   const { signInWithMagicLink } = useAuth();
 
-  const handleSignInRedirect = async () => {
+  // old implementation
+  const __supabase_handleSignInRedirect = async () => {
     try {
       // Get the active development port
       const port = await getActiveDevelopmentPort();
@@ -20,6 +21,33 @@ export function MagicLinkSignin() {
     } catch (error) {
       console.error('Error redirecting to sign-in:', error);
       // Fallback to default port
+      chrome.tabs.create({ url: 'http://localhost:3000/signin' });
+    }
+  };
+
+  // AWS implementation
+  const handleSignInRedirect = async () => {
+    try {
+      // Get the current active tab URL
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const currentUrl = tab.url;
+      
+      if (!currentUrl) {
+        throw new Error('No current URL found');
+      }
+      
+      // Extract the base URL (protocol + hostname + port, without path)
+      const urlObj = new URL(currentUrl);
+      const baseUrl = `${urlObj.protocol}//${urlObj.host}`;
+      
+      // Append /signin to the base URL
+      const signInUrl = `${baseUrl}/signin`;
+      
+      // Open the sign-in page in a new tab
+      chrome.tabs.create({ url: signInUrl });
+    } catch (error) {
+      console.error('Error redirecting to sign-in:', error);
+      // Fallback to default localhost
       chrome.tabs.create({ url: 'http://localhost:3000/signin' });
     }
   };
