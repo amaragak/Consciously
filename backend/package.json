@@ -10,7 +10,8 @@
     "cdk": "cdk",
     "deploy": "ts-node scripts/deploy.ts",
     "deploy-front": "ts-node scripts/deploy-front.ts",
-    "deploy-back": "ts-node scripts/deploy-back.ts"
+    "deploy-back": "ts-node scripts/deploy-back.ts",
+    "copy-envs": "ts-node scripts/copy-envs.ts"
   },
   "keywords": [],
   "author": "",

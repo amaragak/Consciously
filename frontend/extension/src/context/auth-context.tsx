@@ -1,3 +1,5 @@
+'use client'
+
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { getSessionFromMainApp } from '../lib/session-sync'
 import { Auth, Hub } from 'aws-amplify';
@@ -7,7 +9,7 @@ import { CognitoHostedUIIdentityProvider } from '@aws-amplify/auth';
 interface AuthContextType {
   user: any | null
   loading: boolean
-  signInWithMagicLink: (email: string) => Promise<void>
+  signInWithMagicLink: (email: string) => Promise<{ success: boolean, error?: any }>
   signOut: () => Promise<void>
   isAuthenticated: boolean
 }
@@ -48,7 +50,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error('Error sending magic link:', error);
       throw error;
-    }
+    }      
+    return { success: true };
   };
 
   const signOut = async () => {

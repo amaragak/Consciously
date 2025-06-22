@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && npm run copy-files && npm run generate-icons",
-    "copy-files": "copy manifest.json dist\\ && copy public\\auth-success.html dist\\",
+    "copy-files": "cp manifest.json dist/manifest.json && cp public/auth-success.html dist/auth-success.html",
     "generate-icons": "node generate-icons.js",
     "build-extension": "npm run build",
     "preview": "vite preview",

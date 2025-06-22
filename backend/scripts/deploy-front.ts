@@ -3,38 +3,26 @@ import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-clo
 import { fromIni } from '@aws-sdk/credential-providers';
 import path from 'path';
 import fs from 'fs';
+import { copyEnvs } from './copy-envs';
 
-const appName = 'ConciouslyExtension';
 
-const profileIndex = process.argv.findIndex(arg => arg === '--profile');
-const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
-
-// const rootDir = path.resolve(__dirname, '../../');
-const frontDir = path.resolve(__dirname, '../../frontend');
-const infraDir = path.resolve(__dirname, '../');
-
-// Get environment from command-line arguments or default to 'dev'
-const environment = process.argv.find(arg => arg.startsWith('--environment'))?.split('=')[1] || 'dev'
 
 export async function deployFront() {
+  const appName = 'ConciouslyExtension';
+
+  const profileIndex = process.argv.findIndex(arg => arg === '--profile');
+  const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
+
+  // const rootDir = path.resolve(__dirname, '../../');
+  const frontDir = path.resolve(__dirname, '../../frontend');
+  const infraDir = path.resolve(__dirname, '../');
+
+// Get environment from command-line arguments or default to 'dev'
+  const environment = process.argv.find(arg => arg.startsWith('--environment'))?.split('=')[1] || 'dev'
+
   try {
-    console.log('Reading stack outputs...');
-    const stackId = `ConciouslyExtensionStack-${environment}`;
-    const stackOutputsRaw = execSync(
-      `aws cloudformation describe-stacks --stack-name ${stackId} --query "Stacks[0].Outputs" --profile ${profile}`,
-      { cwd: infraDir }
-    ).toString();
-    const stackOutputs = JSON.parse(stackOutputsRaw);
+    const { apiUrl, bucketName, distributionId } = copyEnvs();
 
-    const apiUrl = stackOutputs.find((output: any) => output.OutputKey === `${appName}APIEndpoint`)?.OutputValue;
-    const bucketName = stackOutputs.find((output: any) => output.OutputKey === `${appName}BucketName`)?.OutputValue;
-    const distributionId = stackOutputs.find((output: any) => output.OutputKey === `${appName}DistributionId`)?.OutputValue;
-
-    if (!apiUrl || !bucketName || !distributionId) {
-      throw new Error(`Missing stack output(s): ${appName}APIEndpoint, ${appName}BucketName, or ${appName}DistributionId`);
-    }
-
-    fs.writeFileSync(path.join(frontDir, '.env'), `NEXT_PUBLIC_API_URL=${apiUrl}\n`);
     console.log(`✅ Wrote API URL to .env: ${apiUrl}`);
 
     console.log('Building frontend...');

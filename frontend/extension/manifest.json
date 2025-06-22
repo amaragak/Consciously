@@ -24,8 +24,14 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["images/*", "sounds/*", "auth-success.html"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "images/*",
+        "sounds/*",
+        "auth-success.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "icons": {
@@ -34,4 +40,4 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   }
-} 
+}

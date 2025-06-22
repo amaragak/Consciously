@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Mail, Loader2, AlertCircle } from 'lucide-react'
-import { signInWithMagicLink } from '@/lib/auth'
+// import { signInWithMagicLink } from '@/lib/auth'
+import { useAuth } from '@/extension/src/context/auth-context';
 
 export function SignInForm() {
   const [email, setEmail] = useState('')
@@ -14,6 +15,7 @@ export function SignInForm() {
   const [isEmailSent, setIsEmailSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const searchParams = useSearchParams()
+  const { signInWithMagicLink } = useAuth();
 
   useEffect(() => {
     const errorParam = searchParams.get('error')
