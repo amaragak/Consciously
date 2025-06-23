@@ -5,6 +5,8 @@ import { getSessionFromMainApp } from '../lib/session-sync'
 import { Auth, Hub } from 'aws-amplify';
 import { CognitoUser, CognitoUserSession } from 'amazon-cognito-identity-js';
 import { CognitoHostedUIIdentityProvider } from '@aws-amplify/auth';
+// import { usePasswordless } from 'amazon-cognito-passwordless-auth/react';
+import axios from 'axios';
 
 interface AuthContextType {
   user: any | null
@@ -18,7 +20,36 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<CognitoUser | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(true);
+  // const passwordless = usePasswordless();
+
+  const requestMagicLink = async (email: string) => {
+    const extensionUrl = chrome.runtime.getURL("auth-success.html");
+
+    console.log('extensionUrl', extensionUrl);
+
+    const response = await fetch(import.meta.env.VITE_AUTH_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, extensionUrl }),
+    });
+  
+    if (!response.ok) {
+      throw new Error(`Request failed with status ${response.status}`);
+    }
+  
+    const data = await response.json();
+    return data;
+  };
+
+  const answerCustomChallenge = async (email: string, answer: string) => {
+    let cognitoUser = await Auth.signIn(email)
+    cognitoUser = Auth.sendCustomChallengeAnswer(cognitoUser, answer)
+    setUser(cognitoUser);
+    // return isAuthenticated()
+  }
 
   const checkAuthStatus = async () => {
     try {
@@ -35,16 +66,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // const isAuthenticated = React.useCallback(async () => {
+  //   try {
+  //     await Auth.currentSession()
+  //     return true
+  //   } catch (error) {
+  //     return false
+  //   }
+  // }, [])
+
   const signInWithMagicLink = async (email: string) => {
     try {
       console.log('cognito:', email);
       console.log('Sending magic link to:', email);
       
-      // Send magic link via Cognito (email-based OTP)
-      await Auth.federatedSignIn({
-        provider: CognitoHostedUIIdentityProvider.Cognito,
-        customState: email, // Pass email to track session
-      });
+      try {
+        console.log('signing up')
+        await Auth.signUp({
+          username: email,
+          password: `Kootala1!`,
+          attributes: { email },
+        })
+      } catch (e) {
+        // skip if user already exists
+      }
+  
+      console.log('requesting magic link')
+      return requestMagicLink(email)
+
+      // try {
+      //   // passwordless.requestSignInLink({ username: email });
+      //   console.log('Magic link sent successfully');
+      // } catch (error) {
+      //   console.error('Error sending magic link:', error);
+      //   throw error;
+      // }
 
       console.log('Magic link sent successfully');
     } catch (error) {
@@ -62,6 +118,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('Error signing out:', error);
     }
   };
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const [email, answer] = [
+      params.get('email') || '',
+      params.get('code') || '',
+    ]
+
+    answerCustomChallenge(email, answer)
+      .then(() => {
+        window.location.href = '/'
+      })
+      .catch((e) => {
+        console.log(e)
+        console.error('Invalid login link!')
+      })
+  }, [])
 
   useEffect(() => {
     checkAuthStatus();

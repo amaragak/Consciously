@@ -18,6 +18,7 @@ export function copyEnvs() {
   const stackOutputs = JSON.parse(stackOutputsRaw);
 
   const apiUrl = stackOutputs.find((output: any) => output.OutputKey === `${appName}APIEndpoint`)?.OutputValue;
+  const authApiUrl = stackOutputs.find((output: any) => output.OutputKey === `${appName}AuthAPIEndpoint`)?.OutputValue;
   const bucketName = stackOutputs.find((output: any) => output.OutputKey === `${appName}BucketName`)?.OutputValue;
   const distributionId = stackOutputs.find((output: any) => output.OutputKey === `${appName}DistributionId`)?.OutputValue;
   const userPoolId = stackOutputs.find((output: any) => output.OutputKey === `${appName}UserPoolId`)?.OutputValue;
@@ -28,15 +29,17 @@ export function copyEnvs() {
   }
 
   fs.writeFileSync(path.join(frontDir, 'extension/.env'), `
-NEXT_PUBLIC_API_URL=${apiUrl}\n
-NEXT_PUBLIC_REGION=eu-west-1\n
-NEXT_PUBLIC_USER_POOL_ID=${userPoolId}\n
-NEXT_PUBLIC_USER_POOL_CLIENT_ID=${userPoolClientId}\n
-NEXT_PUBLIC_MANDATORY_SIGN_IN=false\n
+VITE_API_URL=${apiUrl}\n
+VITE_AUTH_API_URL=${authApiUrl}\n
+VITE_REGION=eu-west-1\n
+VITE_USER_POOL_ID=${userPoolId}\n
+VITE_USER_POOL_CLIENT_ID=${userPoolClientId}\n
+VITE_MANDATORY_SIGN_IN=false\n
   `);
 
   fs.writeFileSync(path.join(frontDir, '.env'), `
 NEXT_PUBLIC_API_URL=${apiUrl}\n
+NEXT_PUBLIC_AUTH_API_URL=${authApiUrl}\n
 NEXT_PUBLIC_REGION=eu-west-1\n
 NEXT_PUBLIC_USER_POOL_ID=${userPoolId}\n
 NEXT_PUBLIC_USER_POOL_CLIENT_ID=${userPoolClientId}\n

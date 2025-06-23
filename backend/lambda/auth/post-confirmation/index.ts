@@ -18,6 +18,7 @@ export const handler: PostConfirmationTriggerHandler = async (event) => {
         userId,
         email,
         name,
+        ...event.request.userAttributes,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         isActive: true,
@@ -36,4 +37,4 @@ export const handler: PostConfirmationTriggerHandler = async (event) => {
     console.error('Error in post-confirmation trigger:', error);
     throw error;
   }
-}; 
+};

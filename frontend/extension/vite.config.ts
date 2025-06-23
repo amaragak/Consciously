@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
+      'import.meta.env': JSON.stringify(import.meta.env),
+      'process.env': JSON.stringify(process.env)
     },
     build: {
       rollupOptions: {
@@ -33,4 +35,4 @@ export default defineConfig(({ mode }) => {
     },
     publicDir: 'public',
   }
-}) 
+})
