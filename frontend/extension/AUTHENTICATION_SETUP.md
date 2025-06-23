@@ -87,4 +87,54 @@ The extension requires these permissions:
 - Authentication tokens are stored securely using Chrome's storage API
 - The extension only opens the main app for authentication (no direct token handling)
 - All authentication logic uses the same Supabase configuration as the main app
-- Background script only monitors for auth state changes, doesn't access sensitive data 
+- Background script only monitors for auth state changes, doesn't access sensitive data
+
+# Extension Authentication Setup
+
+This extension uses AWS Cognito for authentication with email/password login only. Users must create accounts through the main webapp.
+
+## Environment Variables
+
+Create a `.env` file in the extension root directory with the following variables:
+
+```bash
+# AWS Cognito Configuration
+VITE_AWS_REGION=us-west-2
+VITE_USER_POOL_ID=us-west-2_XXXXXX
+VITE_USER_POOL_WEB_CLIENT_ID=XXXXXXXXXXXXXXXXXXXXXXX
+```
+
+## How to Get These Values
+
+1. **AWS Region**: The region where your Cognito User Pool is deployed
+2. **User Pool ID**: Found in AWS Cognito Console → User Pools → Your Pool → General settings
+3. **User Pool Web Client ID**: Found in AWS Cognito Console → User Pools → Your Pool → App clients
+
+## Authentication Flow
+
+The extension supports **email/password login only**:
+
+1. **Sign In**: Traditional authentication using Cognito credentials
+2. **Sign Up Redirect**: Clicking "Sign up in webapp" opens the main webapp signup page in a new tab
+
+## Account Creation
+
+Users must create accounts through the main webapp at `http://localhost:3000/signin` (update this URL to your actual webapp URL). The extension is designed for existing users only.
+
+## File Structure
+
+- `src/lib/aws-config.ts` - AWS Amplify configuration (simplified)
+- `src/lib/auth.ts` - Authentication functions (login only)
+- `src/context/auth-context.tsx` - React authentication context
+- `src/components/auth/extension-login.tsx` - Login UI component
+
+## Development Mode
+
+Without environment variables, the extension will use default placeholder values and authentication will fail gracefully with error messages. Set up the real AWS credentials to enable full authentication functionality.
+
+## Key Changes
+
+- **No Magic Links**: Removed passwordless authentication
+- **No Extension Signup**: Users must sign up through the webapp
+- **Simplified Config**: No API Gateway endpoints needed
+- **Login Only**: Extension focuses on existing user authentication 

@@ -19,6 +19,9 @@
   "action": {
     "default_title": "Open Consciously Focus App"
   },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
   "background": {
     "service_worker": "background.js"
   },

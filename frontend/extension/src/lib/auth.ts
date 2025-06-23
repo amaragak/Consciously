@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { Auth } from 'aws-amplify';
 
 export interface AuthError {
   message: string
@@ -10,36 +10,21 @@ export interface AuthResponse {
 }
 
 /**
- * Send magic link to user's email directly from extension
+ * Sign in with email and password
  */
-export async function signInWithMagicLink(email: string): Promise<AuthResponse> {
+export async function signInWithPassword(email: string, password: string): Promise<AuthResponse> {
   try {
-    console.log('Extension - Sending magic link to:', email)
+    console.log('Extension - Signing in with password:', email)
     
-    // Send magic link directly from extension
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        // Redirect to the extension's auth success page
-        emailRedirectTo: `chrome-extension://${chrome.runtime.id}/auth-success.html`
-      }
-    })
+    const user = await Auth.signIn(email, password);
     
-    if (error) {
-      console.error('Extension - Magic link error:', error)
-      return { 
-        success: false, 
-        error: { message: error.message } 
-      }
-    }
-
-    console.log('Extension - Magic link sent successfully')
+    console.log('Extension - Sign in successful')
     return { success: true }
-  } catch (error) {
-    console.error('Extension - Failed to send magic link:', error)
+  } catch (error: any) {
+    console.error('Extension - Sign in error:', error)
     return { 
       success: false, 
-      error: { message: 'Failed to send magic link' } 
+      error: { message: error.message || 'Failed to sign in' } 
     }
   }
 }
@@ -49,35 +34,25 @@ export async function signInWithMagicLink(email: string): Promise<AuthResponse> 
  */
 export async function signOut(): Promise<AuthResponse> {
   try {
-    const { error } = await supabase.auth.signOut()
-    
-    if (error) {
-      return { success: false, error: { message: error.message } }
-    }
-
+    await Auth.signOut();
     return { success: true }
-  } catch (error) {
+  } catch (error: any) {
     return { 
       success: false, 
-      error: { message: 'An unexpected error occurred' } 
+      error: { message: error.message || 'Failed to sign out' } 
     }
   }
 }
 
 /**
- * Get current user session
+ * Get current user
  */
 export async function getCurrentUser() {
   try {
-    const { data: { user }, error } = await supabase.auth.getUser()
-    
-    if (error) {
-      return null
-    }
-
-    return user
+    const user = await Auth.currentAuthenticatedUser();
+    return user;
   } catch (error) {
-    return null
+    return null;
   }
 }
 
@@ -86,15 +61,10 @@ export async function getCurrentUser() {
  */
 export async function getCurrentSession() {
   try {
-    const { data: { session }, error } = await supabase.auth.getSession()
-    
-    if (error) {
-      return null
-    }
-
-    return session
+    const session = await Auth.currentSession();
+    return session;
   } catch (error) {
-    return null
+    return null;
   }
 }
 
@@ -102,6 +72,10 @@ export async function getCurrentSession() {
  * Check if user is authenticated
  */
 export async function isAuthenticated(): Promise<boolean> {
-  const session = await getCurrentSession()
-  return !!session
+  try {
+    await Auth.currentSession();
+    return true;
+  } catch (error) {
+    return false;
+  }
 } 

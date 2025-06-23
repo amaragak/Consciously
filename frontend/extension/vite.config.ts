@@ -9,6 +9,7 @@ const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
+    base: './', // Use relative paths for Chrome extension
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
