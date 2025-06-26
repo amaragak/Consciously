@@ -2,11 +2,12 @@ import * as cdk from 'aws-cdk-lib';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
-import * as lambda from 'aws-cdk-lib/aws-lambda';
+import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import { appName } from './backend-stack';
 import { BackendStackProps } from './backend-stack';
 import { Construct } from 'constructs';
 import * as path from 'path';
+import { createAuthLambda } from './utils';
 
 type AuthStackProps = BackendStackProps & {
   usersTableName: string;
@@ -16,24 +17,25 @@ type AuthStackProps = BackendStackProps & {
 export function createAuthStack(scope: Construct, props: AuthStackProps) {
   const { environment, usersTableName, lambdaRole } = props;
 
-  function createLambda(scope: Construct, name: string) {
-    return new lambda.Function(scope, `${name}Lambda`, {
-      functionName: `${appName.toLowerCase()}-${name}-${environment}`,
-      runtime: lambda.Runtime.NODEJS_18_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromAsset(path.join(__dirname, `../lambda/auth/${name}`)),
-      role: lambdaRole,
-      environment: {
-        USERS_TABLE: usersTableName,
-      },
-    });
-  }
+  // const createAuthLambda = (name: string) => {
+  //   return new lambdaNodejs.NodejsFunction(scope, `${name}Lambda`, {
+  //     functionName: `${appName.toLowerCase()}-${name}-${environment}`,
+  //     entry: path.join(__dirname, `../lambda/auth/${name}/index.ts`),
+  //     handler: 'handler',
+  //     environment: {
+  //       USERS_TABLE: usersTableName,
+  //     },
+  //   });
+  // }
 
-  const postAuthentication = createLambda(scope, 'post-authentication');
-  const preSignUp = createLambda(scope, 'pre-signup');
-  const createAuthChallenge = createLambda(scope, 'create-auth-challenge');
-  const defineAuthChallenge = createLambda(scope, 'define-auth-challenge');
-  const verifyAuthChallengeResponse = createLambda(scope, 'verify-auth-challenge-response');
+  const postAuthentication = createAuthLambda(scope, { name: 'post-authentication', environment, usersTableName, lambdaRole });
+  const preSignUp = createAuthLambda(scope, { name: 'pre-signup', environment, usersTableName, lambdaRole });
+  const postConfirmation = createAuthLambda(scope, { name: 'post-confirmation', environment, usersTableName, lambdaRole });
+
+  // for magic links:
+  // const createAuthChallenge = createAuthLambda('create-auth-challenge');
+  // const defineAuthChallenge = createAuthLambda('define-auth-challenge');
+  // const verifyAuthChallengeResponse = createAuthLambda('verify-auth-challenge-response');
 
   // User Pool and client
   const userPool = new cognito.UserPool(scope, 'users', {
@@ -42,19 +44,21 @@ export function createAuthStack(scope: Construct, props: AuthStackProps) {
       authChallenge: new cognito.StringAttribute({ mutable: true }),
     },
     passwordPolicy: {
-      requireDigits: false,
-      requireUppercase: false,
-      requireSymbols: false,
+      minLength: 8,
+      requireDigits: true,
+      requireUppercase: true,
+      requireSymbols: true,
     },
     accountRecovery: cognito.AccountRecovery.NONE,
     selfSignUpEnabled: true,
     signInAliases: { email: true },
     lambdaTriggers: {
       preSignUp,
-      createAuthChallenge,
-      defineAuthChallenge,
-      verifyAuthChallengeResponse,
+      // createAuthChallenge,
+      // defineAuthChallenge,
+      // verifyAuthChallengeResponse,
       postAuthentication,
+      postConfirmation
     },
     removalPolicy: cdk.RemovalPolicy.DESTROY,
   })
@@ -75,13 +79,16 @@ export function createAuthStack(scope: Construct, props: AuthStackProps) {
     authFlows: { custom: true },
   })
 
-  const authApi = new apigateway.RestApi(scope, 'authApi', {
-    endpointConfiguration: { types: [apigateway.EndpointType.REGIONAL] },
-    defaultCorsPreflightOptions: { allowOrigins: ['*'] },
-    deployOptions: { stageName: 'dev' },
-  })
+  const authApi = new apigateway.RestApi(scope, `${appName.toLowerCase()}-auth-api-${environment}`, {
+    restApiName: `${appName.toLowerCase()}-auth-api-${environment}`,
+    defaultCorsPreflightOptions: {
+      allowOrigins: ['*'],
+      allowMethods: ['*'],
+      allowHeaders: ['*']
+    },
+  });
 
-  const signIn = createLambda(scope, 'signin')
+  const signIn = createAuthLambda(scope, { name: 'signin', environment, usersTableName, lambdaRole })
     .addEnvironment('SES_FROM_ADDRESS', 'alexmaragakis@hotmail.co.uk')
     .addEnvironment('USER_POOL_ID', userPool.userPoolId)
 
@@ -96,12 +103,11 @@ export function createAuthStack(scope: Construct, props: AuthStackProps) {
     new iam.PolicyStatement({
       effect: iam.Effect.ALLOW,
       actions: ['cognito-idp:AdminUpdateUserAttributes'],
-      resources: [userPool.userPoolArn],
+      resources: ['*'],
     })
   )
 
-  const signInMethod = new apigateway.LambdaIntegration(signIn)
-  authApi.root.addMethod('POST', signInMethod)
+  authApi.root.addMethod('POST', new apigateway.LambdaIntegration(signIn));
 
   return {
     userPool,
