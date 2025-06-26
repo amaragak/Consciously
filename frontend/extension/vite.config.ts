@@ -9,7 +9,7 @@ const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
-    base: './', // Use relative paths for Chrome extension
+    base: '/',
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -18,22 +18,37 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
-      'import.meta.env': JSON.stringify(import.meta.env),
-      'process.env': JSON.stringify(process.env)
+      'import.meta.env': JSON.stringify(process.env),
+      'process.env': JSON.stringify(process.env),
+      // Add polyfills for AWS Amplify
+      global: 'globalThis',
     },
     build: {
       rollupOptions: {
         input: {
-          background: resolve(__dirname, 'src/background.ts'),
-          newtab: resolve(__dirname, 'newtab.html'),
+          main: resolve(__dirname, 'index.html'),
         },
         output: {
-          entryFileNames: (chunkInfo: any) => {
-            return chunkInfo.name === 'background' ? 'background.js' : '[name]-[hash].js';
-          },
+          entryFileNames: '[name]-[hash].js',
+          chunkFileNames: '[name]-[hash].js',
+          assetFileNames: '[name]-[hash].[ext]'
         },
       },
     },
     publicDir: 'public',
+    server: {
+      port: 3001,
+      host: true,
+      open: true
+    },
+    // Add optimizeDeps configuration for AWS Amplify
+    optimizeDeps: {
+      include: ['aws-amplify'],
+      esbuildOptions: {
+        define: {
+          global: 'globalThis'
+        }
+      }
+    }
   }
 })

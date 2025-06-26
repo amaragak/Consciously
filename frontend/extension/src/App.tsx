@@ -3,6 +3,7 @@ import FocusScreen from './focus-screen'
 import { ThemeProvider } from './components/theme-provider'
 import { TaskProvider } from './context/task-context'
 import ExtensionLogin from './components/auth/extension-login'
+import { LoginSignup } from './components/auth/login-signup'
 import { AuthProvider, useAuth } from './context/auth-context'
 import { Amplify } from 'aws-amplify'
 import awsconfig from './lib/aws-config'
@@ -34,14 +35,22 @@ function AppContent() {
   }
 
   // Show login screen if not authenticated
+  // if (!isAuthenticated) {
+  //   return (
+  //     <div style={{ backgroundColor: '#f9f9f9', minHeight: '100vh' }}>
+  //       <ExtensionLogin onLogin={() => {
+  //         // This callback is no longer needed as auth state is managed by AuthProvider
+  //         // But we keep it for backward compatibility
+  //         console.log('Login callback triggered')
+  //       }} />
+  //     </div>
+  //   )
+  // }
+
   if (!isAuthenticated) {
     return (
       <div style={{ backgroundColor: '#f9f9f9', minHeight: '100vh' }}>
-        <ExtensionLogin onLogin={() => {
-          // This callback is no longer needed as auth state is managed by AuthProvider
-          // But we keep it for backward compatibility
-          console.log('Login callback triggered')
-        }} />
+        <LoginSignup />
       </div>
     )
   }

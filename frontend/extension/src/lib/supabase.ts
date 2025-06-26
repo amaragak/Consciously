@@ -1,10 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { getStorage } from './web-storage'
 
 // The Vite build process will replace these variables with the correct values.
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-console.log('🔧 Extension Supabase Config Debug:', { 
+console.log('🔧 Web Supabase Config Debug:', { 
   url: supabaseUrl, 
   keyLength: supabaseAnonKey?.length,
   keyPreview: supabaseAnonKey?.substring(0, 20) + '...',
@@ -18,33 +19,24 @@ if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes('your-project')) {
   console.error('Key length:', supabaseAnonKey?.length)
 }
 
+// Get storage instance
+const storage = getStorage()
+
 // Create the main Supabase client for authentication
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false, // Extension doesn't handle URL redirects
+    detectSessionInUrl: true, // Web app can handle URL redirects
     storage: {
       getItem: (key: string) => {
-        return new Promise((resolve) => {
-          chrome.storage.local.get([key], (result) => {
-            resolve(result[key] || null)
-          })
-        })
+        return storage.get(key)
       },
       setItem: (key: string, value: string) => {
-        return new Promise((resolve) => {
-          chrome.storage.local.set({ [key]: value }, () => {
-            resolve()
-          })
-        })
+        return storage.set(key, value)
       },
       removeItem: (key: string) => {
-        return new Promise((resolve) => {
-          chrome.storage.local.remove([key], () => {
-            resolve()
-          })
-        })
+        return storage.remove(key)
       },
     },
   }

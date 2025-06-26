@@ -1,15 +1,13 @@
 {
-  "name": "consciously-extension",
+  "name": "consciously-web",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "vite build && npm run copy-files && npm run generate-icons",
-    "copy-files": "copy manifest.json dist\\manifest.json && copy public\\auth-success.html dist\\auth-success.html",
-    "generate-icons": "node generate-icons.js",
-    "build-extension": "npm run build",
+    "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "start": "vite preview --port 3000"
   },
   "dependencies": {
     "@aws-amplify/auth": "^5.6.15",
@@ -48,7 +46,6 @@
     "autoprefixer": "^10.4.20",
     "aws-amplify": "^5.3.27",
     "axios": "^1.10.0",
-    "chrome-extension-cli": "^1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.4",
@@ -71,7 +68,6 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@types/chrome": "^0.0.246",
     "@types/node": "^20.5.2",
     "@types/react": "^18.2.15",
     "@types/react-dom": "^18.2.7",

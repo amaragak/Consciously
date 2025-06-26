@@ -1,8 +1,9 @@
 /**
- * Session synchronization utilities for the extension
+ * Session synchronization utilities for the web app
  */
 
 import { User } from '@supabase/supabase-js';
+import { getStorage } from './web-storage';
 
 export interface SessionData {
   access_token: string
@@ -30,47 +31,45 @@ let sessionCache: { data: MainAppSession | null; timestamp: number } | null = nu
 const CACHE_DURATION = 10000; // 10 seconds
 let isCheckingSession = false; // Prevent concurrent requests
 
+// Get storage instance
+const storage = getStorage();
+
 /**
- * Get authentication from main app via cookies and localStorage
+ * Get authentication from main app via localStorage and cookies
  */
 export async function getAuthFromMainApp(): Promise<SessionData | null> {
   const ports = [3000, 3001, 3002]
   
   for (const port of ports) {
     try {
-      console.log(`Extension - Checking main app on port ${port}...`)
+      console.log(`Web App - Checking main app on port ${port}...`)
       
-      // Try to get auth cookie first
-      const cookies = await chrome.cookies.getAll({
-        url: `http://localhost:${port}`,
-      })
-      
-      const authCookie = cookies.find(cookie => 
-        cookie.name.includes('supabase') || 
-        cookie.name.includes('auth') ||
-        cookie.name === 'sb-access-token' ||
-        cookie.name === 'sb-refresh-token'
-      )
-      
-      if (authCookie) {
-        console.log(`Extension - Found auth cookie on port ${port}`)
-        try {
-          const sessionData = JSON.parse(decodeURIComponent(authCookie.value))
-          if (sessionData.access_token && sessionData.user_email) {
+      // Try to get auth from localStorage first (web-compatible)
+      try {
+        const response = await fetch(`http://localhost:${port}/api/auth/session`, {
+          credentials: 'include',
+          headers: {
+            'Accept': 'application/json',
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.authenticated && data.user) {
             return {
-              access_token: sessionData.access_token,
-              refresh_token: sessionData.refresh_token,
-              expires_at: sessionData.expires_at || Date.now() + (24 * 60 * 60 * 1000),
-              user_id: sessionData.user_id || '',
-              user_email: sessionData.user_email
+              access_token: data.access_token,
+              refresh_token: data.refresh_token,
+              expires_at: data.expires_at || Date.now() + (24 * 60 * 60 * 1000),
+              user_id: data.user.id || '',
+              user_email: data.user.email
             }
           }
-        } catch (e) {
-          // Cookie might not be JSON
         }
+      } catch (e) {
+        console.log(`Web App - Error checking port ${port}:`, e)
       }
     } catch (error) {
-      console.log(`Extension - Error checking port ${port}:`, error)
+      console.log(`Web App - Error checking port ${port}:`, error)
       continue
     }
   }
@@ -79,51 +78,47 @@ export async function getAuthFromMainApp(): Promise<SessionData | null> {
 }
 
 /**
- * Set session data in extension storage
+ * Set session data in web storage
  */
 export async function setExtensionSession(sessionData: SessionData): Promise<void> {
-  if (typeof chrome !== 'undefined' && chrome.storage) {
-    await chrome.storage.local.set({
-      'consciously_session': JSON.stringify(sessionData),
-      'consciously_auth_timestamp': Date.now()
-    })
-    console.log('Extension - Session data stored in extension storage')
-  }
+  await storage.setMultiple({
+    'consciously_session': JSON.stringify(sessionData),
+    'consciously_auth_timestamp': Date.now()
+  })
+  console.log('Web App - Session data stored in web storage')
 }
 
 /**
- * Get session data from extension storage
+ * Get session data from web storage
  */
 export async function getExtensionSession(): Promise<SessionData | null> {
-  if (typeof chrome !== 'undefined' && chrome.storage) {
-    try {
-      const result = await chrome.storage.local.get(['consciously_session'])
-      if (result.consciously_session) {
-        const sessionData = JSON.parse(result.consciously_session)
-        
-        // Check if session is expired
-        if (sessionData.expires_at && Date.now() > sessionData.expires_at) {
-          await chrome.storage.local.remove(['consciously_session', 'consciously_auth_timestamp'])
-          return null
-        }
-
-        return sessionData
+  try {
+    const result = await storage.getMultiple(['consciously_session']) as Record<string, any>
+    if (result.consciously_session) {
+      const sessionData = JSON.parse(result.consciously_session)
+      
+      // Check if session is expired
+      if (sessionData.expires_at && Date.now() > sessionData.expires_at) {
+        await storage.remove('consciously_session')
+        await storage.remove('consciously_auth_timestamp')
+        return null
       }
-    } catch (error) {
-      console.error('Extension - Error getting session from storage:', error)
+
+      return sessionData
     }
+  } catch (error) {
+    console.error('Web App - Error getting session from storage:', error)
   }
   return null
 }
 
 /**
- * Clear session data from extension storage
+ * Clear session data from web storage
  */
 export async function clearExtensionSession(): Promise<void> {
-  if (typeof chrome !== 'undefined' && chrome.storage) {
-    await chrome.storage.local.remove(['consciously_session', 'consciously_auth_timestamp'])
-    console.log('Extension - Session data cleared from extension storage')
-  }
+  await storage.remove('consciously_session')
+  await storage.remove('consciously_auth_timestamp')
+  console.log('Web App - Session data cleared from web storage')
 }
 
 // Get session from main app with caching and throttling
@@ -201,14 +196,16 @@ export async function getSessionFromMainApp(): Promise<MainAppSession | null> {
       }
     }
     
-    console.log('No main app session found on any port');
-    
-    // Cache null result to prevent immediate retries
+    // No valid session found
     sessionCache = {
       data: null,
       timestamp: Date.now()
     };
     
+    return null;
+    
+  } catch (error) {
+    console.error('Error in getSessionFromMainApp:', error);
     return null;
   } finally {
     isCheckingSession = false;
