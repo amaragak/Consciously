@@ -14,7 +14,7 @@ export async function deployFront() {
   const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
 
   // const rootDir = path.resolve(__dirname, '../../');
-  const frontDir = path.resolve(__dirname, '../../frontend');
+  const frontDir = path.resolve(__dirname, '../../frontend/extension');
   const infraDir = path.resolve(__dirname, '../');
 
 // Get environment from command-line arguments or default to 'dev'
@@ -26,9 +26,11 @@ export async function deployFront() {
     console.log(`✅ Wrote API URL to .env: ${apiUrl}`);
 
     console.log('Building frontend...');
-    execSync('npx @opennextjs/aws@latest build', { cwd: frontDir, stdio: 'inherit' });
+    // execSync('npx @opennextjs/aws@latest build', { cwd: frontDir, stdio: 'inherit' });
+    execSync('npm run build', { cwd: frontDir, stdio: 'inherit' });
 
-    const buildDir = path.join(frontDir, '.next');
+
+    const buildDir = path.join(frontDir, 'dist');
     console.log(`Uploading to S3 bucket: ${bucketName}`);
     execSync(`aws s3 sync ${buildDir} s3://${bucketName} --delete --profile ${profile}`, { stdio: 'inherit' });
 

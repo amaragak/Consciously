@@ -56,6 +56,7 @@ export class BackendStack extends cdk.Stack {
 
     const siteStack = createSiteStack(this, {
       environment,
+      accountId: cdk.Stack.of(this).account,
     });
 
     // Create DynamoDB tables
@@ -331,19 +332,6 @@ export class BackendStack extends cdk.Stack {
     skillUps.addMethod('PUT', new apigateway.LambdaIntegration(skillupsLambda));
     skillUps.addMethod('DELETE', new apigateway.LambdaIntegration(skillupsLambda));
 
-    const nextApp = new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
-      nextjsPath: path.join(__dirname, '../../frontend'),
-      environment: {
-        NEXT_PUBLIC_API_URL: `https://${api.url}`,
-        NEXT_PUBLIC_AUTH_API_URL: `https://${authStack.authApi.url}`,
-        NEXT_PUBLIC_REGION: this.region, // region
-        NEXT_PUBLIC_USER_POOL_ID: authStack.userPool.userPoolId, // Cognito User Pool ID
-        NEXT_PUBLIC_USER_POOL_CLIENT_ID: authStack.userPoolClient.userPoolClientId, // Cognito Client ID
-        NEXT_PUBLIC_MANDATORY_SIGN_IN: 'false', // Use true or false depending on the setup
-      },
-      buildCommand: 'npx @opennextjs/aws@latest build'
-    });
-
     new cdk.CfnOutput(this, `${appName}UserPoolId`, {
       value: authStack.userPool.userPoolId,
       description: 'Cognito User Pool ID',
@@ -369,19 +357,19 @@ export class BackendStack extends cdk.Stack {
     });
 
     new cdk.CfnOutput(this, `${appName}BucketName`, {
-      value: nextApp.bucket.bucketName,
+      value: siteStack.websiteBucket.bucketName,
       description: 'Website S3 Bucket Name',
       exportName: `${appName}BucketName`,
     });
 
     new cdk.CfnOutput(this, `${appName}DistributionDomainName`, {
-      value: `https://${nextApp.distribution.distributionDomain}`,
+      value: `https://${siteStack.distribution.attrDomainName}`,
       description: 'CloudFront Distribution Domain Name',
       exportName: `${appName}DistributionDomainName`,
     });
 
     new cdk.CfnOutput(this, `${appName}DistributionId`, {
-      value: nextApp.distribution.distributionId,
+      value: siteStack.distribution.attrId,
       exportName: `${appName}DistributionId`,
     });
   }

@@ -6,11 +6,11 @@ import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import cdk, { RemovalPolicy } from 'aws-cdk-lib';
 
 type SiteStackProps = BackendStackProps & {
-  // usersTableName: string;
-  // lambdaRole: iam.IRole;
+  accountId: string;
 }
 
 export function createSiteStack(scope: Construct, props: SiteStackProps) {
+  const { accountId } = props;
 
   // S3 Bucket WITHOUT websiteIndexDocument or websiteErrorDocument, and BLOCK ALL public access
   const websiteBucket = new s3.Bucket(scope, 'WebsiteBucket', {
@@ -81,7 +81,7 @@ export function createSiteStack(scope: Construct, props: SiteStackProps) {
     conditions: {
       StringEquals: {
         // Use distribution ARN instead of distribution.ref
-        'AWS:SourceArn': `arn:aws:cloudfront::${cdk.Stack.of(scope).account}:distribution/${distribution.attrId}`,
+        'AWS:SourceArn': `arn:aws:cloudfront::${accountId}:distribution/${distribution.attrId}`,
       },
     },
   }));
