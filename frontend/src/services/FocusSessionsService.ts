@@ -17,11 +17,6 @@ interface FocusSession {
   updatedAt: string;
 }
 
-interface FocusSessionsResponse {
-  sessions: FocusSession[];
-  message?: string;
-}
-
 interface SessionStats {
   totalSessions: number;
   totalFocusTime: number;
@@ -117,7 +112,7 @@ export class FocusSessionsService {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const result: FocusSessionsResponse = await response.json();
+      const result = await response.json();
       return { success: true, data: result.sessions };
     } catch (error: any) {
       console.error('Error getting focus sessions:', error);

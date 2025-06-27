@@ -17,11 +17,6 @@ interface UserPreferences {
   createdAt: string;
 }
 
-interface UserPreferencesResponse {
-  preferences: UserPreferences;
-  message?: string;
-}
-
 export class UserPreferencesService {
   private static isConfigured = true; // Always use backend now
 
@@ -52,8 +47,8 @@ export class UserPreferencesService {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const result: UserPreferencesResponse = await response.json();
-      return { success: true, data: result.preferences };
+      const result = await response.json();
+      return { success: true, data: result };
     } catch (error: any) {
       console.error('Error getting user preferences:', error);
       // Fallback to default preferences if API fails

@@ -6,18 +6,22 @@ import { ServiceUtils } from './utils';
 interface BreakActivity {
   breakId: string;
   userId: string;
-  name: string;
-  duration: string;
-  type: 'audio' | 'video' | 'guided' | 'reminder';
+  title: string;
   description: string;
+  duration: number; // in minutes
+  type: 'audio' | 'video' | 'guided' | 'reminder';
   category: 'mindful' | 'creative' | 'reset' | 'movement';
-  audioUrl?: string;
-  videoUrl?: string;
-  tags?: string[];
   mentalState?: string;
   environment?: string;
   energyGoal?: string;
   sensoryPreference?: string;
+  audioUrl?: string;
+  videoUrl?: string;
+  videoSource?: string;
+  mascotUrl?: string;
+  tags?: string[];
+  isPublic?: boolean;
+  adminCreated?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -35,10 +39,10 @@ export class BreaksService {
     {
       breakId: 'break-1',
       userId: 'default',
-      name: 'Deep Breathing',
-      duration: '3:00',
-      type: 'audio',
+      title: 'Deep Breathing',
       description: 'Calm your mind with breathing exercises',
+      duration: 3,
+      type: 'audio',
       category: 'mindful',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -46,10 +50,10 @@ export class BreaksService {
     {
       breakId: 'break-2',
       userId: 'default',
-      name: 'Body Scan',
-      duration: '5:00',
-      type: 'audio',
+      title: 'Body Scan',
       description: 'Progressive relaxation meditation',
+      duration: 5,
+      type: 'audio',
       category: 'mindful',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -57,10 +61,10 @@ export class BreaksService {
     {
       breakId: 'break-3',
       userId: 'default',
-      name: 'Mindful Moment',
-      duration: '7:00',
-      type: 'audio',
+      title: 'Mindful Moment',
       description: 'Brief mindfulness meditation',
+      duration: 7,
+      type: 'audio',
       category: 'mindful',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -68,10 +72,10 @@ export class BreaksService {
     {
       breakId: 'break-4',
       userId: 'default',
-      name: 'Creative Visualization',
-      duration: '4:00',
-      type: 'audio',
+      title: 'Creative Visualization',
       description: 'Spark your imagination',
+      duration: 4,
+      type: 'audio',
       category: 'creative',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -79,10 +83,10 @@ export class BreaksService {
     {
       breakId: 'break-5',
       userId: 'default',
-      name: 'Idea Brainstorm',
-      duration: '5:00',
-      type: 'guided',
+      title: 'Idea Brainstorm',
       description: 'Generate fresh ideas',
+      duration: 5,
+      type: 'guided',
       category: 'creative',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -90,10 +94,10 @@ export class BreaksService {
     {
       breakId: 'break-6',
       userId: 'default',
-      name: 'Art Break',
-      duration: '6:00',
-      type: 'video',
+      title: 'Art Break',
       description: 'Quick creative exercises',
+      duration: 6,
+      type: 'video',
       category: 'creative',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -101,10 +105,10 @@ export class BreaksService {
     {
       breakId: 'break-7',
       userId: 'default',
-      name: 'Eye Rest',
-      duration: '2:00',
-      type: 'audio',
+      title: 'Eye Rest',
       description: 'Reduce eye strain with simple exercises',
+      duration: 2,
+      type: 'audio',
       category: 'reset',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -112,10 +116,10 @@ export class BreaksService {
     {
       breakId: 'break-8',
       userId: 'default',
-      name: 'Hydration Break',
-      duration: '1:00',
-      type: 'reminder',
+      title: 'Hydration Break',
       description: 'Remember to drink water',
+      duration: 1,
+      type: 'reminder',
       category: 'reset',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -123,10 +127,10 @@ export class BreaksService {
     {
       breakId: 'break-9',
       userId: 'default',
-      name: 'Quick Nap',
-      duration: '15:00',
-      type: 'guided',
+      title: 'Quick Nap',
       description: 'Power nap for energy reset',
+      duration: 15,
+      type: 'guided',
       category: 'reset',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -134,10 +138,10 @@ export class BreaksService {
     {
       breakId: 'break-10',
       userId: 'default',
-      name: 'Desk Stretches',
-      duration: '5:00',
-      type: 'video',
+      title: 'Desk Stretches',
       description: 'Quick stretches for your workspace',
+      duration: 5,
+      type: 'video',
       category: 'movement',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -145,10 +149,10 @@ export class BreaksService {
     {
       breakId: 'break-11',
       userId: 'default',
-      name: 'Walk Guide',
-      duration: '5:00',
-      type: 'audio',
+      title: 'Walk Guide',
       description: 'Guided walking meditation',
+      duration: 5,
+      type: 'audio',
       category: 'movement',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -156,10 +160,10 @@ export class BreaksService {
     {
       breakId: 'break-12',
       userId: 'default',
-      name: 'Yoga Flow',
-      duration: '10:00',
-      type: 'video',
+      title: 'Yoga Flow',
       description: 'Gentle yoga sequence',
+      duration: 10,
+      type: 'video',
       category: 'movement',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -167,10 +171,10 @@ export class BreaksService {
     {
       breakId: 'break-13',
       userId: 'default',
-      name: 'Dance Break',
-      duration: '3:00',
-      type: 'video',
+      title: 'Dance Break',
       description: 'Energizing dance movements',
+      duration: 3,
+      type: 'video',
       category: 'movement',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -192,8 +196,9 @@ export class BreaksService {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const result: BreaksResponse = await response.json();
-      return { success: true, data: result.breaks };
+      const result = await response.json();
+      console.log('result', result);
+      return { success: true, data: result };
     } catch (error: any) {
       console.error('Error getting breaks:', error);
       // Fallback to default breaks if API fails
@@ -232,7 +237,7 @@ export class BreaksService {
       }
 
       const result = await response.json();
-      return { success: true, data: result.break };
+      return { success: true, data: result };
     } catch (error: any) {
       console.error('Error creating break:', error);
       return { success: false, error: error.message };

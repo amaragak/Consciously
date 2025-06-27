@@ -107,6 +107,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
     const loadInitialData = async () => {
       // Load break library
       const breaksResult = await BreaksService.getAllBreaks();
+      console.log('breaksResult', breaksResult);
       if (breaksResult.success && breaksResult.data) {
         setBreakLibrary(breaksResult.data);
       }
@@ -201,10 +202,9 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
     
     // Create a new focus session
     const sessionResult = await FocusSessionsService.createSession({
-      sessionType: activeTab,
-      duration: activeTab === 'focus' ? timeLeft : breakTimeLeft,
-      selectedBreak: selectedBreak?.name,
-      activeTab
+      sessionType: 'focus',
+      duration: timeLeft,
+      activeTab: 'focus'
     });
     
     if (sessionResult.success && sessionResult.data) {
@@ -214,10 +214,22 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
   const handleBreakSelect = (breakItem: BreakActivity): void => {
     setSelectedBreak(breakItem);
-    setActivePanel('timer');
-    // Parse duration to seconds
-    const [mins, secs] = breakItem.duration.split(':').map(Number);
-    setBreakTimeLeft(mins * 60 + (secs || 0));
+    setActiveTab('break');
+    setBreakTimeLeft(breakItem.duration * 60); // Convert minutes to seconds
+    setShowMediaPlayer(false);
+    setMediaPlayerType(null);
+    
+    // Start a new break session
+    FocusSessionsService.createSession({
+      sessionType: 'break',
+      duration: breakItem.duration * 60,
+      selectedBreak: breakItem.title,
+      activeTab: 'break'
+    }).then(result => {
+      if (result.success && result.data) {
+        setCurrentSession(result.data);
+      }
+    });
   };
 
   const startMediaPlayer = async (type: 'audio' | 'video'): Promise<void> => {
@@ -467,7 +479,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
             )}
           </div>
           
-          <h3 className="text-2xl font-semibold mb-2">{selectedBreak.name}</h3>
+          <h3 className="text-2xl font-semibold mb-2">{selectedBreak.title}</h3>
           <p className="text-gray-300 text-center mb-8">{selectedBreak.description}</p>
           
           <div className="w-full max-w-md">
@@ -692,7 +704,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                     {activeTab === 'focus' ? formatTime(timeLeft) : formatTime(breakTimeLeft)}
                   </div>
                   <div className="text-slate-500 text-sm">
-                    {activeTab === 'focus' ? 'Focus Session' : selectedBreak ? selectedBreak.name : 'Break Time'}
+                    {activeTab === 'focus' ? 'Focus Session' : selectedBreak ? selectedBreak.title : 'Break Time'}
                   </div>
                 </div>
               </div>
@@ -1289,9 +1301,9 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
             <div className="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto custom-scrollbar">
               {getFilteredBreaks().map((breakItem: BreakActivity, index: number) => (
                 <div 
-                  key={`${breakItem.name}-${index}`}
+                  key={`${breakItem.title}-${index}`}
                   className={`bg-white rounded-xl p-3 border border-slate-200 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer transform hover:scale-105 ${
-                    selectedBreak?.name === breakItem.name ? 'ring-2 ring-purple-500 bg-purple-50' : ''
+                    selectedBreak?.title === breakItem.title ? 'ring-2 ring-purple-500 bg-purple-50' : ''
                   }`}
                   onClick={() => handleBreakSelect(breakItem)}
                 >
@@ -1299,13 +1311,13 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${getCategoryColor(breakItem.category)}`}>
                       {breakItem.category}
                     </span>
-                    <span className="text-xs text-slate-500">{breakItem.duration}</span>
+                    <span className="text-xs text-slate-500">{breakItem.duration} min</span>
                   </div>
-                  <h3 className="font-semibold text-slate-800 text-sm mb-1">{breakItem.name}</h3>
+                  <h3 className="font-semibold text-slate-800 text-sm mb-1">{breakItem.title}</h3>
                   <p className="text-slate-600 text-xs leading-relaxed">{breakItem.description}</p>
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-xs text-slate-500 capitalize">{breakItem.type}</span>
-                    {selectedBreak?.name === breakItem.name && (
+                    {selectedBreak?.title === breakItem.title && (
                       <div className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></div>
                     )}
                   </div>

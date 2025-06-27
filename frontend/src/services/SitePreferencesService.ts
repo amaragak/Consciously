@@ -62,8 +62,8 @@ export class SitePreferencesService {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
-      return { success: true, data };
+      const result = await response.json();
+      return { success: true, data: result };
     } catch (error: any) {
       console.error('Error getting site preferences:', error);
       // Fallback to default preferences if API fails

@@ -36,8 +36,8 @@ export class TabStashService {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const data = await response.json();
-      return { success: true, data };
+      const result = await response.json();
+      return { success: true, data: result };
     } catch (error: any) {
       console.error('Error getting tabs:', error);
       // Fallback to empty tabs if API fails
