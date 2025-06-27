@@ -27,7 +27,6 @@
     "@aws-sdk/client-dynamodb": "^3.835.0",
     "@aws-sdk/credential-providers": "^3.830.0",
     "@aws-sdk/lib-dynamodb": "^3.835.0",
-    "@types/aws-lambda": "^8.10.150",
     "amazon-cognito-passwordless-auth": "^0.15.0",
     "aws-cdk-lib": "^2.201.0",
     "aws-sdk": "^2.1692.0",
@@ -38,6 +37,7 @@
     "uuid": "^11.1.0"
   },
   "devDependencies": {
+    "@types/aws-lambda": "^8.10.150",
     "@types/jest": "^29.5.0",
     "@types/node": "^20.19.1",
     "aws-cdk": "^2.0.0",
