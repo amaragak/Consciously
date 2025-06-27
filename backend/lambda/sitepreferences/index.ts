@@ -5,7 +5,7 @@ import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dyn
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
 
-const SITEPREFERENCES_TABLE = process.env.SITEPREFERENCES_TABLE!;
+const SITEPREFERENCES_TABLE = process.env.TABLE_NAME!;
 
 interface SiteGroup {
   sites: string[];

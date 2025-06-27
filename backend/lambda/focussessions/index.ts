@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
 
-const FOCUSSESSIONS_TABLE = process.env.FOCUSSESSIONS_TABLE!;
+const FOCUSSESSIONS_TABLE = process.env.TABLE_NAME!;
 
 interface FocusSession {
   userId: string;

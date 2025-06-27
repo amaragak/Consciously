@@ -5,7 +5,7 @@ import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dyn
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
 
-const USERPREFERENCES_TABLE = process.env.USERPREFERENCES_TABLE!;
+const USERPREFERENCES_TABLE = process.env.TABLE_NAME!;
 
 interface UserPreferences {
   userId: string;

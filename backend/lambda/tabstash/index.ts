@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
 
-const TABSTASH_TABLE = process.env.TABSTASH_TABLE!;
+const TABSTASH_TABLE = process.env.TABLE_NAME!;
 
 interface TabStashItem {
   userId: string;

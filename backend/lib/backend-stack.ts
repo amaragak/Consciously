@@ -68,12 +68,21 @@ export class BackendStack extends cdk.Stack {
     interface CrudTableSetupProps {
       api: apigateway.RestApi;
       name: string;
+      pk: string;
+      sk?: string;
+      pathParam: string;
       shouldSeed: boolean;
       authorizer: apigateway.IAuthorizer | null;
+      additionalEnvs?: Record<string, string>;
+      gsi?: {
+        name: string;
+        partitionKey: string;
+        sortKey: string;
+      };
     }
 
     function crudTableSetup(scope: Construct, props: CrudTableSetupProps) {
-      const { api, name: nameRaw, shouldSeed, authorizer } = props;
+      const { api, name: nameRaw, pk, sk, pathParam, shouldSeed, authorizer, additionalEnvs, gsi } = props;
 
       const name = nameRaw.toLocaleLowerCase();
       const capitalised = name[0].toUpperCase() + name.slice(1, name.length);
@@ -81,9 +90,10 @@ export class BackendStack extends cdk.Stack {
       // DynamoDB Table
       const table = new dynamodb.Table(scope, `${capitalised}Table`, {
         tableName: capitalised,
-        partitionKey: { name: 'id', type: dynamodb.AttributeType.STRING },
+        partitionKey: { name: pk, type: dynamodb.AttributeType.STRING },
         billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
         removalPolicy: cdk.RemovalPolicy.DESTROY,
+        sortKey: sk ? { name: sk, type: dynamodb.AttributeType.STRING } : undefined,
       });
 
       // Lambda to handle the resource
@@ -92,9 +102,18 @@ export class BackendStack extends cdk.Stack {
         handler: 'handler',
         environment: {
           TABLE_NAME: table.tableName,
+          ...additionalEnvs,
         },
       });
       table.grantReadWriteData(crudLambda);
+
+      if (gsi) {
+        table.addGlobalSecondaryIndex({
+          indexName: gsi.name,
+          partitionKey: { name: gsi.partitionKey, type: dynamodb.AttributeType.STRING },
+          sortKey: { name: gsi.sortKey, type: dynamodb.AttributeType.STRING },
+        });
+      }
 
       if (shouldSeed) {
         // Seed Lambda to populate the table once
@@ -125,7 +144,7 @@ export class BackendStack extends cdk.Stack {
       resource.addMethod('GET', new apigateway.LambdaIntegration(crudLambda), methodOptions);    // List
       resource.addMethod('POST', new apigateway.LambdaIntegration(crudLambda), methodOptions);   // Create
 
-      const resourceWithId = resource.addResource('{id}');
+      const resourceWithId = resource.addResource(`{${pathParam}}`);
       resourceWithId.addMethod('GET', new apigateway.LambdaIntegration(crudLambda), methodOptions);     // Get by ID
       resourceWithId.addMethod('PUT', new apigateway.LambdaIntegration(crudLambda), methodOptions);     // Update
       resourceWithId.addMethod('DELETE', new apigateway.LambdaIntegration(crudLambda), methodOptions);  // Delete
@@ -141,15 +160,18 @@ export class BackendStack extends cdk.Stack {
         resourceWithId,
       };
     }
-    
-    const { 
-      table: usersTable, 
+
+    // USERS TABLE
+    const {
+      table: usersTable,
       lambda: usersLambda,
-    } = crudTableSetup(this, { 
-      api, 
-      name: 'users', 
+    } = crudTableSetup(this, {
+      api,
+      name: 'users',
+      pk: 'userId',
+      pathParam: 'userId',
       shouldSeed: false,
-      authorizer: null
+      authorizer: null,
     });
 
     const { userPool, userPoolClient } = createAuthStack(this, {
@@ -163,12 +185,71 @@ export class BackendStack extends cdk.Stack {
       cognitoUserPools: [userPool],
     });
 
-    crudTableSetup(this, { api, name: 'breaks', shouldSeed: true, authorizer });
-    crudTableSetup(this, { api, name: 'tabstash', shouldSeed: false, authorizer });
-    crudTableSetup(this, { api, name: 'sitepreferences', shouldSeed: false, authorizer });
-    crudTableSetup(this, { api, name: 'userpreferences', shouldSeed: false, authorizer });
-    crudTableSetup(this, { api, name: 'userpreferences', shouldSeed: false, authorizer });
+    // BREAKS TABLE
+    crudTableSetup(this, {
+      api,
+      name: 'breaks',
+      pk: 'breakId',
+      sk: 'userId',
+      pathParam: 'breakId',
+      shouldSeed: true,
+      authorizer,
+      additionalEnvs: {
+        USERS_TABLE: usersTable.tableName,
+      },
+      gsi: {
+        name: 'userId-index',
+        partitionKey: 'userId',
+        sortKey: 'startTime',
+      },
+    });
 
+    // TABSTASH TABLE
+    crudTableSetup(this, {
+      api,
+      name: 'tabstash',
+      pk: 'userId',
+      sk: 'tabId',
+      pathParam: 'tabId',
+      shouldSeed: false,
+      authorizer,
+    });
+
+    // SITEPREFERENCES TABLE
+    crudTableSetup(this, {
+      api,
+      name: 'sitepreferences',
+      pk: 'userId',
+      pathParam: 'userId',
+      shouldSeed: false,
+      authorizer,
+    });
+
+    // USERPREFERENCES TABLE
+    crudTableSetup(this, {
+      api,
+      name: 'userpreferences',
+      pk: 'userId',
+      pathParam: 'userId',
+      shouldSeed: false,
+      authorizer,
+    });
+
+    // FOCUSSESSIONS TABLE
+    crudTableSetup(this, {
+      api,
+      name: 'focussessions',
+      pk: 'userId',
+      sk: 'sessionId',
+      pathParam: 'sessionId',
+      shouldSeed: false,
+      authorizer,
+      gsi: {
+        name: 'userId-startTime-index',
+        partitionKey: 'userId',
+        sortKey: 'startTime',
+      },
+    });
 
     new cdk.CfnOutput(this, `${appName}UserPoolId`, {
       value: userPool.userPoolId,

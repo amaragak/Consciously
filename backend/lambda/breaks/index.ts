@@ -3,7 +3,7 @@ import { DynamoDB } from 'aws-sdk';
 import { createResponse } from '../utils/cors';
 
 const dynamoDB = new DynamoDB.DocumentClient();
-const BREAKS_TABLE = process.env.BREAKS_TABLE!;
+const BREAKS_TABLE = process.env.TABLE_NAME!;
 const USERS_TABLE = process.env.USERS_TABLE!;
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
