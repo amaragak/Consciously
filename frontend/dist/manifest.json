@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "Conciously - Focus & Break Timer",
+  "version": "1.0.0",
+  "description": "Enhance your productivity with focus timers, ambient sounds, break activities, and site management",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "declarativeNetRequest",
+    "background",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "service-worker-loader.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "Conciously Extension"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "assets/content.ts-B5pT78bH.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "resources": [
+        "src/*",
+        "assets/content.ts-B5pT78bH.js"
+      ],
+      "use_dynamic_url": false
+    }
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ruleset_1",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  }
+}

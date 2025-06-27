@@ -1,0 +1,32 @@
+[
+    {
+        "id": "bb6ef2aa-b03c-498f-a4d2-dc16e2a58a7b",
+        "created_at": "2025-06-02 07:39:15.304845+00",
+        "skill_up_id": "123e4567-e89b-12d3-a456-426614174000",
+        "level_number": 1,
+        "break_id": "7c8e9d7e-2a2a-44e6-987b-30a1fa0aa5b2",
+        "reps_required": 3,
+        "locked": false,
+        "reward_cp": 10
+    },
+    {
+        "id": "e56e4263-b437-4bba-902c-cb0aa3aa39ad",
+        "created_at": "2025-06-02 07:39:15.304845+00",
+        "skill_up_id": "123e4567-e89b-12d3-a456-426614174000",
+        "level_number": 2,
+        "break_id": "a6c7488e-f663-4baf-b5e0-1f87d750e1e4",
+        "reps_required": 2,
+        "locked": true,
+        "reward_cp": 20
+    },
+    {
+        "id": "370d801a-e5f1-4a1d-ae7e-d32a989ec1ee",
+        "created_at": "2025-06-02 07:39:15.304845+00",
+        "skill_up_id": "123e4567-e89b-12d3-a456-426614174000",
+        "level_number": 3,
+        "break_id": "1b05ea52-59c0-4f3b-aed1-871f172e9586",
+        "reps_required": 2,
+        "locked": true,
+        "reward_cp": 30
+    }
+]

@@ -1,0 +1,21 @@
+# CDK asset staging directory
+.cdk.staging
+cdk.out
+
+# Dependencies
+node_modules
+package-lock.json
+
+# TypeScript
+*.js
+*.d.ts
+!jest.config.js
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+.DS_Store 
