@@ -1,34 +1,143 @@
-'use client'
+// 'use client'
 
-import React, { createContext, useContext, useEffect, useState } from 'react'
-import { Auth, Hub } from 'aws-amplify';
-import { CognitoUser } from 'amazon-cognito-identity-js';
+// import React, { createContext, useContext, useEffect, useState } from 'react'
+// import { Auth, Hub } from 'aws-amplify';
+// import { CognitoUser } from 'amazon-cognito-identity-js';
 
-interface AuthContextType {
-  user: any | null
-  loading: boolean
-  signOut: () => Promise<void>
-  isAuthenticated: boolean
+// interface AuthContextType {
+//   user: any | null
+//   loading: boolean
+//   signOut: () => Promise<void>
+//   isAuthenticated: boolean
+// }
+
+// const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+// export function AuthProvider({ children }: { children: React.ReactNode }) {
+//   const [user, setUser] = useState<CognitoUser | null>(null)
+//   const [loading, setLoading] = useState(true);
+
+//   const checkAuthStatus = async () => {
+//     try {
+//       const currentUser = await Auth.currentAuthenticatedUser();
+//       if (currentUser) {
+//         setUser(currentUser as CognitoUser);
+//       } else {
+//         setUser(null);
+//       }
+//     } catch (error) {
+//       setUser(null);
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   const signOut = async () => {
+//     try {
+//       await Auth.signOut();
+//       setUser(null);
+//     } catch (error) {
+//       console.error('Error signing out:', error);
+//     }
+//   };
+
+//   useEffect(() => {
+//     checkAuthStatus();
+
+//     const authListener = Hub.listen('auth', ({ payload }) => {
+//       switch (payload.event) {
+//         case 'signIn':
+//           setUser(payload.data);
+//           break;
+//         case 'signOut':
+//           setUser(null);
+//           break;
+//         default:
+//           break;
+//       }
+//       setLoading(false);
+//     });
+
+//     return () => {
+//       authListener();
+//     };
+//   }, []);
+
+//   const value: AuthContextType = {
+//     user,
+//     loading,
+//     signOut,
+//     isAuthenticated: !!user,
+//   };
+
+//   return (
+//     <AuthContext.Provider value={value}>
+//       {children}
+//     </AuthContext.Provider>
+//   );
+// }
+
+// export function useAuth() {
+//   const context = useContext(AuthContext)
+//   if (context === undefined) {
+//     throw new Error('useAuth must be used within an AuthProvider')
+//   }
+//   return context
+// } 
+
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Auth } from 'aws-amplify';
+
+interface User {
+  username: string;
+  attributes: {
+    email: string;
+    email_verified: boolean;
+    sub: string;
+  };
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+interface AuthContextType {
+  user: User | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  signIn: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signOut: () => Promise<void>;
+  signUp: (username: string, password: string, email: string) => Promise<{ success: boolean; error?: string }>;
+  confirmSignUp: (username: string, code: string) => Promise<{ success: boolean; error?: string }>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<CognitoUser | null>(null)
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const checkAuthStatus = async () => {
+  useEffect(() => {
+    checkAuthState();
+  }, []);
+
+  const checkAuthState = async () => {
     try {
       const currentUser = await Auth.currentAuthenticatedUser();
-      if (currentUser) {
-        setUser(currentUser as CognitoUser);
-      } else {
-        setUser(null);
-      }
+      setUser(currentUser);
     } catch (error) {
       setUser(null);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const signIn = async (username: string, password: string) => {
+    try {
+      const user = await Auth.signIn(username, password);
+      setUser(user);
+      return { success: true };
+    } catch (error: any) {
+      return { 
+        success: false, 
+        error: error.message || 'Failed to sign in' 
+      };
     }
   };
 
@@ -37,37 +146,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await Auth.signOut();
       setUser(null);
     } catch (error) {
-      console.error('Error signing out:', error);
+      console.error('Sign out error:', error);
     }
   };
 
-  useEffect(() => {
-    checkAuthStatus();
+  const signUp = async (username: string, password: string, email: string) => {
+    try {
+      await Auth.signUp({
+        username,
+        password,
+        attributes: {
+          email,
+        },
+      });
+      return { success: true };
+    } catch (error: any) {
+      return { 
+        success: false, 
+        error: error.message || 'Failed to sign up' 
+      };
+    }
+  };
 
-    const authListener = Hub.listen('auth', ({ payload }) => {
-      switch (payload.event) {
-        case 'signIn':
-          setUser(payload.data);
-          break;
-        case 'signOut':
-          setUser(null);
-          break;
-        default:
-          break;
-      }
-      setLoading(false);
-    });
+  const confirmSignUp = async (username: string, code: string) => {
+    try {
+      await Auth.confirmSignUp(username, code);
+      return { success: true };
+    } catch (error: any) {
+      return { 
+        success: false, 
+        error: error.message || 'Failed to confirm sign up' 
+      };
+    }
+  };
 
-    return () => {
-      authListener();
-    };
-  }, []);
-
-  const value: AuthContextType = {
+  const value = {
     user,
     loading,
-    signOut,
     isAuthenticated: !!user,
+    signIn,
+    signOut,
+    signUp,
+    confirmSignUp,
   };
 
   return (
@@ -78,9 +198,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext)
+  const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider')
+    throw new Error('useAuth must be used within an AuthProvider');
   }
-  return context
-} 
+  return context;
+}

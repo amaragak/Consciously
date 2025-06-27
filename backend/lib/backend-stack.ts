@@ -16,7 +16,7 @@ import * as ses from 'aws-cdk-lib/aws-ses';
 // import * as codebuild from 'aws-cdk-lib/aws-codebuild';
 // import { SecretValue } from 'aws-cdk-lib';
 import { Nextjs } from 'cdk-nextjs-standalone';
-import { createAuthStack } from './auth-stack';
+import { createAuthStack, recoveryRoadAuthStack } from './auth-stack';
 import { createSiteStack } from './site-stack';
 import { createLamdba } from './utils';
 // import { Passwordless } from "amazon-cognito-passwordless-auth/cdk";
@@ -103,9 +103,15 @@ export class BackendStack extends cdk.Stack {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
     });
 
-    const authStack = createAuthStack(this, {
+    // const authStack = createAuthStack(this, {
+    //   environment,
+    //   usersTableName: usersTable.tableName,
+    //   lambdaRole,
+    // });
+
+    const authStack = recoveryRoadAuthStack(this, {
       environment,
-      usersTableName: usersTable.tableName,
+      usersTable: usersTable,
       lambdaRole,
     });
 
@@ -138,7 +144,7 @@ export class BackendStack extends cdk.Stack {
     }
 
     // Add OPTIONS method for CORS preflight
-    addCorsOptions(authStack.authApi.root);
+    // addCorsOptions(authStack.authApi.root);
 
     // Grant DynamoDB permissions to Lambda
     usersTable.grantReadWriteData(lambdaRole);
@@ -350,11 +356,11 @@ export class BackendStack extends cdk.Stack {
       exportName: `${appName}APIEndpoint`,
     });
 
-    new cdk.CfnOutput(this, `${appName}AuthAPIEndpoint`, {
-      value: authStack.authApi.url,
-      description: 'API Gateway Auth Endpoint',
-      exportName: `${appName}AuthAPIEndpoint`,
-    });
+    // new cdk.CfnOutput(this, `${appName}AuthAPIEndpoint`, {
+    //   value: authStack.authApi.url,
+    //   description: 'API Gateway Auth Endpoint',
+    //   exportName: `${appName}AuthAPIEndpoint`,
+    // });
 
     new cdk.CfnOutput(this, `${appName}BucketName`, {
       value: siteStack.websiteBucket.bucketName,

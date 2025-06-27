@@ -1,51 +1,73 @@
 import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/auth-context';
-import { signInWithPassword } from '../../lib/auth';
 
 export function LoginSignup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  
+  const { signIn, signUp, confirmSignUp } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  // Web-compatible redirect function
-  const handleSignInRedirect = () => {
-    try {
-      // For web app, we can use window.location or open in new tab
-      const signInUrl = `${window.location.origin}/signin`;
-      window.open(signInUrl, '_blank');
-    } catch (error) {
-      console.error('Error redirecting to sign-in:', error);
-      // Fallback to default localhost
-      window.open('http://localhost:3000/signin', '_blank');
-    }
-  };
+  // Get the page user was trying to access
+  const from = (location.state as any)?.from?.pathname || '/';
 
-  const handleSignInSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email.trim() || !password.trim()) {
-      setMessage('Please enter both email and password');
+      setError('Please enter both email and password');
+      return;
+    }
+
+    if (isSignUp && password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    if (isSignUp && password.length < 8) {
+      setError('Password must be at least 8 characters long');
       return;
     }
 
     setIsLoading(true);
-    setMessage('');
+    setError('');
 
     try {
-      const result = await signInWithPassword(email, password);
-      if (result.success) {
-        setMessage('Sign in successful!');
-        // You might want to trigger a callback or redirect here
+      if (isSignUp) {
+        const result = await signUp(email, password, email);
+        if (result.success) {
+          setError('Sign up successful! Please check your email for a verification link.');
+          // You might want to show a verification status component here
+        } else {
+          setError(result.error || 'Failed to sign up');
+        }
       } else {
-        setMessage(result.error?.message || 'Sign in failed. Please try again.');
+        const result = await signIn(email, password);
+        if (result.success) {
+          // Redirect to the page they were trying to access, or home
+          navigate(from, { replace: true });
+        } else {
+          setError(result.error || 'Failed to sign in');
+        }
       }
     } catch (error) {
-      console.error('Sign in error:', error);
-      setMessage(error instanceof Error ? error.message : 'Failed to sign in. Please try again.');
+      console.error('Auth error:', error);
+      setError(error instanceof Error ? error.message : 'Failed to authenticate. Please try again.');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const toggleMode = () => {
+    setIsSignUp(!isSignUp);
+    setError(''); // Clear any previous errors
+    setConfirmPassword(''); // Clear confirm password when switching modes
   };
 
   return (
@@ -57,11 +79,15 @@ export function LoginSignup() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Sign in to Consciously</h1>
-          <p className="text-gray-600">Enter your credentials to continue</p>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+            {isSignUp ? 'Create Account' : 'Sign in to Consciously'}
+          </h1>
+          <p className="text-gray-600">
+            {isSignUp ? 'Sign up to get started with Consciously' : 'Enter your credentials to continue'}
+          </p>
         </div>
 
-        <form onSubmit={handleSignInSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
               Email Address
@@ -87,22 +113,40 @@ export function LoginSignup() {
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder={isSignUp ? "Create a password" : "Enter your password"}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               required
               disabled={isLoading}
             />
           </div>
 
+          {isSignUp && (
+            <div>
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+                Confirm Password
+              </label>
+              <input
+                type="password"
+                id="confirmPassword"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm your password"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                required
+                disabled={isLoading}
+              />
+            </div>
+          )}
+
           <div className="text-center">
             <p className="text-sm text-gray-600">
-              Don't have an account?{' '}
+              {isSignUp ? "Already have an account?" : "Don't have an account?"}{' '}
               <button
                 type="button"
-                onClick={handleSignInRedirect}
+                onClick={toggleMode}
                 className="font-medium text-blue-600 hover:text-blue-800 underline"
               >
-                Sign up
+                {isSignUp ? 'Sign in' : 'Sign up'}
               </button>
             </p>
           </div>
@@ -115,21 +159,21 @@ export function LoginSignup() {
             {isLoading ? (
               <div className="flex items-center justify-center">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                Signing in...
+                {isSignUp ? 'Creating Account...' : 'Signing in...'}
               </div>
             ) : (
-              'Sign In'
+              isSignUp ? 'Create Account' : 'Sign In'
             )}
           </button>
         </form>
 
-        {message && (
+        {error && (
           <div className={`mt-4 p-3 rounded-lg text-sm ${
-            message.includes('successful') 
+            error.includes('successful') 
               ? 'bg-green-100 text-green-800 border border-green-200' 
               : 'bg-red-100 text-red-800 border border-red-200'
           }`}>
-            {message}
+            {error}
           </div>
         )}
 
@@ -143,10 +187,10 @@ export function LoginSignup() {
         </div>
 
         <button
-          onClick={handleSignInRedirect}
+          onClick={toggleMode}
           className="w-full mt-4 bg-white border-2 border-gray-300 text-gray-700 font-semibold py-3 px-4 rounded-lg hover:border-gray-400 hover:bg-gray-50 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
         >
-          Open with Web App
+          {isSignUp ? 'Sign in to Existing Account' : 'Create New Account'}
         </button>
       </div>
     </div>
