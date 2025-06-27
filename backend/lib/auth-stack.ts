@@ -1,111 +1,80 @@
 import * as cdk from 'aws-cdk-lib';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import * as apigateway from 'aws-cdk-lib/aws-apigateway';
-import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { appName } from './backend-stack';
 import { BackendStackProps } from './backend-stack';
 import { Construct } from 'constructs';
-import * as path from 'path';
+import * as ddb from 'aws-cdk-lib/aws-dynamodb';
+import { createAuthLambda } from './utils';
 
-type AuthStackProps = BackendStackProps & {
-  usersTableName: string;
+interface AuthStackProps extends BackendStackProps {
+  usersTable: ddb.Table;
   lambdaRole: iam.IRole;
 }
 
 export function createAuthStack(scope: Construct, props: AuthStackProps) {
-  const { environment, usersTableName, lambdaRole } = props;
+  const { environment, usersTable, lambdaRole } = props;
 
-  function createLambda(scope: Construct, name: string) {
-    return new lambda.Function(scope, `${name}Lambda`, {
-      functionName: `${appName.toLowerCase()}-${name}-${environment}`,
-      runtime: lambda.Runtime.NODEJS_18_X,
-      handler: 'index.handler',
-      code: lambda.Code.fromAsset(path.join(__dirname, `../lambda/auth/${name}`)),
-      role: lambdaRole,
-      environment: {
-        USERS_TABLE: usersTableName,
-      },
-    });
-  }
+  const postAuthenticationLambda = createAuthLambda(scope, { name: 'post-authentication', environment, usersTableName:usersTable.tableName, lambdaRole });
+  const postConfirmationLambda = createAuthLambda(scope, { name: 'post-confirmation', environment, usersTableName: usersTable.tableName, lambdaRole });
 
-  const postAuthentication = createLambda(scope, 'post-authentication');
-  const preSignUp = createLambda(scope, 'pre-signup');
-  const createAuthChallenge = createLambda(scope, 'create-auth-challenge');
-  const defineAuthChallenge = createLambda(scope, 'define-auth-challenge');
-  const verifyAuthChallengeResponse = createLambda(scope, 'verify-auth-challenge-response');
+  usersTable.grantReadWriteData(postAuthenticationLambda);
+  usersTable.grantReadWriteData(postConfirmationLambda);
 
-  // User Pool and client
   const userPool = new cognito.UserPool(scope, 'users', {
-    standardAttributes: { email: { required: true, mutable: true } },
+    userPoolName: `${appName}-user-pool-${environment}`,
+    standardAttributes: {
+      email: { required: true, mutable: true }
+    },
     customAttributes: {
       authChallenge: new cognito.StringAttribute({ mutable: true }),
     },
     passwordPolicy: {
-      requireDigits: false,
-      requireUppercase: false,
-      requireSymbols: false,
+      requireDigits: true,
+      requireUppercase: true,
+      requireSymbols: true,
+      requireLowercase: true,
+      minLength: 8,
     },
-    accountRecovery: cognito.AccountRecovery.NONE,
-    selfSignUpEnabled: true,
-    signInAliases: { email: true },
     lambdaTriggers: {
-      preSignUp,
-      createAuthChallenge,
-      defineAuthChallenge,
-      verifyAuthChallengeResponse,
-      postAuthentication,
+      postAuthentication: postAuthenticationLambda,
+      postConfirmation: postConfirmationLambda,
+    },
+    accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+    selfSignUpEnabled: true,
+    signInAliases: {
+      email: true
+    },
+    userVerification: {
+      emailStyle: cognito.VerificationEmailStyle.CODE,
+      emailSubject: 'Verify your email for Recovery Road',
+      emailBody: 'Thanks for signing up! Your verification code is {####}',
     },
     removalPolicy: cdk.RemovalPolicy.DESTROY,
-  })
-
-  postAuthentication.role?.attachInlinePolicy(
-    new iam.Policy(scope, 'allowConfirmingUser', {
-      statements: [
-        new iam.PolicyStatement({
-          effect: iam.Effect.ALLOW,
-          actions: ['cognito-idp:AdminUpdateUserAttributes'],
-          resources: [userPool.userPoolArn],
-        }),
-      ],
-    })
-  )
+  });
 
   const userPoolClient = userPool.addClient('webAppClient', {
-    authFlows: { custom: true },
-  })
+    userPoolClientName: `${appName}-web-client-${environment}`,
+    generateSecret: false,
+    authFlows: {
+      adminUserPassword: true,
+      userPassword: true,
+      userSrp: true,
+    },
+    oAuth: {
+      flows: {
+        authorizationCodeGrant: true,
+        implicitCodeGrant: true,
+      },
+      scopes: [
+        cognito.OAuthScope.EMAIL,
+        cognito.OAuthScope.OPENID,
+        cognito.OAuthScope.PROFILE,
+      ],
+      callbackUrls: ['http://localhost:3000/callback', 'https://localhost:3000/callback'],
+      logoutUrls: ['http://localhost:3000/logout', 'https://localhost:3000/logout'],
+    },
+  });
 
-  const authApi = new apigateway.RestApi(scope, 'authApi', {
-    endpointConfiguration: { types: [apigateway.EndpointType.REGIONAL] },
-    defaultCorsPreflightOptions: { allowOrigins: ['*'] },
-    deployOptions: { stageName: 'dev' },
-  })
-
-  const signIn = createLambda(scope, 'signin')
-    .addEnvironment('SES_FROM_ADDRESS', 'alexmaragakis@hotmail.co.uk')
-    .addEnvironment('USER_POOL_ID', userPool.userPoolId)
-
-  signIn.addToRolePolicy(
-    new iam.PolicyStatement({
-      effect: iam.Effect.ALLOW,
-      actions: ['ses:SendEmail'],
-      resources: ['*'],
-    })
-  )
-  signIn.addToRolePolicy(
-    new iam.PolicyStatement({
-      effect: iam.Effect.ALLOW,
-      actions: ['cognito-idp:AdminUpdateUserAttributes'],
-      resources: [userPool.userPoolArn],
-    })
-  )
-
-  const signInMethod = new apigateway.LambdaIntegration(signIn)
-  authApi.root.addMethod('POST', signInMethod)
-
-  return {
-    userPool,
-    userPoolClient,
-    authApi,
-  }
+  return { userPool, userPoolClient };
 }

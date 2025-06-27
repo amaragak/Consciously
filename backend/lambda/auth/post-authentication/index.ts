@@ -1,22 +1,18 @@
-import { PostAuthenticationTriggerHandler } from 'aws-lambda'
-import { CognitoIdentityServiceProvider } from 'aws-sdk'
+const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBDocumentClient, UpdateCommand } = require('@aws-sdk/lib-dynamodb');
 
-const cisp = new CognitoIdentityServiceProvider()
+const client = new DynamoDBClient();
+const docClient = DynamoDBDocumentClient.from(client);
 
-export const handler: PostAuthenticationTriggerHandler = async (event) => {
-  if (event.request.userAttributes?.email_verified !== 'true') {
-    await cisp
-      .adminUpdateUserAttributes({
-        UserPoolId: event.userPoolId,
-        UserAttributes: [
-          {
-            Name: 'email_verified',
-            Value: 'true',
-          },
-        ],
-        Username: event.userName,
-      })
-      .promise()
-  }
-  return event
-}
+exports.handler = async (event: any) => {
+  await docClient.send(new UpdateCommand({
+    TableName: process.env.USERS_TABLE,
+    Key: { id: event.userName },
+    UpdateExpression: 'SET lastLogin = :lastLogin',
+    ExpressionAttributeValues: {
+      ':lastLogin': new Date().toISOString(),
+    }
+  }));
+
+  return event;
+};

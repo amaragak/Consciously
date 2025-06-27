@@ -1,40 +1,23 @@
-import { PostConfirmationTriggerHandler } from 'aws-lambda';
-import { DynamoDB } from 'aws-sdk';
+const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBDocumentClient, PutCommand } = require('@aws-sdk/lib-dynamodb');
 
-const dynamoDB = new DynamoDB.DocumentClient();
-const USERS_TABLE = process.env.USERS_TABLE!;
+const client = new DynamoDBClient();
+const docClient = DynamoDBDocumentClient.from(client);
 
-export const handler: PostConfirmationTriggerHandler = async (event) => {
-  try {
-    console.log('Post-confirmation trigger event:', JSON.stringify(event, null, 2));
+exports.handler = async (event: any) => {
+  const { userAttributes } = event.request;
 
-    if (event.triggerSource === 'PostConfirmation_ConfirmSignUp') {
-      const userId = event.request.userAttributes.sub;
-      const email = event.request.userAttributes.email;
-      const name = event.request.userAttributes.name || email.split('@')[0];
-
-      // Create user record in DynamoDB
-      const userItem = {
-        userId,
-        email,
-        name,
-        ...event.request.userAttributes,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        isActive: true,
-      };
-
-      await dynamoDB.put({
-        TableName: USERS_TABLE,
-        Item: userItem,
-      }).promise();
-
-      console.log(`User ${userId} created successfully in DynamoDB`);
+  await docClient.send(new PutCommand({
+    TableName: process.env.USERS_TABLE,
+    Item: {
+      id: event.userName,
+      email: userAttributes.email,
+      password: userAttributes.password,
+      isAdmin: userAttributes.email === 'admin@example.com',
+      createdAt: new Date().toISOString(),
+      lastLogin: new Date().toISOString(),
     }
+  }));
 
-    return event;
-  } catch (error) {
-    console.error('Error in post-confirmation trigger:', error);
-    throw error;
-  }
+  return event;
 };
