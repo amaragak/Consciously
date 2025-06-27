@@ -212,7 +212,7 @@ export class MediaPlayerService {
   // Generate media URL based on break activity
   private static generateMediaUrl(breakActivity: BreakActivity, type: 'audio' | 'video'): string {
     // This would typically point to your media CDN or storage
-    const baseUrl = process.env.REACT_APP_MEDIA_URL || 'https://your-media-cdn.amazonaws.com';
+    const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://your-media-cdn.amazonaws.com';
     const sanitizedName = breakActivity.name.toLowerCase().replace(/\s+/g, '-');
     const extension = type === 'audio' ? 'mp3' : 'mp4';
     

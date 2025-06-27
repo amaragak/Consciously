@@ -1,14 +1,13 @@
 import * as cdk from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
-import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as iam from 'aws-cdk-lib/aws-iam';
-import { AwsCustomResource, AwsCustomResourcePolicy, PhysicalResourceId } from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 import * as path from 'path';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import { createAuthStack } from './auth-stack';
 import * as cr from 'aws-cdk-lib/custom-resources';
+import * as s3 from 'aws-cdk-lib/aws-s3';
 
 export const appName = 'ConciouslyExtension';
 
@@ -29,8 +28,8 @@ export class BackendStack extends cdk.Stack {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
     });
 
-    const api = new apigateway.RestApi(this, 'RecoveryRoad API', {
-      restApiName: 'RecoveryRoad API',
+    const api = new apigateway.RestApi(this, 'Conciously API', {
+      restApiName: 'Conciously API',
       defaultCorsPreflightOptions: {
         allowOrigins: ['*'],
         allowMethods: ['*'],
@@ -98,7 +97,7 @@ export class BackendStack extends cdk.Stack {
 
       // Lambda to handle the resource
       const crudLambda = new lambdaNodejs.NodejsFunction(scope, `${capitalised}Handler`, {
-        entry: path.join(__dirname, `../lambda/${name}/handler.ts`),
+        entry: path.join(__dirname, `../lambda/${name}/index.ts`),
         handler: 'handler',
         environment: {
           TABLE_NAME: table.tableName,
@@ -118,7 +117,7 @@ export class BackendStack extends cdk.Stack {
       if (shouldSeed) {
         // Seed Lambda to populate the table once
         const seedLambda = new lambdaNodejs.NodejsFunction(scope, `Seed${capitalised}Lambda`, {
-          entry: path.join(__dirname, `../lambda/seed/${name}.ts`),
+          entry: path.join(__dirname, `../lambda/seed/${name}/index.ts`),
           handler: 'handler',
           timeout: cdk.Duration.minutes(1),
           environment: {
@@ -251,45 +250,49 @@ export class BackendStack extends cdk.Stack {
       },
     });
 
-    new cdk.CfnOutput(this, `${appName}UserPoolId`, {
+    // const mediaBucket = new s3.Bucket(this, 'MediaFilesBucket', {
+    //   bucketName: `${appName.toLowerCase()}-media-${environment}`,  // Change the name to your desired bucket name
+    //   removalPolicy: cdk.RemovalPolicy.DESTROY, // Ensure this is destroyed on stack deletion (for dev purposes)
+    //   autoDeleteObjects: true, // Automatically delete objects when the bucket is deleted
+    // });
+
+    // // Attach an IAM policy to allow Cognito users to only GET objects from the S3 bucket
+    // const cognitoPolicy = new iam.PolicyStatement({
+    //   actions: ['s3:GetObject'],
+    //   resources: [mediaBucket.arnForObjects('*')],
+    //   principals: [new iam.ArnPrincipal(`arn:aws:cognito-idp:${this.region}:${this.account}:userpool/${userPool.userPoolId}`)],
+    // });
+
+    // mediaBucket.addToResourcePolicy(cognitoPolicy);
+
+    new cdk.CfnOutput(this, `${appName}UserPoolId${environment}`, {
       value: userPool.userPoolId,
       description: 'Cognito User Pool ID',
-      exportName: `${appName}UserPoolId`,
+      exportName: `${appName}UserPoolId${environment}`,
     });
 
-    new cdk.CfnOutput(this, `${appName}UserPoolClientId`, {
+    new cdk.CfnOutput(this, `${appName}UserPoolClientId${environment}`, {
       value: userPoolClient.userPoolClientId,
       description: 'Cognito User Pool Client ID',
-      exportName: `${appName}UserPoolClientId`,
+      exportName: `${appName}UserPoolClientId${environment}`,
     });
 
-    new cdk.CfnOutput(this, `${appName}APIEndpoint`, {
+    new cdk.CfnOutput(this, `${appName}APIEndpoint${environment}`, {
       value: api.url,
       description: 'API Gateway Endpoint',
-      exportName: `${appName}APIEndpoint`,
+      exportName: `${appName}APIEndpoint${environment}`,
     });
 
-    // new cdk.CfnOutput(this, `${appName}AuthAPIEndpoint`, {
-    //   value: authApi.url,
-    //   description: 'API Gateway Auth Endpoint',
-    //   exportName: `${appName}AuthAPIEndpoint`,
+    // new cdk.CfnOutput(this, `${appName}MediaUrl${environment}`, {
+    //   value: `https://${mediaBucket.bucketName}.s3.amazonaws.com`,
+    //   description: 'S3 Media Bucket URL',
+    //   exportName: `${appName}MediaUrl${environment}`,
     // });
 
-    // new cdk.CfnOutput(this, `${appName}BucketName`, {
-    //   value: nextApp.bucket.bucketName,
-    //   description: 'Website S3 Bucket Name',
-    //   exportName: `${appName}BucketName`,
-    // });
-
-    // new cdk.CfnOutput(this, `${appName}DistributionDomainName`, {
-    //   value: `https://${nextApp.distribution.distributionDomain}`,
-    //   description: 'CloudFront Distribution Domain Name',
-    //   exportName: `${appName}DistributionDomainName`,
-    // });
-
-    // new cdk.CfnOutput(this, `${appName}DistributionId`, {
-    //   value: nextApp.distribution.distributionId,
-    //   exportName: `${appName}DistributionId`,
-    // });
+    new cdk.CfnOutput(this, `${appName}MediaUrl${environment}`, {
+      value: `https://yooooooooooooooooooooo.s3.amazonaws.com`,
+      description: 'S3 Media Bucket URL',
+      exportName: `${appName}MediaUrl${environment}`,
+    });
   }
 } 

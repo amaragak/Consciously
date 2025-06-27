@@ -24,22 +24,30 @@
   },
   "content_scripts": [
     {
-      "js": [
-        "assets/content.ts-B5pT78bH.js"
-      ],
       "matches": [
         "<all_urls>"
+      ],
+      "js": [
+        "src/content.ts-loader.js"
       ]
     }
   ],
   "web_accessible_resources": [
     {
+      "resources": [
+        "src/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    },
+    {
       "matches": [
         "<all_urls>"
       ],
       "resources": [
-        "src/*",
-        "assets/content.ts-B5pT78bH.js"
+        "**/*",
+        "*"
       ],
       "use_dynamic_url": false
     }

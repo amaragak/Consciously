@@ -22,5 +22,11 @@ export default defineConfig({
     hmr: {
       port: 5173
     }
-  }
+  },
+  define: {
+    global: 'globalThis',
+  },
+  optimizeDeps: {
+    include: ['buffer'],
+  },
 }) 

@@ -47,7 +47,7 @@ export function createAuthStack(scope: Construct, props: AuthStackProps) {
     },
     userVerification: {
       emailStyle: cognito.VerificationEmailStyle.CODE,
-      emailSubject: 'Verify your email for Recovery Road',
+      emailSubject: 'Verify your email for Conciously',
       emailBody: 'Thanks for signing up! Your verification code is {####}',
     },
     removalPolicy: cdk.RemovalPolicy.DESTROY,

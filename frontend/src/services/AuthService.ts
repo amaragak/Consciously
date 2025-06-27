@@ -1,8 +1,10 @@
 // Simple auth service for development mode
 // TODO: Integrate with AWS Amplify when backend is ready
 
+import { Auth } from 'aws-amplify';
+
 export class AuthService {
-  private static isConfigured = false; // Set to false for dev mode
+  private static isConfigured = true; // Set to true to use Amplify
 
   static async isAuthenticated(): Promise<boolean> {
     if (!this.isConfigured) {
@@ -11,10 +13,8 @@ export class AuthService {
     }
 
     try {
-      // TODO: Replace with actual Amplify auth check when backend is ready
-      // const user = await Auth.currentAuthenticatedUser();
-      // return !!user;
-      return localStorage.getItem('conciously-mock-auth') === 'true';
+      const user = await Auth.currentAuthenticatedUser();
+      return !!user;
     } catch (error) {
       console.error('Auth check failed:', error);
       return false;
@@ -34,16 +34,8 @@ export class AuthService {
     }
 
     try {
-      // TODO: Implement actual Cognito password auth flow
-      // const result = await Auth.signIn(email, password);
-      
-      // Mock implementation for now
-      if (email && password) {
-        localStorage.setItem('conciously-mock-auth', 'true');
-        localStorage.setItem('conciously-user-email', email);
-        return { success: true, message: 'Sign in successful' };
-      }
-      return { success: false, message: 'Email and password required' };
+      const result = await Auth.signIn(email, password);
+      return { success: true, message: 'Sign in successful' };
     } catch (error: any) {
       console.error('Sign in failed:', error);
       return { 
@@ -52,8 +44,6 @@ export class AuthService {
       };
     }
   }
-
-
 
   static async signUp(name: string, email: string, password: string): Promise<{ success: boolean; message?: string }> {
     if (!this.isConfigured) {
@@ -68,24 +58,16 @@ export class AuthService {
     }
 
     try {
-      // TODO: Implement actual Cognito sign up
-      // const result = await Auth.signUp({
-      //   username: email,
-      //   password: password,
-      //   attributes: { 
-      //     email: email,
-      //     name: name
-      //   }
-      // });
+      const result = await Auth.signUp({
+        username: email,
+        password: password,
+        attributes: { 
+          email: email,
+          name: name
+        }
+      });
       
-      // Mock implementation
-      if (name && email && password) {
-        localStorage.setItem('conciously-mock-auth', 'true');
-        localStorage.setItem('conciously-user-email', email);
-        localStorage.setItem('conciously-user-name', name);
-        return { success: true, message: 'Account created successfully' };
-      }
-      return { success: false, message: 'Name, email and password required' };
+      return { success: true, message: 'Account created successfully' };
     } catch (error: any) {
       console.error('Sign up failed:', error);
       return { 
@@ -103,12 +85,7 @@ export class AuthService {
     }
 
     try {
-      // TODO: Implement actual Amplify sign out
-      // await Auth.signOut({ global: true });
-      
-      // Mock implementation
-      localStorage.removeItem('conciously-mock-auth');
-      localStorage.removeItem('conciously-user-email');
+      await Auth.signOut({ global: true });
     } catch (error) {
       console.error('Sign out failed:', error);
       // Clear local storage anyway
@@ -117,12 +94,32 @@ export class AuthService {
     }
   }
 
-  static getCurrentUserEmail(): string | null {
-    return localStorage.getItem('conciously-user-email');
+  static async getCurrentUserEmail(): Promise<string | null> {
+    if (!this.isConfigured) {
+      return localStorage.getItem('conciously-user-email');
+    }
+
+    try {
+      const user = await Auth.currentAuthenticatedUser();
+      return user.attributes?.email || null;
+    } catch (error) {
+      console.error('Failed to get current user email:', error);
+      return null;
+    }
   }
 
-  static getCurrentUserName(): string | null {
-    return localStorage.getItem('conciously-user-name');
+  static async getCurrentUserName(): Promise<string | null> {
+    if (!this.isConfigured) {
+      return localStorage.getItem('conciously-user-name');
+    }
+
+    try {
+      const user = await Auth.currentAuthenticatedUser();
+      return user.attributes?.name || null;
+    } catch (error) {
+      console.error('Failed to get current user name:', error);
+      return null;
+    }
   }
 
   static isDevMode(): boolean {

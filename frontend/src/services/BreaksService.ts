@@ -1,6 +1,8 @@
 // Service for Break Activities operations
 // Connects to AWS API Gateway /breaks endpoint
 
+import { ServiceUtils } from './utils';
+
 interface BreakActivity {
   breakId: string;
   userId: string;
@@ -26,12 +28,7 @@ interface BreaksResponse {
 }
 
 export class BreaksService {
-  private static apiUrl = process.env.REACT_APP_API_URL || 'https://your-api-gateway-url.amazonaws.com/prod';
   private static isConfigured = true; // Always use backend now
-
-  private static getAuthToken(): string | null {
-    return localStorage.getItem('conciously-auth-token');
-  }
 
   // Default break library for fallback/mock mode
   private static defaultBreaks: BreakActivity[] = [
@@ -182,11 +179,11 @@ export class BreaksService {
 
   static async getAllBreaks(): Promise<{ success: boolean; data?: BreakActivity[]; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/breaks`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/breaks'), {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         }
       });
@@ -220,11 +217,11 @@ export class BreaksService {
 
   static async createBreak(breakData: Partial<BreakActivity>): Promise<{ success: boolean; data?: BreakActivity; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/breaks`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/breaks'), {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(breakData)

@@ -1,6 +1,8 @@
 // Service for Focus Sessions operations
 // Connects to AWS API Gateway /focussessions endpoint
 
+import { ServiceUtils } from './utils';
+
 interface FocusSession {
   userId: string;
   sessionId: string;
@@ -29,12 +31,7 @@ interface SessionStats {
 }
 
 export class FocusSessionsService {
-  private static apiUrl = process.env.REACT_APP_API_URL || 'https://your-api-gateway-url.amazonaws.com/prod';
   private static isConfigured = true; // Always use backend now
-
-  private static getAuthToken(): string | null {
-    return localStorage.getItem('conciously-auth-token');
-  }
 
   static async createSession(sessionData: {
     sessionType: 'focus' | 'break';
@@ -43,11 +40,11 @@ export class FocusSessionsService {
     activeTab?: 'focus' | 'break';
   }): Promise<{ success: boolean; data?: FocusSession; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/focussessions`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/focussessions'), {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -70,11 +67,11 @@ export class FocusSessionsService {
 
   static async completeSession(sessionId: string, completed: boolean = true): Promise<{ success: boolean; data?: FocusSession; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/focussessions/${sessionId}`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl(`/focussessions/${sessionId}`), {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -97,8 +94,8 @@ export class FocusSessionsService {
 
   static async getUserSessions(startDate?: string, endDate?: string): Promise<{ success: boolean; data?: FocusSession[]; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      let url = `${this.apiUrl}/focussessions`;
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      let url = ServiceUtils.buildUrl('/focussessions');
       const params = new URLSearchParams();
       
       if (startDate) params.append('startDate', startDate);
@@ -111,7 +108,7 @@ export class FocusSessionsService {
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         }
       });

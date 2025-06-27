@@ -1,6 +1,8 @@
 // Service for Tab Stash operations
 // TODO: Integrate with real API when backend is deployed
 
+import { ServiceUtils } from './utils';
+
 interface TabStashItem {
   userId: string;
   tabId: string;
@@ -17,16 +19,15 @@ interface TabStashResponse {
 }
 
 export class TabStashService {
-  private static apiUrl = process.env.REACT_APP_API_URL || 'https://your-api-gateway-url.amazonaws.com/prod';
   private static isConfigured = true; // Always use backend now
 
   static async getTabs(): Promise<{ success: boolean; data?: TabStashResponse; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/tabstash`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/tabstash'), {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         }
       });
@@ -46,11 +47,11 @@ export class TabStashService {
 
   static async stashTab(tabData: { title: string; url: string; favicon?: string }): Promise<{ success: boolean; data?: TabStashItem; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/tabstash`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/tabstash'), {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(tabData)
@@ -70,11 +71,11 @@ export class TabStashService {
 
   static async deleteTab(tabId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/tabstash/${tabId}`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl(`/tabstash/${tabId}`), {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         }
       });
@@ -118,7 +119,7 @@ export class TabStashService {
             }
           });
         });
-              } else {
+      } else {
         // Fallback for development - no tabs to stash
         return { success: true, count: 0 };
       }
@@ -126,11 +127,6 @@ export class TabStashService {
       console.error('Error stashing current tabs:', error);
       return { success: false, error: error.message };
     }
-  }
-
-  private static getAuthToken(): string {
-    // TODO: Get actual JWT token from Cognito
-    return localStorage.getItem('conciously-auth-token') || '';
   }
 
   // Always connected to backend now

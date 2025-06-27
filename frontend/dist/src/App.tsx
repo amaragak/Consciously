@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 import AuthComponent from './components/AuthComponent';
 import ConciouslyExtension from './components/ConciouslyExtension';
 import { AuthService } from './services/AuthService';
+import { Amplify } from 'aws-amplify';
+import awsExports from './aws-exports';
+
+Amplify.configure(awsExports);
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);

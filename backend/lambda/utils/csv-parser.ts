@@ -62,7 +62,7 @@ function parseDelimitedRow(row: string, delimiter: string): string[] {
   return values;
 }
 
-function convertToCamelCase(str: string): string {
+export function convertToCamelCase(str: string): string {
   // Handle special cases first
   const specialCases: { [key: string]: string } = {
     'skill_up_pillar': 'skillUpPillar',

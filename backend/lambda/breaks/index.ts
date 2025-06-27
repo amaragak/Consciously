@@ -8,11 +8,6 @@ const USERS_TABLE = process.env.USERS_TABLE!;
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
-    // Handle OPTIONS request for CORS
-    if (event.httpMethod === 'OPTIONS') {
-      return createResponse(200, {});
-    }
-
     switch (event.httpMethod) {
       case 'GET':
         return await getBreaks(event);

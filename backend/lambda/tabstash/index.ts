@@ -2,6 +2,7 @@ import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand, DeleteCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { v4 as uuidv4 } from 'uuid';
+import { createResponse } from '../utils/cors';
 
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
@@ -19,21 +20,11 @@ interface TabStashItem {
 }
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
     // Get user ID from Cognito
     const userId = event.requestContext.authorizer?.claims?.sub;
     if (!userId) {
-      return {
-        statusCode: 401,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: 'Unauthorized' })
-      };
+      return createResponse(401, { error: 'Unauthorized' });
     }
 
     const method = event.httpMethod;
@@ -50,11 +41,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       case 'PUT':
         const tabId = pathParameters?.tabId;
         if (!tabId) {
-          return {
-            statusCode: 400,
-            headers: corsHeaders,
-            body: JSON.stringify({ error: 'Tab ID required' })
-          };
+          return createResponse(400, { error: 'Tab ID required' });
         }
         const updateData = JSON.parse(event.body || '{}');
         return await updateTab(userId, tabId, updateData);
@@ -62,38 +49,20 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       case 'DELETE':
         const deleteTabId = pathParameters?.tabId;
         if (!deleteTabId) {
-          return {
-            statusCode: 400,
-            headers: corsHeaders,
-            body: JSON.stringify({ error: 'Tab ID required' })
-          };
+          return createResponse(400, { error: 'Tab ID required' });
         }
         return await deleteTab(userId, deleteTabId);
       
       default:
-        return {
-          statusCode: 405,
-          headers: corsHeaders,
-          body: JSON.stringify({ error: 'Method not allowed' })
-        };
+        return createResponse(405, { error: 'Method not allowed' });
     }
   } catch (error) {
     console.error('Error:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Internal server error' })
-    };
+    return createResponse(500, { error: 'Internal server error' });
   }
 };
 
 async function getTabs(userId: string): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
     const command = new QueryCommand({
       TableName: TABSTASH_TABLE,
@@ -106,37 +75,19 @@ async function getTabs(userId: string): Promise<APIGatewayProxyResult> {
 
     const result = await docClient.send(command);
     
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        tabs: result.Items || [],
-        count: result.Count || 0
-      })
-    };
+    return createResponse(200, {
+      tabs: result.Items || [],
+      count: result.Count || 0
+    });
   } catch (error) {
     console.error('Error getting tabs:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to get tabs' })
-    };
+    return createResponse(500, { error: 'Failed to get tabs' });
   }
 }
 
 async function stashTab(userId: string, tabData: any): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   if (!tabData.title || !tabData.url) {
-    return {
-      statusCode: 400,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Title and URL are required' })
-    };
+    return createResponse(400, { error: 'Title and URL are required' });
   }
 
   try {
@@ -160,31 +111,17 @@ async function stashTab(userId: string, tabData: any): Promise<APIGatewayProxyRe
 
     await docClient.send(command);
 
-    return {
-      statusCode: 201,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        message: 'Tab stashed successfully',
-        tab: tabItem
-      })
-    };
+    return createResponse(201, {
+      message: 'Tab stashed successfully',
+      tab: tabItem
+    });
   } catch (error) {
     console.error('Error stashing tab:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to stash tab' })
-    };
+    return createResponse(500, { error: 'Failed to stash tab' });
   }
 }
 
 async function updateTab(userId: string, tabId: string, updateData: any): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
     // First, get the existing tab to ensure it belongs to the user
     const getCommand = new GetCommand({
@@ -194,84 +131,60 @@ async function updateTab(userId: string, tabId: string, updateData: any): Promis
 
     const existingTab = await docClient.send(getCommand);
     if (!existingTab.Item) {
-      return {
-        statusCode: 404,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: 'Tab not found' })
-      };
+      return createResponse(404, { error: 'Tab not found' });
     }
 
-    // Update the tab
-    const updatedTab = {
-      ...existingTab.Item,
-      ...updateData,
-      userId, // Ensure userId cannot be changed
-      tabId   // Ensure tabId cannot be changed
+    // Update the tab with new data
+    const updatedTab: TabStashItem = {
+      ...existingTab.Item as TabStashItem,
+      title: updateData.title || existingTab.Item.title,
+      url: updateData.url || existingTab.Item.url,
+      favicon: updateData.favicon || existingTab.Item.favicon,
+      stashedAt: new Date().toISOString()
     };
 
-    const putCommand = new PutCommand({
+    const command = new PutCommand({
       TableName: TABSTASH_TABLE,
       Item: updatedTab
     });
 
-    await docClient.send(putCommand);
+    await docClient.send(command);
 
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        message: 'Tab updated successfully',
-        tab: updatedTab
-      })
-    };
+    return createResponse(200, {
+      message: 'Tab updated successfully',
+      tab: updatedTab
+    });
   } catch (error) {
     console.error('Error updating tab:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to update tab' })
-    };
+    return createResponse(500, { error: 'Failed to update tab' });
   }
 }
 
 async function deleteTab(userId: string, tabId: string): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
+    // First, check if the tab exists and belongs to the user
+    const getCommand = new GetCommand({
+      TableName: TABSTASH_TABLE,
+      Key: { userId, tabId }
+    });
+
+    const existingTab = await docClient.send(getCommand);
+    if (!existingTab.Item) {
+      return createResponse(404, { error: 'Tab not found' });
+    }
+
     const command = new DeleteCommand({
       TableName: TABSTASH_TABLE,
-      Key: { userId, tabId },
-      ConditionExpression: 'attribute_exists(userId)' // Ensure tab exists
+      Key: { userId, tabId }
     });
 
     await docClient.send(command);
 
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        message: 'Tab deleted successfully'
-      })
-    };
-  } catch (error: any) {
+    return createResponse(200, {
+      message: 'Tab deleted successfully'
+    });
+  } catch (error) {
     console.error('Error deleting tab:', error);
-    
-    if (error.name === 'ConditionalCheckFailedException') {
-      return {
-        statusCode: 404,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: 'Tab not found' })
-      };
-    }
-
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to delete tab' })
-    };
+    return createResponse(500, { error: 'Failed to delete tab' });
   }
 } 

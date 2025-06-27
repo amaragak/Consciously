@@ -7,7 +7,7 @@ const docClient = DynamoDBDocumentClient.from(client);
 exports.handler = async (event: any) => {
   await docClient.send(new UpdateCommand({
     TableName: process.env.USERS_TABLE,
-    Key: { id: event.userName },
+    Key: { userId: event.userName },
     UpdateExpression: 'SET lastLogin = :lastLogin',
     ExpressionAttributeValues: {
       ':lastLogin': new Date().toISOString(),

@@ -1,6 +1,8 @@
 // Service for Site Preferences operations
 // TODO: Integrate with real API when backend is deployed
 
+import { ServiceUtils } from './utils';
+
 interface SiteGroup {
   sites: string[];
   enabled: boolean;
@@ -43,16 +45,15 @@ const defaultSiteGroups: SiteGroups = {
 };
 
 export class SitePreferencesService {
-  private static apiUrl = process.env.REACT_APP_API_URL || 'https://your-api-gateway-url.amazonaws.com/prod';
   private static isConfigured = true; // Always use backend now
 
   static async getSitePreferences(): Promise<{ success: boolean; data?: SitePreferences; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/sitepreferences`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/sitepreferences'), {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         }
       });
@@ -80,11 +81,11 @@ export class SitePreferencesService {
 
   static async updateSitePreferences(preferences: Partial<SitePreferences>): Promise<{ success: boolean; data?: SitePreferences; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/sitepreferences`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/sitepreferences'), {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(preferences)
@@ -210,11 +211,6 @@ export class SitePreferencesService {
     });
 
     return { success: result.success, error: result.error };
-  }
-
-  private static getAuthToken(): string {
-    // TODO: Get actual JWT token from Cognito
-    return localStorage.getItem('conciously-auth-token') || '';
   }
 
   // Always connected to backend now

@@ -10,7 +10,7 @@ exports.handler = async (event: any) => {
   await docClient.send(new PutCommand({
     TableName: process.env.USERS_TABLE,
     Item: {
-      id: event.userName,
+      userId: event.userName,
       email: userAttributes.email,
       password: userAttributes.password,
       isAdmin: userAttributes.email === 'admin@example.com',

@@ -1,6 +1,8 @@
 // Service for User Preferences operations
 // Connects to AWS API Gateway /userpreferences endpoint
 
+import { ServiceUtils } from './utils';
+
 interface UserPreferences {
   userId: string;
   soundEnabled: boolean;
@@ -21,12 +23,7 @@ interface UserPreferencesResponse {
 }
 
 export class UserPreferencesService {
-  private static apiUrl = process.env.REACT_APP_API_URL || 'https://your-api-gateway-url.amazonaws.com/prod';
   private static isConfigured = true; // Always use backend now
-
-  private static getAuthToken(): string | null {
-    return localStorage.getItem('conciously-auth-token');
-  }
 
   // Default preferences for fallback/mock mode
   private static defaultPreferences: Omit<UserPreferences, 'userId' | 'updatedAt' | 'createdAt'> = {
@@ -42,11 +39,11 @@ export class UserPreferencesService {
 
   static async getUserPreferences(): Promise<{ success: boolean; data?: UserPreferences; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/userpreferences`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/userpreferences'), {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         }
       });
@@ -72,11 +69,11 @@ export class UserPreferencesService {
 
   static async updateUserPreferences(preferences: Partial<UserPreferences>): Promise<{ success: boolean; data?: UserPreferences; error?: string }> {
     try {
-      const token = this.getAuthToken();
-      const response = await fetch(`${this.apiUrl}/userpreferences`, {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/userpreferences'), {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          ...authHeaders,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(preferences)

@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { createResponse } from '../utils/cors';
 
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
@@ -33,20 +34,10 @@ const defaultPreferences: Omit<UserPreferences, 'userId' | 'updatedAt' | 'create
 };
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
     const userId = event.requestContext.authorizer?.claims?.sub;
     if (!userId) {
-      return {
-        statusCode: 401,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: 'Unauthorized' })
-      };
+      return createResponse(401, { error: 'Unauthorized' });
     }
 
     const method = event.httpMethod;
@@ -61,29 +52,15 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         return await updateUserPreferences(userId, preferencesData);
       
       default:
-        return {
-          statusCode: 405,
-          headers: corsHeaders,
-          body: JSON.stringify({ error: 'Method not allowed' })
-        };
+        return createResponse(405, { error: 'Method not allowed' });
     }
   } catch (error) {
     console.error('Error:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Internal server error' })
-    };
+    return createResponse(500, { error: 'Internal server error' });
   }
 };
 
 async function getUserPreferences(userId: string): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
     const command = new GetCommand({
       TableName: USERPREFERENCES_TABLE,
@@ -100,35 +77,17 @@ async function getUserPreferences(userId: string): Promise<APIGatewayProxyResult
         createdAt: new Date().toISOString()
       };
 
-      return {
-        statusCode: 200,
-        headers: corsHeaders,
-        body: JSON.stringify(defaultUserPreferences)
-      };
+      return createResponse(200, defaultUserPreferences);
     }
     
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: JSON.stringify(result.Item)
-    };
+    return createResponse(200, result.Item);
   } catch (error) {
     console.error('Error getting user preferences:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to get user preferences' })
-    };
+    return createResponse(500, { error: 'Failed to get user preferences' });
   }
 }
 
 async function updateUserPreferences(userId: string, preferencesData: any): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
     const getCommand = new GetCommand({
       TableName: USERPREFERENCES_TABLE,
@@ -161,20 +120,12 @@ async function updateUserPreferences(userId: string, preferencesData: any): Prom
 
     await docClient.send(command);
 
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        message: 'User preferences updated successfully',
-        preferences: updatedPreferences
-      })
-    };
+    return createResponse(200, {
+      message: 'User preferences updated successfully',
+      preferences: updatedPreferences
+    });
   } catch (error) {
     console.error('Error updating user preferences:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to update user preferences' })
-    };
+    return createResponse(500, { error: 'Failed to update user preferences' });
   }
 } 

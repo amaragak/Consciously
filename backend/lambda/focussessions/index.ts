@@ -1,7 +1,8 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand, DeleteCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { v4 as uuidv4 } from 'uuid';
+import { createResponse } from '../utils/cors';
 
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
@@ -11,32 +12,20 @@ const FOCUSSESSIONS_TABLE = process.env.TABLE_NAME!;
 interface FocusSession {
   userId: string;
   sessionId: string;
-  sessionType: 'focus' | 'break';
   startTime: string;
   endTime?: string;
   duration: number; // in seconds
-  completed: boolean;
-  selectedBreak?: string; // for break sessions
-  activeTab: 'focus' | 'break';
+  status: 'active' | 'completed' | 'interrupted';
+  notes?: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   try {
+    // Get user ID from Cognito
     const userId = event.requestContext.authorizer?.claims?.sub;
     if (!userId) {
-      return {
-        statusCode: 401,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: 'Unauthorized' })
-      };
+      return createResponse(401, { error: 'Unauthorized' });
     }
 
     const method = event.httpMethod;
@@ -44,9 +33,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     switch (method) {
       case 'GET':
-        // Get sessions with optional date filtering
-        const queryParams = event.queryStringParameters;
-        return await getFocusSessions(userId, queryParams);
+        return await getFocusSessions(userId);
       
       case 'POST':
         const sessionData = JSON.parse(event.body || '{}');
@@ -55,108 +42,55 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
       case 'PUT':
         const sessionId = pathParameters?.sessionId;
         if (!sessionId) {
-          return {
-            statusCode: 400,
-            headers: corsHeaders,
-            body: JSON.stringify({ error: 'Session ID required' })
-          };
+          return createResponse(400, { error: 'Session ID required' });
         }
         const updateData = JSON.parse(event.body || '{}');
         return await updateFocusSession(userId, sessionId, updateData);
       
+      case 'DELETE':
+        const deleteSessionId = pathParameters?.sessionId;
+        if (!deleteSessionId) {
+          return createResponse(400, { error: 'Session ID required' });
+        }
+        return await deleteFocusSession(userId, deleteSessionId);
+      
       default:
-        return {
-          statusCode: 405,
-          headers: corsHeaders,
-          body: JSON.stringify({ error: 'Method not allowed' })
-        };
+        return createResponse(405, { error: 'Method not allowed' });
     }
   } catch (error) {
     console.error('Error:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Internal server error' })
-    };
+    return createResponse(500, { error: 'Internal server error' });
   }
 };
 
-async function getFocusSessions(userId: string, queryParams: any): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
+async function getFocusSessions(userId: string): Promise<APIGatewayProxyResult> {
   try {
-    const limit = queryParams?.limit ? parseInt(queryParams.limit) : 50;
-    const startDate = queryParams?.startDate;
-    const endDate = queryParams?.endDate;
-
-    let command;
-
-    if (startDate) {
-      // Query using GSI for date range
-      command = new QueryCommand({
-        TableName: FOCUSSESSIONS_TABLE,
-        IndexName: 'userId-startTime-index',
-        KeyConditionExpression: startDate && endDate 
-          ? 'userId = :userId AND startTime BETWEEN :startDate AND :endDate'
-          : 'userId = :userId AND startTime >= :startDate',
-        ExpressionAttributeValues: {
-          ':userId': userId,
-          ':startDate': startDate,
-          ...(endDate && { ':endDate': endDate })
-        },
-        Limit: limit,
-        ScanIndexForward: false // Get newest first
-      });
-    } else {
-      // Query by userId only
-      command = new QueryCommand({
-        TableName: FOCUSSESSIONS_TABLE,
-        KeyConditionExpression: 'userId = :userId',
-        ExpressionAttributeValues: {
-          ':userId': userId
-        },
-        Limit: limit,
-        ScanIndexForward: false
-      });
-    }
+    // Query by userId only
+    const command = new QueryCommand({
+      TableName: FOCUSSESSIONS_TABLE,
+      KeyConditionExpression: 'userId = :userId',
+      ExpressionAttributeValues: {
+        ':userId': userId
+      },
+      Limit: 50,
+      ScanIndexForward: false
+    });
 
     const result = await docClient.send(command);
     
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        sessions: result.Items || [],
-        count: result.Count || 0
-      })
-    };
+    return createResponse(200, {
+      sessions: result.Items || [],
+      count: result.Count || 0
+    });
   } catch (error) {
     console.error('Error getting focus sessions:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to get focus sessions' })
-    };
+    return createResponse(500, { error: 'Failed to get focus sessions' });
   }
 }
 
 async function createFocusSession(userId: string, sessionData: any): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
   if (!sessionData.sessionType || !sessionData.duration) {
-    return {
-      statusCode: 400,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Session type and duration are required' })
-    };
+    return createResponse(400, { error: 'Session type and duration are required' });
   }
 
   try {
@@ -166,14 +100,11 @@ async function createFocusSession(userId: string, sessionData: any): Promise<API
     const session: FocusSession = {
       userId,
       sessionId,
-      sessionType: sessionData.sessionType,
       startTime: sessionData.startTime || now,
       duration: sessionData.duration,
-      completed: sessionData.completed || false,
-      selectedBreak: sessionData.selectedBreak,
-      activeTab: sessionData.activeTab || sessionData.sessionType,
-      createdAt: now,
-      updatedAt: now
+      status: sessionData.status || 'active',
+      notes: sessionData.notes,
+      createdAt: now
     };
 
     const command = new PutCommand({
@@ -183,31 +114,17 @@ async function createFocusSession(userId: string, sessionData: any): Promise<API
 
     await docClient.send(command);
 
-    return {
-      statusCode: 201,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        message: 'Focus session created successfully',
-        session: session
-      })
-    };
+    return createResponse(201, {
+      message: 'Focus session created successfully',
+      session: session
+    });
   } catch (error) {
     console.error('Error creating focus session:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to create focus session' })
-    };
+    return createResponse(500, { error: 'Failed to create focus session' });
   }
 }
 
-async function updateFocusSession(userId: string, sessionId: string, updateData: any): Promise<APIGatewayProxyResult> {
-  const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS'
-  };
-
+async function updateFocusSession(userId: string, sessionId: string, updateData: Partial<FocusSession>): Promise<APIGatewayProxyResult> {
   try {
     // First, get the existing session
     const getCommand = new GetCommand({
@@ -217,20 +134,15 @@ async function updateFocusSession(userId: string, sessionId: string, updateData:
 
     const existingSession = await docClient.send(getCommand);
     if (!existingSession.Item) {
-      return {
-        statusCode: 404,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: 'Session not found' })
-      };
+      return createResponse(404, { error: 'Focus session not found' });
     }
 
     // Update the session
-    const updatedSession = {
-      ...existingSession.Item,
-      ...updateData,
-      userId, // Ensure userId cannot be changed
-      sessionId, // Ensure sessionId cannot be changed
-      updatedAt: new Date().toISOString()
+    const updatedSession: FocusSession = {
+      ...existingSession.Item as FocusSession,
+      endTime: updateData.endTime || existingSession.Item.endTime,
+      status: updateData.status || existingSession.Item.status,
+      notes: updateData.notes || existingSession.Item.notes
     };
 
     const putCommand = new PutCommand({
@@ -240,20 +152,27 @@ async function updateFocusSession(userId: string, sessionId: string, updateData:
 
     await docClient.send(putCommand);
 
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        message: 'Focus session updated successfully',
-        session: updatedSession
-      })
-    };
+    return createResponse(200, updatedSession);
   } catch (error) {
     console.error('Error updating focus session:', error);
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Failed to update focus session' })
-    };
+    return createResponse(500, { error: 'Failed to update focus session' });
+  }
+}
+
+async function deleteFocusSession(userId: string, sessionId: string): Promise<APIGatewayProxyResult> {
+  try {
+    const command = new DeleteCommand({
+      TableName: FOCUSSESSIONS_TABLE,
+      Key: { userId, sessionId }
+    });
+
+    await docClient.send(command);
+
+    return createResponse(200, {
+      message: 'Focus session deleted successfully'
+    });
+  } catch (error) {
+    console.error('Error deleting focus session:', error);
+    return createResponse(500, { error: 'Failed to delete focus session' });
   }
 } 
