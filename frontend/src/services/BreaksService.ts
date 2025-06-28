@@ -5,12 +5,13 @@ import { ServiceUtils } from './utils';
 
 interface BreakActivity {
   breakId: string;
-  userId: string;
+  userId?: string;
   title: string;
   description: string;
   duration: number; // in minutes
   type: 'audio' | 'video' | 'guided' | 'reminder';
-  category: 'mindful' | 'creative' | 'reset' | 'movement';
+  breakType: 'Mindfulness' | 'Creative' | 'Reset' | 'Physical';
+  category?: string; // e.g., "Midday", "Morning", etc.
   mentalState?: string;
   environment?: string;
   energyGoal?: string;
@@ -43,7 +44,8 @@ export class BreaksService {
       description: 'Calm your mind with breathing exercises',
       duration: 3,
       type: 'audio',
-      category: 'mindful',
+      breakType: 'Mindfulness',
+      category: 'Morning',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -54,7 +56,8 @@ export class BreaksService {
       description: 'Progressive relaxation meditation',
       duration: 5,
       type: 'audio',
-      category: 'mindful',
+      breakType: 'Mindfulness',
+      category: 'Midday',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -65,7 +68,8 @@ export class BreaksService {
       description: 'Brief mindfulness meditation',
       duration: 7,
       type: 'audio',
-      category: 'mindful',
+      breakType: 'Mindfulness',
+      category: 'Evening',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -76,7 +80,8 @@ export class BreaksService {
       description: 'Spark your imagination',
       duration: 4,
       type: 'audio',
-      category: 'creative',
+      breakType: 'Creative',
+      category: 'Morning',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -87,7 +92,8 @@ export class BreaksService {
       description: 'Generate fresh ideas',
       duration: 5,
       type: 'guided',
-      category: 'creative',
+      breakType: 'Creative',
+      category: 'Midday',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -98,7 +104,8 @@ export class BreaksService {
       description: 'Quick creative exercises',
       duration: 6,
       type: 'video',
-      category: 'creative',
+      breakType: 'Creative',
+      category: 'Afternoon',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -109,7 +116,8 @@ export class BreaksService {
       description: 'Reduce eye strain with simple exercises',
       duration: 2,
       type: 'audio',
-      category: 'reset',
+      breakType: 'Reset',
+      category: 'Midday',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -120,7 +128,8 @@ export class BreaksService {
       description: 'Remember to drink water',
       duration: 1,
       type: 'reminder',
-      category: 'reset',
+      breakType: 'Reset',
+      category: 'Anytime',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -131,7 +140,8 @@ export class BreaksService {
       description: 'Power nap for energy reset',
       duration: 15,
       type: 'guided',
-      category: 'reset',
+      breakType: 'Reset',
+      category: 'Afternoon',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -142,7 +152,8 @@ export class BreaksService {
       description: 'Quick stretches for your workspace',
       duration: 5,
       type: 'video',
-      category: 'movement',
+      breakType: 'Physical',
+      category: 'Midday',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -153,7 +164,8 @@ export class BreaksService {
       description: 'Guided walking meditation',
       duration: 5,
       type: 'audio',
-      category: 'movement',
+      breakType: 'Physical',
+      category: 'Morning',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -164,7 +176,8 @@ export class BreaksService {
       description: 'Gentle yoga sequence',
       duration: 10,
       type: 'video',
-      category: 'movement',
+      breakType: 'Physical',
+      category: 'Evening',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     },
@@ -175,7 +188,8 @@ export class BreaksService {
       description: 'Energizing dance movements',
       duration: 3,
       type: 'video',
-      category: 'movement',
+      breakType: 'Physical',
+      category: 'Afternoon',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     }
@@ -214,7 +228,7 @@ export class BreaksService {
     }
 
     const filteredBreaks = allBreaksResult.data.filter(breakItem => 
-      category === 'all' || breakItem.category === category
+      category === 'all' || breakItem.breakType === category
     );
 
     return { success: true, data: filteredBreaks };

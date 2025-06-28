@@ -1,5 +1,5 @@
-// Content script for Conciously Extension
-console.log('Conciously Extension content script loaded');
+// Content script for conciously Extension
+console.log('conciously Extension content script loaded');
 
 // Listen for messages from background script
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -97,7 +97,7 @@ function showBlockedSiteOverlay() {
         <h1 style="font-size: 3rem; margin-bottom: 1rem; font-weight: bold;">🔒</h1>
         <h2 style="font-size: 2rem; margin-bottom: 1rem; font-weight: 600;">Site Blocked</h2>
         <p style="font-size: 1.2rem; margin-bottom: 2rem; opacity: 0.9;">
-          This site is currently blocked by Conciously to help you stay focused.
+          This site is currently blocked by conciously to help you stay focused.
         </p>
         <button id="conciously-override-btn" style="
           background: rgba(255, 255, 255, 0.2);

@@ -1,27 +1,38 @@
 {
-  "../../../../@crx/manifest": {
-    "file": "assets/crx-manifest.js-mICoSqGb.js",
+  "../../../../../@crx/manifest": {
+    "file": "assets/crx-manifest.js-C0cyvgZK.js",
     "name": "crx-manifest.js",
-    "src": "../../../../@crx/manifest",
+    "src": "../../../../../@crx/manifest",
     "isEntry": true
   },
+  "_main-!~{003}~.js": {
+    "file": "assets/main-DflZDgWv.css",
+    "src": "_main-!~{003}~.js"
+  },
+  "_main-CoSf8M2v.js": {
+    "file": "assets/main-CoSf8M2v.js",
+    "name": "main",
+    "css": [
+      "assets/main-DflZDgWv.css"
+    ]
+  },
   "index.html": {
-    "file": "assets/popup-C0QiZZ2A.js",
-    "name": "popup",
+    "file": "assets/index.html-nnNbGJmm.js",
+    "name": "index.html",
     "src": "index.html",
     "isEntry": true,
-    "css": [
-      "assets/popup-D_CKg4bl.css"
+    "imports": [
+      "_main-CoSf8M2v.js"
     ]
   },
   "src/background.ts": {
-    "file": "assets/background.ts-BJ4XgGVL.js",
+    "file": "assets/background.ts-BRFXK-lP.js",
     "name": "background.ts",
     "src": "src/background.ts",
     "isEntry": true
   },
   "src/content.ts": {
-    "file": "assets/content.ts-B5pT78bH.js",
+    "file": "assets/content.ts-COhhirWY.js",
     "name": "content.ts",
     "src": "src/content.ts",
     "isEntry": true

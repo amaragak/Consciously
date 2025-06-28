@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, Square, ChevronLeft, ChevronRight, X, Plus, Trash2, Settings, Volume2, VolumeX, SkipForward, SkipBack, Maximize2, Minimize2, LogOut } from 'lucide-react';
+import { Play, Pause, Square, ChevronLeft, ChevronRight, X, Plus, Trash2, Settings, Volume2, VolumeX, SkipForward, SkipBack, Maximize2, Minimize2, LogOut, Video, Music } from 'lucide-react';
 import { BreaksService, BreakActivity } from '../services/BreaksService';
 import { UserPreferencesService, UserPreferences } from '../services/UserPreferencesService';
 import { FocusSessionsService, FocusSession } from '../services/FocusSessionsService';
@@ -35,7 +35,7 @@ type ActiveTab = 'focus' | 'break';
 type ActivePanel = 'timer' | 'sounds' | 'breaks' | 'tabstash' | 'blocker';
 type BlockerMode = 'blocker' | 'enabler';
 type MediaPlayerType = 'audio' | 'video' | null;
-type BreakFilter = 'all' | 'mindful' | 'creative' | 'reset' | 'movement';
+type BreakFilter = 'all' | 'Mindfulness' | 'Creative' | 'Reset' | 'Physical';
 
 interface ConciouslyExtensionProps {
   onLogout: () => void;
@@ -215,6 +215,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   const handleBreakSelect = (breakItem: BreakActivity): void => {
     setSelectedBreak(breakItem);
     setActiveTab('break');
+    setActivePanel('timer'); // Switch to timer panel to show the break timer
     setBreakTimeLeft(breakItem.duration * 60); // Convert minutes to seconds
     setShowMediaPlayer(false);
     setMediaPlayerType(null);
@@ -255,10 +256,10 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
   const getCategoryColor = (category: string): string => {
     switch (category) {
-      case 'mindful': return 'bg-blue-500 text-white';
-      case 'creative': return 'bg-green-500 text-white';
-      case 'reset': return 'bg-yellow-500 text-white';
-      case 'movement': return 'bg-orange-500 text-white';
+      case 'Mindfulness': return 'bg-blue-500 text-white';
+      case 'Creative': return 'bg-green-500 text-white';
+      case 'Reset': return 'bg-yellow-500 text-white';
+      case 'Physical': return 'bg-orange-500 text-white';
       default: return 'bg-indigo-500 text-white';
     }
   };
@@ -266,10 +267,10 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   const getFilterButtonColor = (filter: BreakFilter): string => {
     if (breakFilter === filter) {
       switch (filter) {
-        case 'mindful': return 'bg-blue-500 text-white';
-        case 'creative': return 'bg-green-500 text-white';
-        case 'reset': return 'bg-yellow-500 text-white';
-        case 'movement': return 'bg-orange-500 text-white';
+        case 'Mindfulness': return 'bg-blue-500 text-white';
+        case 'Creative': return 'bg-green-500 text-white';
+        case 'Reset': return 'bg-yellow-500 text-white';
+        case 'Physical': return 'bg-orange-500 text-white';
         default: return 'bg-indigo-500 text-white';
       }
     }
@@ -277,7 +278,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   };
 
   const getFilteredBreaks = (): BreakActivity[] => {
-    return breakFilter === 'all' ? breakLibrary : breakLibrary.filter(b => b.category === breakFilter);
+    return breakFilter === 'all' ? breakLibrary : breakLibrary.filter(b => b.breakType === breakFilter);
   };
 
   // Additional helper functions for complete functionality
@@ -439,7 +440,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   // Media Player Component
   if (showMediaPlayer && selectedBreak) {
     return (
-      <div className="bg-gradient-to-br from-slate-900 to-slate-800 w-[475px] h-[400px] rounded-2xl shadow-2xl border border-slate-700 flex flex-col text-white relative">
+      <div className="bg-gradient-to-br from-slate-900 to-slate-800 w-[475px] h-[400px] shadow-2xl border border-slate-700 flex flex-col text-white relative">
         <button 
           onClick={() => {
             MediaPlayerService.stop();
@@ -567,16 +568,16 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   }
 
   return (
-    <div className="w-[475px] h-[450px] rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="w-[475px] h-[420px] shadow-2xl border border-slate-200 flex flex-col overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100">
       {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-700 to-purple-700 text-white p-4 shadow-lg rounded-t-2xl">
+      <div className="bg-gradient-to-r from-indigo-700 to-purple-700 text-white p-4 shadow-lg">
         <div className="flex justify-between items-center">
-          <h1 className="text-lg font-bold">Conciously</h1>
+          <h1 className="text-lg font-bold">conciously</h1>
           <div className="flex items-center space-x-2">
-            <div className="flex space-x-1 bg-white/20 rounded-lg p-1">
+            <div className="flex space-x-1 bg-white/20 p-1">
               <button 
                 onClick={() => setActiveTab('focus')}
-                className={`px-3 py-1 rounded-md font-medium transition-all duration-200 text-sm ${
+                className={`px-3 py-1 font-medium transition-all duration-200 text-sm ${
                   activeTab === 'focus' 
                     ? 'bg-white text-indigo-700 shadow-md' 
                     : 'text-white hover:bg-white/10'
@@ -586,7 +587,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
               </button>
               <button 
                 onClick={() => setActiveTab('break')}
-                className={`px-3 py-1 rounded-md font-medium transition-all duration-200 text-sm ${
+                className={`px-3 py-1 font-medium transition-all duration-200 text-sm ${
                   activeTab === 'break' 
                     ? 'bg-white text-purple-700 shadow-md' 
                     : 'text-white hover:bg-white/10'
@@ -606,10 +607,10 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
         </div>
         
         {/* Sub Navigation */}
-        <div className="flex space-x-1 mt-3 bg-white/10 rounded-lg p-1">
+        <div className="flex mt-3 bg-white/10 p-1">
           <button 
             onClick={() => setActivePanel('timer')}
-            className={`px-2 py-1 rounded text-xs font-medium transition-all ${
+            className={`flex-1 px-2 py-1 text-xs font-medium transition-all ${
               activePanel === 'timer' ? 'bg-white/20' : 'hover:bg-white/10'
             }`}
           >
@@ -618,7 +619,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
           {activeTab === 'focus' && (
             <button 
               onClick={() => setActivePanel('sounds')}
-              className={`px-2 py-1 rounded text-xs font-medium transition-all ${
+              className={`flex-1 px-2 py-1 text-xs font-medium transition-all ${
                 activePanel === 'sounds' ? 'bg-white/20' : 'hover:bg-white/10'
               }`}
             >
@@ -628,7 +629,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
           {activeTab === 'break' && (
             <button 
               onClick={() => setActivePanel('breaks')}
-              className={`px-2 py-1 rounded text-xs font-medium transition-all ${
+              className={`flex-1 px-2 py-1 text-xs font-medium transition-all ${
                 activePanel === 'breaks' ? 'bg-white/20' : 'hover:bg-white/10'
               }`}
             >
@@ -637,7 +638,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
           )}
           <button 
             onClick={() => setActivePanel('tabstash')}
-            className={`px-2 py-1 rounded text-xs font-medium transition-all ${
+            className={`flex-1 px-2 py-1 text-xs font-medium transition-all ${
               activePanel === 'tabstash' ? 'bg-white/20' : 'hover:bg-white/10'
             }`}
           >
@@ -645,7 +646,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
           </button>
           <button 
             onClick={() => setActivePanel('blocker')}
-            className={`px-2 py-1 rounded text-xs font-medium transition-all ${
+            className={`flex-1 px-2 py-1 text-xs font-medium transition-all ${
               activePanel === 'blocker' ? 'bg-white/20' : 'hover:bg-white/10'
             }`}
           >
@@ -655,14 +656,14 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 p-4 overflow-y-auto custom-scrollbar">
+      <div className="flex-1 p-3 overflow-y-auto custom-scrollbar">
         {/* Timer Panel */}
         {activePanel === 'timer' && (
-          <div className="flex flex-col items-center justify-center h-full space-y-6">
+          <div className="flex flex-col items-center justify-center h-full space-y-3">
             <div className="text-center relative">
               {/* Circular Progress */}
-              <div className="relative w-48 h-48 flex items-center justify-center">
-                <svg className="w-48 h-48 transform -rotate-90" viewBox="0 0 100 100">
+              <div className="relative w-64 h-64 flex items-center justify-center">
+                <svg className="w-64 h-64 transform -rotate-90" viewBox="0 0 100 100">
                   {/* Background Circle */}
                   <circle
                     cx="50"
@@ -700,83 +701,78 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                 
                 {/* Timer Display */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-4xl font-bold text-slate-700 mb-1 font-mono">
+                  <div className="text-5xl font-bold text-slate-700 mb-2 font-mono">
                     {activeTab === 'focus' ? formatTime(timeLeft) : formatTime(breakTimeLeft)}
                   </div>
-                  <div className="text-slate-500 text-sm">
+                  <div className="text-slate-500 text-xs mb-3">
                     {activeTab === 'focus' ? 'Focus Session' : selectedBreak ? selectedBreak.title : 'Break Time'}
+                  </div>
+                  
+                  {/* Play/Pause Button Inside Circle */}
+                  <div className="mt-2">
+                    {!isPlaying ? (
+                      <button 
+                        onClick={startTimer}
+                        className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                        aria-label="Start timer"
+                      >
+                        <Play size={16} />
+                      </button>
+                    ) : (
+                      <div className="flex space-x-2">
+                        <button 
+                          onClick={() => setIsPlaying(false)}
+                          className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                          aria-label="Pause timer"
+                        >
+                          <Pause size={14} />
+                        </button>
+                        <button 
+                          onClick={resetTimer}
+                          className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                          aria-label="Reset timer"
+                        >
+                          <Square size={14} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
             
             {selectedBreak && activeTab === 'break' && (
-              <div className="flex space-x-3 mb-4">
+              <div className="flex justify-center space-x-3 mt-4">
                 {(selectedBreak.type === 'audio' || selectedBreak.audioUrl) && (
                   <button 
                     onClick={() => startMediaPlayer('audio')}
-                    className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-4 py-2 rounded-lg shadow-md transition-all duration-200 text-sm disabled:opacity-50"
+                    className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white p-3 rounded-full shadow-lg transition-all duration-200 disabled:opacity-50"
                     disabled={!MediaPlayerService.isMediaSupported(selectedBreak)}
+                    title="Audio Player"
                   >
-                    🎵 Audio Player
+                    <Music size={18} />
                   </button>
                 )}
                 {(selectedBreak.type === 'video' || selectedBreak.videoUrl) && (
                   <button 
                     onClick={() => startMediaPlayer('video')}
-                    className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white px-4 py-2 rounded-lg shadow-md transition-all duration-200 text-sm disabled:opacity-50"
+                    className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white p-3 rounded-full shadow-lg transition-all duration-200 disabled:opacity-50"
                     disabled={!MediaPlayerService.isMediaSupported(selectedBreak)}
+                    title="Video Player"
                   >
-                    🎬 Video Player
+                    <Video size={18} />
                   </button>
-                )}
-                {selectedBreak.type === 'guided' && (
-                  <div className="bg-gradient-to-r from-green-500 to-green-600 text-white px-4 py-2 rounded-lg shadow-md text-sm">
-                    📖 Guided Activity
-                  </div>
-                )}
-                {selectedBreak.type === 'reminder' && (
-                  <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 text-white px-4 py-2 rounded-lg shadow-md text-sm">
-                    ⏰ Reminder
-                  </div>
                 )}
               </div>
             )}
             
-            <div className="flex space-x-3">
-              {!isPlaying ? (
-                <button 
-                  onClick={startTimer}
-                  className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white p-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
-                  aria-label="Start timer"
-                >
-                  <Play size={20} />
-                </button>
-              ) : (
-                <>
-                  <button 
-                    onClick={() => setIsPlaying(false)}
-                    className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white p-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
-                    aria-label="Pause timer"
-                  >
-                    <Pause size={20} />
-                  </button>
-                  <button 
-                    onClick={resetTimer}
-                    className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white p-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
-                    aria-label="Reset timer"
-                  >
-                    <Square size={20} />
-                  </button>
-                </>
-              )}
-            </div>
+
           </div>
         )}
 
         {/* Sounds Panel */}
         {activePanel === 'sounds' && activeTab === 'focus' && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-700">Ambient Sounds</h2>
               <div className="flex items-center space-x-2">
@@ -824,7 +820,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                     </div>
                     
                     {expandedSoundCard === cardIndex && (
-                      <div className="px-3 pb-3 max-h-48 overflow-y-auto">
+                      <div className="px-3 pb-3 max-h-40 overflow-y-auto custom-scrollbar">
                         <div className="space-y-2">
                           {sound.variants.map((variant: string, variantIndex: number) => {
                             const isSelected = isSoundSelected(cardIndex, variantIndex);
@@ -958,7 +954,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                 </label>
                 <button 
                   onClick={stashTabs}
-                  className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-3 py-1 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 text-sm"
+                  className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white px-3 py-1 shadow-md hover:shadow-lg transition-all duration-200 text-sm"
                 >
                   Stash Tabs
                 </button>
@@ -966,11 +962,11 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white rounded-xl p-3 border border-slate-200 shadow-md">
-                <h3 className="font-semibold text-slate-700 mb-2 text-sm">Active Tabs (3)</h3>
-                <div className="space-y-1 max-h-32 overflow-y-auto">
-                  {['Conciously Extension', 'Work Dashboard', 'Project Notes'].map((tab: string, index: number) => (
-                    <div key={index} className="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
+              <div className="bg-white p-3 border border-slate-200 shadow-md">
+                <h3 className="font-semibold text-slate-700 mb-2 text-sm">Active Tabs (6)</h3>
+                <div className="space-y-1 max-h-44 overflow-y-auto custom-scrollbar">
+                  {['conciously Extension', 'Work Dashboard', 'Project Notes', 'GitHub Repository', 'Stack Overflow', 'Documentation'].map((tab: string, index: number) => (
+                    <div key={index} className="flex items-center justify-between p-2 bg-slate-50">
                       <span className="text-xs text-slate-600 truncate">{tab}</span>
                       <button 
                         onClick={() => setStashedTabs(prev => [...prev, tab])}
@@ -983,11 +979,11 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl p-3 border border-slate-200 shadow-md">
+              <div className="bg-white p-3 border border-slate-200 shadow-md">
                 <h3 className="font-semibold text-slate-700 mb-2 text-sm">Stashed ({stashedTabs.length})</h3>
-                <div className="space-y-1 max-h-32 overflow-y-auto">
+                <div className="space-y-1 max-h-28 overflow-y-auto custom-scrollbar">
                   {stashedTabs.map((tab: string, index: number) => (
-                    <div key={index} className="flex items-center justify-between p-2 bg-indigo-50 rounded-lg">
+                    <div key={index} className="flex items-center justify-between p-2 bg-indigo-50">
                       <span className="text-xs text-slate-600 truncate">{tab}</span>
                       <button 
                         onClick={() => setStashedTabs(prev => prev.filter((_, i) => i !== index))}
@@ -1009,15 +1005,15 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
         {/* Site Blocker Panel */}
         {activePanel === 'blocker' && (
-          <div className="space-y-4">
+          <div className="space-y-3 h-full flex flex-col">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-700">Site Control</h2>
-              <div className="flex space-x-1 bg-slate-100 rounded-lg p-1">
+              <h2 className="text-xl font-semibold text-slate-700">Site Control</h2>
+              <div className="flex space-x-1 bg-slate-100 p-1">
                 <button 
                   onClick={() => setBlockerMode('blocker')}
-                  className={`px-3 py-1 rounded-md text-sm font-medium transition-all ${
+                  className={`px-2 py-1 text-xs font-medium transition-all ${
                     blockerMode === 'blocker' 
-                      ? 'bg-red-500 text-white shadow-md' 
+                      ? 'bg-red-700 text-white shadow-md' 
                       : 'text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -1025,9 +1021,9 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                 </button>
                 <button 
                   onClick={() => setBlockerMode('enabler')}
-                  className={`px-3 py-1 rounded-md text-sm font-medium transition-all ${
+                  className={`px-2 py-1 text-xs font-medium transition-all ${
                     blockerMode === 'enabler' 
-                      ? 'bg-green-500 text-white shadow-md' 
+                      ? 'bg-green-700 text-white shadow-md' 
                       : 'text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -1037,119 +1033,72 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
             </div>
 
             {blockerMode === 'blocker' ? (
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <input 
-                    type="text"
-                    placeholder="Add site (e.g., example.com)"
-                    value={newSite}
-                    onChange={handleNewSiteChange}
-                    className="flex-1 px-2 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                  />
-                  <button 
-                    onClick={() => {
-                      if (newSite) {
-                        setSiteGroups(prev => ({
-                          ...prev,
-                          Custom: {
-                            ...prev.Custom || { sites: [], enabled: false },
-                            sites: [...(prev.Custom?.sites || []), newSite]
-                          }
-                        }));
-                        setNewSite('');
-                      }
-                    }}
-                    className="bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 transition-colors text-sm"
-                    aria-label="Add site to custom group"
-                  >
-                    <Plus size={14} />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto">
-                  {Object.entries(siteGroups).map(([groupName, group]: [string, SiteGroup]) => {
-                    const isExpanded = expandedGroups[groupName];
-                    const visibleSites = isExpanded ? group.sites : group.sites.slice(0, 3);
-                    const hasMoreSites = group.sites.length > 3;
-                    
-                    return (
-                      <div key={groupName} className={`bg-white rounded-lg p-3 border-2 shadow-sm transition-all duration-200 ${
-                        group.enabled 
-                          ? 'border-indigo-300 bg-indigo-50' 
-                          : 'border-slate-200 hover:border-slate-300'
-                      }`}>
-                        <div className="flex items-center justify-between mb-2">
-                          <h3 className={`font-semibold text-sm ${
-                            group.enabled ? 'text-indigo-800' : 'text-slate-700'
-                          }`}>
-                            {groupName}
-                          </h3>
-                          <button
-                            onClick={() => toggleSiteGroup(groupName)}
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
-                              group.enabled 
-                                ? 'bg-indigo-600' 
-                                : 'bg-gray-200'
-                            }`}
-                          >
-                            <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                group.enabled ? 'translate-x-6' : 'translate-x-1'
+              <div className="flex-1 flex flex-col">
+                <div className="flex-1 mb-3">
+                  <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto custom-scrollbar">
+                    {Object.entries(siteGroups).map(([groupName, group]: [string, SiteGroup]) => {
+                      const visibleSites = group.sites.slice(0, 2);
+                      const remainingSites = group.sites.length - 2;
+                      
+                      return (
+                        <div key={groupName} className={`bg-white p-2 border shadow-sm transition-all duration-200 ${
+                          group.enabled 
+                            ? 'border-indigo-300 bg-indigo-50' 
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}>
+                          <div className="flex items-center justify-between mb-1">
+                            <h3 className={`font-medium text-xs ${
+                              group.enabled ? 'text-indigo-800' : 'text-slate-700'
+                            }`}>
+                              {groupName}
+                            </h3>
+                            <button
+                              onClick={() => toggleSiteGroup(groupName)}
+                              className={`relative inline-flex h-3 w-6 items-center rounded-full transition-colors ${
+                                group.enabled 
+                                  ? 'bg-indigo-600' 
+                                  : 'bg-gray-300'
                               }`}
-                            />
-                          </button>
-                        </div>
-                        
-                        <div className="space-y-1 max-h-24 overflow-y-auto">
-                          {visibleSites.map((site: string, index: number) => (
-                            <div key={index} className="flex items-center justify-between text-xs">
-                              <span className={`truncate ${
-                                group.enabled ? 'text-indigo-700' : 'text-slate-600'
+                            >
+                              <span
+                                className={`inline-block h-2 w-2 transform rounded-full bg-white transition-transform ${
+                                  group.enabled ? 'translate-x-3' : 'translate-x-0.5'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                          
+                          <div className="space-y-1 mb-1">
+                            {visibleSites.map((site: string, index: number) => (
+                              <div key={index} className="flex items-center justify-between text-xs bg-slate-50 rounded px-1 py-0.5">
+                                <span className={`truncate text-xs ${
+                                  group.enabled ? 'text-indigo-700' : 'text-slate-600'
+                                }`}>
+                                  {site}
+                                </span>
+                                <button 
+                                  onClick={() => removeSiteFromGroup(groupName, group.sites.indexOf(site))}
+                                  className="text-red-500 hover:text-red-700 ml-1 flex-shrink-0"
+                                  aria-label={`Remove ${site} from ${groupName} group`}
+                                >
+                                  <X size={10} />
+                                </button>
+                              </div>
+                            ))}
+                            
+                            {remainingSites > 0 && (
+                              <div className={`text-xs px-1 py-0.5 rounded ${
+                                group.enabled ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'
                               }`}>
-                                {site}
-                              </span>
-                              <button 
-                                onClick={() => removeSiteFromGroup(groupName, group.sites.indexOf(site))}
-                                className="text-red-500 hover:text-red-700 ml-1"
-                                aria-label={`Remove ${site} from ${groupName} group`}
-                              >
-                                <Trash2 size={10} />
-                              </button>
-                            </div>
-                          ))}
+                                +{remainingSites} more
+                              </div>
+                            )}
+                          </div>
                           
-                          {hasMoreSites && !isExpanded && (
-                            <button
-                              onClick={() => toggleGroupExpansion(groupName)}
-                              className={`text-xs underline hover:no-underline ${
-                                group.enabled ? 'text-indigo-600 hover:text-indigo-800' : 'text-slate-500 hover:text-slate-700'
-                              }`}
-                            >
-                              +{group.sites.length - 3} more sites
-                            </button>
-                          )}
-                          
-                          {isExpanded && hasMoreSites && (
-                            <button
-                              onClick={() => toggleGroupExpansion(groupName)}
-                              className={`text-xs underline hover:no-underline ${
-                                group.enabled ? 'text-indigo-600 hover:text-indigo-800' : 'text-slate-500 hover:text-slate-700'
-                              }`}
-                            >
-                              Show less
-                            </button>
-                          )}
-                        </div>
-                        
-                        <div className="mt-2">
                           <input 
                             type="text"
-                            placeholder="Add site..."
-                            className={`w-full px-2 py-1 text-xs border rounded focus:ring-2 focus:ring-indigo-500 focus:border-transparent ${
-                              group.enabled 
-                                ? 'border-indigo-300 bg-white' 
-                                : 'border-slate-300 bg-white'
-                            }`}
+                            placeholder="Add..."
+                            className="w-full px-1 py-0.5 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
                             onKeyPress={(e) => {
                               if (e.key === 'Enter' && e.currentTarget.value) {
                                 addSiteToGroup(groupName, e.currentTarget.value);
@@ -1157,32 +1106,32 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                               }
                             }}
                           />
+                          
+                          {group.enabled && (
+                            <div className="mt-0.5 flex items-center space-x-1">
+                              <div className="w-1 h-1 bg-indigo-500 rounded-full animate-pulse"></div>
+                              <span className="text-xs text-indigo-700 font-medium">ACTIVE</span>
+                            </div>
+                          )}
                         </div>
-                        
-                        {group.enabled && (
-                          <div className="mt-2 flex items-center space-x-1">
-                            <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse"></div>
-                            <span className="text-xs text-indigo-700 font-medium">BLOCKING ACTIVE</span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {showAddGroup && (
-                  <div className="bg-slate-50 rounded-lg p-3 border border-slate-200">
+                  <div className="bg-slate-50 p-3 border border-slate-200 mb-2">
                     <div className="flex items-center space-x-2">
                       <input 
                         type="text"
                         placeholder="New group name"
                         value={newGroupName}
                         onChange={handleNewGroupNameChange}
-                        className="flex-1 px-2 py-1 text-sm border border-slate-300 rounded-lg"
+                        className="flex-1 px-2 py-1 text-sm border border-slate-300"
                       />
                       <button 
                         onClick={addCustomGroup}
-                        className="bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 text-sm"
+                        className="bg-indigo-600 text-white px-3 py-1 hover:bg-indigo-700 text-sm"
                       >
                         Add
                       </button>
@@ -1199,26 +1148,21 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
                 <button 
                   onClick={() => setShowAddGroup(true)}
-                  className="w-full bg-slate-100 border-2 border-dashed border-slate-300 rounded-lg p-2 text-slate-600 hover:bg-slate-200 hover:border-slate-400 transition-colors text-sm"
+                  className="w-full bg-slate-100 border-2 border-dashed border-slate-300 p-2 text-slate-600 hover:bg-slate-200 hover:border-slate-400 transition-colors text-sm mt-auto"
                 >
                   <Plus size={16} className="mx-auto mb-1" />
                   Add Custom Group
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
-                <div className="bg-green-50 rounded-lg p-3 border border-green-200">
-                  <h3 className="font-semibold text-green-800 text-sm mb-1">Allow Only Mode</h3>
-                  <p className="text-green-700 text-xs">Only these sites will be accessible.</p>
-                </div>
-                
+              <div className="flex-1 flex flex-col space-y-2">
                 <div className="flex items-center space-x-2">
                   <input 
                     type="text"
                     placeholder="Add allowed site"
                     value={newSite}
                     onChange={handleNewSiteChange}
-                    className="flex-1 px-2 py-1 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    className="flex-1 px-2 py-1 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
                   />
                   <button 
                     onClick={() => {
@@ -1227,25 +1171,25 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                         setNewSite('');
                       }
                     }}
-                    className="bg-indigo-600 text-white px-3 py-1 rounded-lg hover:bg-indigo-700 transition-colors text-sm"
+                    className="bg-indigo-600 text-white px-2 py-1 rounded hover:bg-indigo-700 transition-colors text-xs"
                     aria-label="Add allowed site"
                   >
-                    <Plus size={14} />
+                    <Plus size={12} />
                   </button>
                 </div>
 
-                <div className="bg-white rounded-lg p-3 border border-slate-200 shadow-sm max-h-48 overflow-y-auto">
-                  <h3 className="font-semibold text-slate-700 mb-2 text-sm">Allowed Sites ({enabledSites.length})</h3>
-                  <div className="space-y-1">
+                <div className="bg-white p-2 border border-slate-200 shadow-sm flex-1 overflow-hidden">
+                  <h3 className="font-medium text-slate-700 mb-1 text-xs">Allowed Sites ({enabledSites.length})</h3>
+                  <div className="space-y-1 max-h-40 overflow-y-auto custom-scrollbar">
                     {enabledSites.map((site: string, index: number) => (
-                      <div key={index} className="flex items-center justify-between p-2 bg-indigo-50 rounded">
-                        <span className="text-sm text-slate-600">{site}</span>
+                      <div key={index} className="flex items-center justify-between p-1 bg-indigo-50 rounded">
+                        <span className="text-xs text-slate-600">{site}</span>
                         <button 
                           onClick={() => setEnabledSites(prev => prev.filter((_, i) => i !== index))}
                           className="text-red-600 hover:text-red-800"
                           aria-label={`Remove ${site} from allowed sites`}
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={10} />
                         </button>
                       </div>
                     ))}
@@ -1258,7 +1202,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
         {/* Breaks Panel */}
         {activePanel === 'breaks' && activeTab === 'break' && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-700">Break Activities</h2>
               <span className="text-xs text-slate-500">{getFilteredBreaks().length} activities</span>
@@ -1268,58 +1212,75 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setBreakFilter('all')}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${getFilterButtonColor('all')}`}
+                className={`px-3 py-1 text-xs font-medium transition-all duration-200 ${getFilterButtonColor('all')}`}
               >
                 All
               </button>
               <button
-                onClick={() => setBreakFilter('mindful')}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${getFilterButtonColor('mindful')}`}
+                onClick={() => setBreakFilter('Mindfulness')}
+                className={`px-3 py-1 text-xs font-medium transition-all duration-200 ${getFilterButtonColor('Mindfulness')}`}
               >
-                Mindful
+                Mindfulness
               </button>
               <button
-                onClick={() => setBreakFilter('creative')}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${getFilterButtonColor('creative')}`}
+                onClick={() => setBreakFilter('Creative')}
+                className={`px-3 py-1 text-xs font-medium transition-all duration-200 ${getFilterButtonColor('Creative')}`}
               >
                 Creative
               </button>
               <button
-                onClick={() => setBreakFilter('reset')}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${getFilterButtonColor('reset')}`}
+                onClick={() => setBreakFilter('Reset')}
+                className={`px-3 py-1 text-xs font-medium transition-all duration-200 ${getFilterButtonColor('Reset')}`}
               >
                 Reset
               </button>
               <button
-                onClick={() => setBreakFilter('movement')}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${getFilterButtonColor('movement')}`}
+                onClick={() => setBreakFilter('Physical')}
+                className={`px-3 py-1 text-xs font-medium transition-all duration-200 ${getFilterButtonColor('Physical')}`}
               >
-                Movement
+                Physical
               </button>
             </div>
             
-            <div className="grid grid-cols-2 gap-3 max-h-64 overflow-y-auto custom-scrollbar">
+            <div className="grid grid-cols-2 gap-3 max-h-48 overflow-y-auto custom-scrollbar">
               {getFilteredBreaks().map((breakItem: BreakActivity, index: number) => (
                 <div 
                   key={`${breakItem.title}-${index}`}
-                  className={`bg-white rounded-xl p-3 border border-slate-200 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer transform hover:scale-105 ${
+                  className={`bg-white p-2.5 border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer h-40 flex flex-col ${
                     selectedBreak?.title === breakItem.title ? 'ring-2 ring-purple-500 bg-purple-50' : ''
                   }`}
                   onClick={() => handleBreakSelect(breakItem)}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${getCategoryColor(breakItem.category)}`}>
-                      {breakItem.category}
-                    </span>
-                    <span className="text-xs text-slate-500">{breakItem.duration} min</span>
+                  <div className="flex items-start justify-between mb-1.5">
+                    <h3 className="font-semibold text-slate-800 text-sm pr-2 line-clamp-1">{breakItem.title}</h3>
+                    <span className="text-sm font-medium text-purple-600 flex-shrink-0">{breakItem.duration}:00</span>
                   </div>
-                  <h3 className="font-semibold text-slate-800 text-sm mb-1">{breakItem.title}</h3>
-                  <p className="text-slate-600 text-xs leading-relaxed">{breakItem.description}</p>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-xs text-slate-500 capitalize">{breakItem.type}</span>
-                    {selectedBreak?.title === breakItem.title && (
-                      <div className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></div>
-                    )}
+                  
+                  <div className="flex-1 mb-2">
+                    <p className="text-slate-600 text-xs leading-relaxed line-clamp-4 h-16">{breakItem.description}</p>
+                  </div>
+                  
+                  <div className="flex items-center justify-between mt-auto">
+                    <div className="flex items-center space-x-1">
+                      {breakItem.videoUrl && (
+                        <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded text-xs font-medium">
+                          video
+                        </span>
+                      )}
+                      {breakItem.audioUrl && (
+                        <span className="px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                          audio
+                        </span>
+                      )}
+                      {!breakItem.videoUrl && !breakItem.audioUrl && (
+                        <span className="px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded text-xs font-medium">
+                          {breakItem.type}
+                        </span>
+                      )}
+                    </div>
+                    <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${getCategoryColor(breakItem.breakType)}`}>
+                      {breakItem.breakType.toLowerCase()}
+                    </span>
                   </div>
                 </div>
               ))}

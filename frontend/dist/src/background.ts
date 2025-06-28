@@ -1,6 +1,6 @@
 // Background script for Chrome extension
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('Conciously Extension installed');
+  console.log('conciously Extension installed');
   
   // Initialize storage with default values
   chrome.storage.sync.set({
@@ -43,7 +43,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     chrome.notifications.create({
       type: 'basic',
       iconUrl: '/icons/icon-48.png',
-      title: 'Conciously Timer',
+      title: 'conciously Timer',
       message: alarm.name === 'focusTimer' ? 'Focus session complete! Time for a break.' : 'Break time over! Ready to focus?'
     });
     

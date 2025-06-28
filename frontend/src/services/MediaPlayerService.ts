@@ -213,7 +213,7 @@ export class MediaPlayerService {
   private static generateMediaUrl(breakActivity: BreakActivity, type: 'audio' | 'video'): string {
     // This would typically point to your media CDN or storage
     const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://your-media-cdn.amazonaws.com';
-    const sanitizedName = breakActivity.name.toLowerCase().replace(/\s+/g, '-');
+    const sanitizedName = breakActivity.title.toLowerCase().replace(/\s+/g, '-');
     const extension = type === 'audio' ? 'mp3' : 'mp4';
     
     return `${baseUrl}/${breakActivity.category}/${sanitizedName}.${extension}`;
