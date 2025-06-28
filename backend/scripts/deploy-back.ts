@@ -5,9 +5,6 @@ import { copyEnvs } from './copy-envs';
 
 
 export function deployBack() {
-  const appName = 'ConciouslyExtension';
-  const frontDir = path.resolve(__dirname, '../../frontend');
-  
   // Debug: Log all arguments
   console.log('Process arguments:', process.argv);
   

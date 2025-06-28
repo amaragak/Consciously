@@ -35,34 +35,41 @@ export function copyEnvs() {
   const userPoolId = stackOutputs.find((output: any) => output.OutputKey === `${appName}UserPoolId${environment}`)?.OutputValue;
   const userPoolClientId = stackOutputs.find((output: any) => output.OutputKey === `${appName}UserPoolClientId${environment}`)?.OutputValue;
   const mediaUrl = stackOutputs.find((output: any) => output.OutputKey === `${appName}MediaUrl${environment}`)?.OutputValue;
+  const distributionId = stackOutputs.find((output: any) => output.OutputKey === `${appName}DistributionId${environment}`)?.OutputValue;
+  const bucketName = stackOutputs.find((output: any) => output.OutputKey === `${appName}WebAppBucketName${environment}`)?.OutputValue;
 
-  if (!apiUrl || !userPoolId || !userPoolClientId) {
-    throw new Error(`Missing stack output(s): ${appName}APIEndpoint${environment}, ${appName}UserPoolId${environment}, or ${appName}UserPoolClientId${environment}`);
+  const missingVars = [];
+  if (!apiUrl) missingVars.push(`${appName}APIEndpoint${environment}`);
+  if (!userPoolId) missingVars.push(`${appName}UserPoolId${environment}`);
+  if (!userPoolClientId) missingVars.push(`${appName}UserPoolClientId${environment}`);
+  if (!distributionId) missingVars.push(`${appName}DistributionId${environment}`);
+  if (!mediaUrl) missingVars.push(`${appName}MediaUrl${environment}`);
+  if (!bucketName) missingVars.push(`${appName}BucketName${environment}`);
+
+  if (missingVars.length > 0) {
+    throw new Error(`Missing stack output(s): ${missingVars.join(', ')}`);
   }
 
-  fs.writeFileSync(path.join(frontDir, '.env'), `
+  const envs = `
 VITE_API_URL=${apiUrl}
 VITE_REGION=eu-west-1
 VITE_USER_POOL_ID=${userPoolId}
 VITE_USER_POOL_CLIENT_ID=${userPoolClientId}
 VITE_MANDATORY_SIGN_IN=false
 VITE_MEDIA_URL=${mediaUrl || ''}
-  `);
+  `;
 
-//   fs.writeFileSync(path.join(frontDir, '.env'), `
-// NEXT_PUBLIC_API_URL=${apiUrl}
-// NEXT_PUBLIC_REGION=eu-west-1
-// NEXT_PUBLIC_USER_POOL_ID=${userPoolId}
-// NEXT_PUBLIC_USER_POOL_CLIENT_ID=${userPoolClientId}
-// NEXT_PUBLIC_MANDATORY_SIGN_IN=false
-// NEXT_PUBLIC_MEDIA_URL=${mediaUrl || ''}
-//   `);
+  fs.writeFileSync(path.join(frontDir, 'popup-extension/.env'), envs);
+  fs.writeFileSync(path.join(frontDir, 'fullpage-extension/.env'), envs);
+  fs.writeFileSync(path.join(frontDir, 'webapp/.env'), envs.replace(/VITE_/g, 'NEXT_PUBLIC_'));
 
   return {
     apiUrl,
     userPoolId,
     userPoolClientId,
     mediaUrl,
+    distributionId,
+    bucketName,
   }
 }
 
