@@ -1,67 +1,74 @@
 import { CloudFormationCustomResourceEvent } from 'aws-lambda';
-import { handleSeedEvent } from '../utils/seed-utils';
-import { convertToCamelCase } from '../../utils/csv-parser';
+import { handleSeedEvent, generateConsistentId } from '../utils/seed-utils';
 import breaksData from './breaks.json';
-
-interface BreakFromJson {
-  id: string;
-  title: string;
-  description: string;
-  duration: string;
-  mental_state: string | null;
-  environment: string | null;
-  energy_goal: string | null;
-  sensory_preference: string | null;
-  is_public: boolean;
-  admin_created: boolean;
-  created_at: string;
-  updated_at: string;
-  tags: string[] | null;
-  user_id: string;
-  video_url: string | null;
-  video_source: string;
-  mascot_url: string;
-  videoUrl: string | null;
-  videoSource: string;
-  mascotUrl: string;
-  audio_url: string | null;
-}
 
 export const handler = async (event: CloudFormationCustomResourceEvent): Promise<void> => {
   const tableName = process.env.TABLE_NAME!;
   
   if (event.RequestType === 'Create') {
     try {
-      const breaksFromJson: BreakFromJson[] = breaksData;
-      
-      // Convert to camelCase and transform for DynamoDB
-      const transformedBreaks = breaksFromJson.map(breakData => {
-        const camelCaseData: any = {};
+      // Transform JSON data for DynamoDB
+      const transformedBreaks = breaksData.map((breakData: any) => {
+        const breakId = generateConsistentId(breakData.breakName);
         
-        // Convert all keys to camelCase
-        Object.keys(breakData).forEach(key => {
-          const camelKey = convertToCamelCase(key);
-          camelCaseData[camelKey] = breakData[key as keyof BreakFromJson];
-        });
-        
-        // Set breakId as the partition key (using the original id)
-        camelCaseData.breakId = breakData.id;
-        
-        // Set userId as the sort key
-        camelCaseData.userId = breakData.user_id;
-        
-        // Convert duration to number if it's a string
-        if (typeof camelCaseData.duration === 'string') {
-          const durationMatch = camelCaseData.duration.match(/(\d+)/);
-          camelCaseData.duration = durationMatch ? parseInt(durationMatch[1], 10) : 5;
+        // Convert duration string to number (extract minutes)
+        let durationMinutes = 5; // default
+        if (breakData.duration) {
+          const durationMatch = breakData.duration.match(/(\d+)/);
+          durationMinutes = durationMatch ? parseInt(durationMatch[1], 10) : 5;
         }
         
-        // Ensure tags is an array
-        if (!Array.isArray(camelCaseData.tags)) {
-          camelCaseData.tags = [];
-        }
+        // Parse tags from comma-separated string to array
+        const tags = breakData.tags ? 
+          breakData.tags.split(',').map((tag: string) => tag.trim()).filter((tag: string) => tag.length > 0) : 
+          [];
         
-        return camelCaseData;
+        // Convert boolean strings to actual booleans
+        const isPublic = breakData.isPublic?.toLowerCase() === 'yes' || breakData.isPublic?.toLowerCase() === 'true';
+        const adminCreated = breakData.adminCreated?.toLowerCase() === 'checked' || breakData.adminCreated?.toLowerCase() === 'true';
+        
+        // Create the transformed break object
+        const transformedBreak = {
+          // DynamoDB keys
+          breakId: breakId,
+          
+          // Core break data
+          title: breakData.breakName,
+          description: breakData.description,
+          duration: durationMinutes,
+          breakType: breakData.breakType,
+          
+          // Mental state and environment
+          mentalState: breakData.mentalState,
+          environment: breakData.environment,
+          energyGoal: breakData.energyGoal,
+          sensoryPreference: breakData.sensoryPreference,
+          
+          // Metadata
+          isPublic: isPublic,
+          adminCreated: adminCreated,
+          tags: tags,
+          
+          // Media URLs
+          videoUrl: breakData.videoUrl || '',
+          videoSource: breakData.videoSource || 'supabase',
+          mascotUrl: breakData.mascotUrl || '',
+          audioUrl: '', // Will be populated later if needed
+          
+          // Additional fields from TSV
+          skillUpPillar: breakData.skillUpPillar,
+          skillUpLevel: breakData.skillUpLevel,
+          subPillar: breakData.subPillar,
+          category: breakData.category,
+          recording: breakData.recording,
+          zone: breakData.zone,
+          
+          // Timestamps
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        
+        return transformedBreak;
       });
       
       // Seed the table with transformed data

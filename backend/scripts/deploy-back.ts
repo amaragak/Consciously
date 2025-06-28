@@ -2,9 +2,12 @@ import { execSync } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import { copyEnvs } from './copy-envs';
-
+import { convertSeedFiles } from './convert-seed';
 
 export function deployBack() {
+  // Convert seed files to JSON
+  convertSeedFiles();
+
   // Debug: Log all arguments
   console.log('Process arguments:', process.argv);
   
