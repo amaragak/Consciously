@@ -190,17 +190,11 @@ export class BackendStack extends cdk.Stack {
       api,
       name: 'breaks',
       pk: 'breakId',
-      sk: 'userId',
       pathParam: 'breakId',
       shouldSeed: true,
       authorizer,
       additionalEnvs: {
         USERS_TABLE: usersTable.tableName,
-      },
-      gsi: {
-        name: 'userId-index',
-        partitionKey: 'userId',
-        sortKey: 'startTime',
       },
     });
 
@@ -261,7 +255,7 @@ export class BackendStack extends cdk.Stack {
         NEXT_PUBLIC_USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId, // Cognito Client ID
         NEXT_PUBLIC_MANDATORY_SIGN_IN: 'false', // Use true or false depending on the setup
       },
-      buildCommand: 'npx @opennextjs/aws@latest build'
+      buildCommand: 'npm install && npx @opennextjs/aws@latest build'
     });
 
     // const mediaBucket = new s3.Bucket(this, 'MediaFilesBucket', {

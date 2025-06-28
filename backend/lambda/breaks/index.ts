@@ -4,7 +4,7 @@ import { createResponse } from '../utils/cors';
 
 const dynamoDB = new DynamoDB.DocumentClient();
 const BREAKS_TABLE = process.env.TABLE_NAME!;
-const USERS_TABLE = process.env.USERS_TABLE!;
+// const USERS_TABLE = process.env.USERS_TABLE!;
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
@@ -28,7 +28,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
 async function getBreaks(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const breakId = event.pathParameters?.breakId;
-  const userId = event.queryStringParameters?.userId;
+  // const userId = event.queryStringParameters?.userId;
   
   if (breakId) {
     const result = await dynamoDB.get({
@@ -43,18 +43,18 @@ async function getBreaks(event: APIGatewayProxyEvent): Promise<APIGatewayProxyRe
     return createResponse(200, result.Item);
   }
 
-  if (userId) {
-    const result = await dynamoDB.query({
-      TableName: BREAKS_TABLE,
-      IndexName: 'userId-index',
-      KeyConditionExpression: 'userId = :userId',
-      ExpressionAttributeValues: {
-        ':userId': userId,
-      },
-    }).promise();
+  // if (userId) {
+  //   const result = await dynamoDB.query({
+  //     TableName: BREAKS_TABLE,
+  //     IndexName: 'userId-index',
+  //     KeyConditionExpression: 'userId = :userId',
+  //     ExpressionAttributeValues: {
+  //       ':userId': userId,
+  //     },
+  //   }).promise();
 
-    return createResponse(200, result.Items);
-  }
+  //   return createResponse(200, result.Items);
+  // }
 
   const result = await dynamoDB.scan({
     TableName: BREAKS_TABLE,
@@ -66,19 +66,19 @@ async function getBreaks(event: APIGatewayProxyEvent): Promise<APIGatewayProxyRe
 async function createBreak(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   const breakData = JSON.parse(event.body || '{}');
   
-  if (!breakData.userId || !breakData.startTime || !breakData.endTime) {
-    return createResponse(400, { message: 'userId, startTime, and endTime are required' });
-  }
+  // if (!breakData.userId || !breakData.startTime || !breakData.endTime) {
+  //   return createResponse(400, { message: 'userId, startTime, and endTime are required' });
+  // }
 
-  // Verify user exists
-  const userResult = await dynamoDB.get({
-    TableName: USERS_TABLE,
-    Key: { userId: breakData.userId },
-  }).promise();
+  // // Verify user exists
+  // const userResult = await dynamoDB.get({
+  //   TableName: USERS_TABLE,
+  //   Key: { userId: breakData.userId },
+  // }).promise();
 
-  if (!userResult.Item) {
-    return createResponse(404, { message: 'User not found' });
-  }
+  // if (!userResult.Item) {
+  //   return createResponse(404, { message: 'User not found' });
+  // }
 
   const breakId = `break_${Date.now()}`;
   const breakItem = {

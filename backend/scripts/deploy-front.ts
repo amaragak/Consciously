@@ -17,6 +17,7 @@ export async function deployFront() {
     console.log(`✅ Wrote API URL to .env: ${apiUrl}`);
 
     console.log('Building frontend...');
+    execSync('npm install', { cwd: frontDir, stdio: 'inherit' });
     execSync('npx @opennextjs/aws@latest build', { cwd: frontDir, stdio: 'inherit' });
 
     const buildDir = path.join(frontDir, '.next');
