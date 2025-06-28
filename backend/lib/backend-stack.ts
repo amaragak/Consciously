@@ -29,8 +29,8 @@ export class BackendStack extends cdk.Stack {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
     });
 
-    const api = new apigateway.RestApi(this, 'Conciously API', {
-      restApiName: 'Conciously API',
+    const api = new apigateway.RestApi(this, `ConciouslyAPI${environment}`, {
+      restApiName: `Conciously API ${environment}`,
       defaultCorsPreflightOptions: {
         allowOrigins: ['*'],
         allowMethods: ['*'],
@@ -88,8 +88,8 @@ export class BackendStack extends cdk.Stack {
       const capitalised = name[0].toUpperCase() + name.slice(1, name.length);
 
       // DynamoDB Table
-      const table = new dynamodb.Table(scope, `${capitalised}Table`, {
-        tableName: capitalised,
+      const table = new dynamodb.Table(scope, `${capitalised}Table${environment}`, {
+        tableName: `${capitalised}${environment}`,
         partitionKey: { name: pk, type: dynamodb.AttributeType.STRING },
         billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
         removalPolicy: cdk.RemovalPolicy.DESTROY,
@@ -97,7 +97,7 @@ export class BackendStack extends cdk.Stack {
       });
 
       // Lambda to handle the resource
-      const crudLambda = new lambdaNodejs.NodejsFunction(scope, `${capitalised}Handler`, {
+      const crudLambda = new lambdaNodejs.NodejsFunction(scope, `${capitalised}Handler${environment}`, {
         entry: path.join(__dirname, `../lambda/${name}/index.ts`),
         handler: 'handler',
         environment: {
@@ -117,7 +117,7 @@ export class BackendStack extends cdk.Stack {
 
       if (shouldSeed) {
         // Seed Lambda to populate the table once
-        const seedLambda = new lambdaNodejs.NodejsFunction(scope, `Seed${capitalised}Lambda`, {
+        const seedLambda = new lambdaNodejs.NodejsFunction(scope, `Seed${capitalised}Lambda${environment}`, {
           entry: path.join(__dirname, `../lambda/seed/${name}/index.ts`),
           handler: 'handler',
           timeout: cdk.Duration.minutes(1),
@@ -128,8 +128,8 @@ export class BackendStack extends cdk.Stack {
         table.grantWriteData(seedLambda);
 
         // Trigger seed lambda once on stack creation
-        new cdk.CustomResource(scope, `Seed${capitalised}CustomResource`, {
-          serviceToken: new cr.Provider(scope, `Seed${capitalised}Provider`, {
+        new cdk.CustomResource(scope, `Seed${capitalised}CustomResource${environment}`, {
+          serviceToken: new cr.Provider(scope, `Seed${capitalised}Provider${environment}`, {
             onEventHandler: seedLambda,
           }).serviceToken,
           properties: {
@@ -180,7 +180,7 @@ export class BackendStack extends cdk.Stack {
       lambdaRole: lambdaRole,
     });
 
-    const authorizer = new apigateway.CognitoUserPoolsAuthorizer(this, 'Authorizer', {
+    const authorizer = new apigateway.CognitoUserPoolsAuthorizer(this, `Authorizer${environment}`, {
       authorizerName: `${appName.toLowerCase()}-authorizer-${environment}`,
       cognitoUserPools: [userPool],
     });
