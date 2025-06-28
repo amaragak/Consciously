@@ -2,23 +2,14 @@ import { execSync } from 'child_process';
 import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-cloudfront';
 import { fromIni } from '@aws-sdk/credential-providers';
 import path from 'path';
-import fs from 'fs';
 import { copyEnvs } from './copy-envs';
 
-
-
 export async function deployFront() {
-  const appName = 'ConciouslyExtension';
-
   const profileIndex = process.argv.findIndex(arg => arg === '--profile');
   const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
 
   // const rootDir = path.resolve(__dirname, '../../');
   const frontDir = path.resolve(__dirname, '../../frontend');
-  const infraDir = path.resolve(__dirname, '../');
-
-// Get environment from command-line arguments or default to 'dev'
-  const environment = process.argv.find(arg => arg.startsWith('--environment'))?.split('=')[1] || 'dev'
 
   try {
     const { apiUrl, bucketName, distributionId } = copyEnvs();
