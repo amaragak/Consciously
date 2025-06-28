@@ -9,7 +9,7 @@ export async function deployFront() {
   const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
 
   // const rootDir = path.resolve(__dirname, '../../');
-  const frontDir = path.resolve(__dirname, '../../frontend');
+  const frontDir = path.resolve(__dirname, '../../frontend/webapp');
 
   try {
     const { apiUrl, bucketName, distributionId } = copyEnvs();
