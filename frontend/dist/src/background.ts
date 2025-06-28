@@ -65,7 +65,14 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'stashTabs') {
     chrome.tabs.query({currentWindow: true}, (tabs) => {
-      const tabsToStash = tabs.filter(tab => !tab.pinned && tab.url && !tab.url.startsWith('chrome://'));
+      const tabsToStash = tabs.filter(tab => 
+        !tab.pinned && 
+        tab.url && 
+        !tab.url.startsWith('chrome://') &&
+        !tab.url.startsWith('chrome-extension://') &&
+        !tab.url.startsWith('moz-extension://') &&
+        !tab.url.startsWith('edge-extension://')
+      );
       const stashedTabData = tabsToStash.map(tab => ({
         title: tab.title || 'Untitled',
         url: tab.url || '',

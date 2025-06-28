@@ -1,7 +1,12 @@
 // Content script for conciously Extension
 console.log('conciously Extension content script loaded');
 
-// Listen for messages from background script
+let currentBlockingState = {
+  shouldBlock: false,
+  checkedAt: 0
+};
+
+// Listen for messages from background script and extension popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'playNotificationSound') {
     playNotificationSound();
@@ -12,6 +17,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // Check if current site should be blocked
     const currentDomain = window.location.hostname;
     sendResponse({domain: currentDomain});
+  }
+
+  if (request.action === 'updateBlockingRules') {
+    // Update blocking rules and check if current site should be blocked
+    console.log('Received blocking rules update:', request);
+    checkAndApplyBlocking(request.siteGroups, request.blockerMode, request.enabledSites);
+    sendResponse({success: true});
   }
 });
 
@@ -73,8 +85,14 @@ setInterval(() => {
   totalFocusTime = 0;
 }, 30000); // Update every 30 seconds
 
-// Inject focus overlay for blocked sites (if site blocking is active)
+// Inject focus overlay for blocked sites
 function showBlockedSiteOverlay() {
+  // Remove existing overlay if present
+  const existingOverlay = document.getElementById('conciously-blocked-overlay');
+  if (existingOverlay) {
+    existingOverlay.remove();
+  }
+
   const overlay = document.createElement('div');
   overlay.id = 'conciously-blocked-overlay';
   overlay.innerHTML = `
@@ -99,6 +117,9 @@ function showBlockedSiteOverlay() {
         <p style="font-size: 1.2rem; margin-bottom: 2rem; opacity: 0.9;">
           This site is currently blocked by conciously to help you stay focused.
         </p>
+        <div style="margin-bottom: 1rem;">
+          <p style="font-size: 1rem; opacity: 0.8;">Current domain: ${window.location.hostname}</p>
+        </div>
         <button id="conciously-override-btn" style="
           background: rgba(255, 255, 255, 0.2);
           border: 2px solid rgba(255, 255, 255, 0.3);
@@ -108,8 +129,21 @@ function showBlockedSiteOverlay() {
           font-size: 1rem;
           cursor: pointer;
           transition: all 0.3s ease;
+          margin-right: 1rem;
         ">
           Override (5 minutes)
+        </button>
+        <button id="conciously-close-tab-btn" style="
+          background: rgba(255, 255, 255, 0.1);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          color: white;
+          padding: 0.75rem 1.5rem;
+          border-radius: 0.5rem;
+          font-size: 1rem;
+          cursor: pointer;
+          transition: all 0.3s ease;
+        ">
+          Close Tab
         </button>
       </div>
     </div>
@@ -127,39 +161,108 @@ function showBlockedSiteOverlay() {
       chrome.storage.local.set({
         [`override_${domain}`]: Date.now() + (5 * 60 * 1000) // 5 minutes from now
       });
+      currentBlockingState.shouldBlock = false;
+      console.log(`Override set for ${domain}`);
+    });
+  }
+
+  // Handle close tab button
+  const closeBtn = document.getElementById('conciously-close-tab-btn');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      window.close();
     });
   }
 }
 
-// Check if current site should be blocked
-chrome.storage.sync.get(['siteGroups', 'blockerMode', 'enabledSites'], (result) => {
+// Function to remove blocking overlay
+function removeBlockedSiteOverlay() {
+  const overlay = document.getElementById('conciously-blocked-overlay');
+  if (overlay) {
+    overlay.remove();
+  }
+}
+
+// Check if current site should be blocked with given settings
+function checkAndApplyBlocking(siteGroups?: any, blockerMode?: string, enabledSites?: string[]) {
   const currentDomain = window.location.hostname;
-  const siteGroups = result.siteGroups || {};
-  const blockerMode = result.blockerMode || 'blocker';
-  const enabledSites = result.enabledSites || [];
-  
+  console.log('Checking blocking for domain:', currentDomain);
+
+  // If parameters not provided, get from storage
+  if (!siteGroups || !blockerMode || !enabledSites) {
+    chrome.storage.sync.get(['siteGroups', 'blockerMode', 'enabledSites'], (result) => {
+      checkAndApplyBlocking(
+        result.siteGroups || {},
+        result.blockerMode || 'blocker',
+        result.enabledSites || []
+      );
+    });
+    return;
+  }
+
   let shouldBlock = false;
   
   if (blockerMode === 'blocker') {
     // Check if current domain is in any enabled block group
-    Object.values(siteGroups).forEach((group: any) => {
-      if (group.enabled && group.sites.some((site: string) => currentDomain.includes(site))) {
-        shouldBlock = true;
+    Object.entries(siteGroups).forEach(([groupName, group]: [string, any]) => {
+      if (group.enabled && group.sites) {
+        const isBlocked = group.sites.some((site: string) => 
+          currentDomain.includes(site) || site.includes(currentDomain)
+        );
+        if (isBlocked) {
+          console.log(`Domain ${currentDomain} blocked by group: ${groupName}`);
+          shouldBlock = true;
+        }
       }
     });
   } else {
     // Allow-only mode: block if not in enabled sites
-    shouldBlock = !enabledSites.some((site: string) => currentDomain.includes(site));
+    const isAllowed = enabledSites.some((site: string) => 
+      currentDomain.includes(site) || site.includes(currentDomain)
+    );
+    shouldBlock = !isAllowed;
+    if (shouldBlock) {
+      console.log(`Domain ${currentDomain} blocked - not in allowed sites`);
+    }
   }
   
+  currentBlockingState.shouldBlock = shouldBlock;
+  currentBlockingState.checkedAt = Date.now();
+
   if (shouldBlock) {
     // Check for temporary override
     chrome.storage.local.get([`override_${currentDomain}`], (overrideResult) => {
       const overrideTime = overrideResult[`override_${currentDomain}`];
       if (!overrideTime || Date.now() > overrideTime) {
+        console.log('Showing blocked site overlay');
         showBlockedSiteOverlay();
+      } else {
+        console.log('Override active, not blocking');
+        removeBlockedSiteOverlay();
       }
     });
+  } else {
+    console.log('Site not blocked, removing overlay');
+    removeBlockedSiteOverlay();
+  }
+}
+
+// Initial check when content script loads
+checkAndApplyBlocking();
+
+// Periodic check for blocking changes (every 5 seconds)
+setInterval(() => {
+  // Only check if we haven't checked recently
+  if (Date.now() - currentBlockingState.checkedAt > 4000) {
+    checkAndApplyBlocking();
+  }
+}, 5000);
+
+// Listen for storage changes
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'sync' && (changes.siteGroups || changes.blockerMode || changes.enabledSites)) {
+    console.log('Storage changed, rechecking blocking');
+    checkAndApplyBlocking();
   }
 });
 

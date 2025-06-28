@@ -60,6 +60,15 @@ const defaultSiteGroups: SiteGroups = {
 };
 
 const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) => {
+  // Default site groups
+  const defaultSiteGroups: SiteGroups = {
+    Social: { sites: ['facebook.com', 'instagram.com', 'twitter.com', 'linkedin.com', 'reddit.com', 'tiktok.com'], enabled: false },
+    Entertainment: { sites: ['youtube.com', 'netflix.com', 'twitch.tv', 'hulu.com', 'disney.com'], enabled: false },
+    News: { sites: ['cnn.com', 'bbc.com', 'reuters.com', 'nytimes.com', 'washingtonpost.com'], enabled: false },
+    Shopping: { sites: ['amazon.com', 'ebay.com', 'etsy.com', 'walmart.com', 'target.com'], enabled: false },
+    Gaming: { sites: ['steam.com', 'twitch.tv', 'ign.com', 'gamespot.com', 'polygon.com'], enabled: false }
+  };
+
   // State with proper TypeScript types
   const [activeTab, setActiveTab] = useState<ActiveTab>('focus');
   const [activePanel, setActivePanel] = useState<ActivePanel>('timer');
@@ -102,6 +111,10 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   const [expandedGroups, setExpandedGroups] = useState<{ [key: string]: boolean }>({});
   const [breakFilter, setBreakFilter] = useState<BreakFilter>('all');
 
+  // State for handling actual tab data
+  const [tabStashData, setTabStashData] = useState<{tabId: string, title: string, url: string, favicon?: string}[]>([]);
+  const [activeTabs, setActiveTabs] = useState<{id?: number, title?: string, url?: string, favIconUrl?: string}[]>([]);
+
   // Load data from services on component mount
   useEffect(() => {
     const loadInitialData = async () => {
@@ -127,19 +140,65 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
         setExpandedGroups(preferencesResult.data.expandedGroups);
       }
 
-      // Load site preferences
-      const sitePrefsResult = await SitePreferencesService.getSitePreferences();
-      if (sitePrefsResult.success && sitePrefsResult.data) {
-        setSiteGroups(sitePrefsResult.data.siteGroups);
-        setBlockerMode(sitePrefsResult.data.blockerMode);
-        setEnabledSites(sitePrefsResult.data.enabledSites);
+      // Load site preferences - first from Chrome storage for immediate UI, then sync with backend
+      if (typeof chrome !== 'undefined' && chrome.storage) {
+        chrome.storage.sync.get(['siteGroups', 'blockerMode', 'enabledSites'], (chromeResult) => {
+          console.log('Loaded from Chrome storage:', chromeResult);
+          
+          // Use stored data or fallback to defaults
+          const loadedGroups = chromeResult.siteGroups || defaultSiteGroups;
+          const loadedMode = chromeResult.blockerMode || 'blocker';
+          const loadedSites = chromeResult.enabledSites || ['github.com', 'stackoverflow.com'];
+          
+          // Merge stored groups with defaults to ensure all groups exist
+          const mergedGroups = { ...defaultSiteGroups };
+          if (chromeResult.siteGroups) {
+            Object.keys(chromeResult.siteGroups).forEach(groupName => {
+              mergedGroups[groupName] = chromeResult.siteGroups[groupName];
+            });
+          }
+          
+          setSiteGroups(mergedGroups);
+          setBlockerMode(loadedMode);
+          setEnabledSites(loadedSites);
+          
+          console.log('Applied site groups:', mergedGroups);
+          console.log('Applied blocker mode:', loadedMode);
+          console.log('Applied enabled sites:', loadedSites);
+        });
+      }
+
+      // Also load from backend and sync (but don't overwrite recent user changes)
+      try {
+        const sitePrefsResult = await SitePreferencesService.getSitePreferences();
+        if (sitePrefsResult.success && sitePrefsResult.data) {
+          console.log('Loaded from backend:', sitePrefsResult.data);
+          
+          // Only update Chrome storage with backend data, don't update UI state immediately
+          // This prevents overwriting user changes that happened during the backend call
+          if (typeof chrome !== 'undefined' && chrome.storage) {
+            chrome.storage.sync.set({
+              backendSiteGroups: sitePrefsResult.data.siteGroups,
+              backendBlockerMode: sitePrefsResult.data.blockerMode,
+              backendEnabledSites: sitePrefsResult.data.enabledSites
+            });
+          }
+          
+          console.log('Backend data cached, UI state preserved');
+        }
+      } catch (error) {
+        console.log('Backend not available, using Chrome storage only:', error);
       }
 
       // Load stashed tabs
       const tabsResult = await TabStashService.getTabs();
       if (tabsResult.success && tabsResult.data) {
+        setTabStashData(tabsResult.data.tabs);
         setStashedTabs(tabsResult.data.tabs.map(tab => tab.title));
       }
+
+      // Load active browser tabs
+      loadActiveTabs();
     };
 
     loadInitialData();
@@ -153,6 +212,112 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
       MediaPlayerService.removeStateListener(setMediaPlayerState);
     };
   }, []);
+
+  // Function to load active browser tabs
+  const loadActiveTabs = () => {
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      chrome.tabs.query({currentWindow: true}, (tabs) => {
+        const filteredTabs = tabs.filter(tab => 
+          !tab.pinned && 
+          tab.url && 
+          !tab.url.startsWith('chrome://') &&
+          !tab.url.startsWith('chrome-extension://') &&
+          !tab.url.startsWith('moz-extension://') &&
+          !tab.url.startsWith('edge-extension://')
+        );
+        setActiveTabs(filteredTabs);
+      });
+    }
+  };
+
+  // Refresh active tabs when tab stash panel is active
+  useEffect(() => {
+    if (activePanel === 'tabstash') {
+      loadActiveTabs();
+      // Set up interval to refresh active tabs
+      const interval = setInterval(loadActiveTabs, 2000); // Refresh every 2 seconds
+      return () => clearInterval(interval);
+    }
+  }, [activePanel]);
+
+  // Function to notify all tabs about blocking rule changes
+  const notifyTabsOfBlockingChanges = (siteGroups: SiteGroups, blockerMode: BlockerMode, enabledSites: string[]) => {
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      chrome.tabs.query({}, (tabs) => {
+        tabs.forEach(tab => {
+          if (tab.id && tab.url && !tab.url.startsWith('chrome://')) {
+            chrome.tabs.sendMessage(tab.id, {
+              action: 'updateBlockingRules',
+              siteGroups,
+              blockerMode,
+              enabledSites
+            }).catch(() => {
+              // Ignore errors for tabs that don't have content script
+            });
+          }
+        });
+      });
+    }
+  };
+
+  // Function to stash a single tab
+  const stashSingleTab = async (tab: {id?: number, title?: string, url?: string, favIconUrl?: string}) => {
+    if (!tab.title || !tab.url || !tab.id) {
+      console.error('Invalid tab data for stashing:', tab);
+      return;
+    }
+    
+    console.log('Stashing single tab:', tab.title, tab.url);
+    
+    try {
+      // Add to backend/storage first
+      const result = await TabStashService.stashTab({
+        title: tab.title,
+        url: tab.url,
+        favicon: tab.favIconUrl
+      });
+      
+      if (result.success) {
+        console.log('Tab stashed successfully, will close browser tab:', tab.id);
+        
+        // Update UI state immediately to show tab has been stashed
+        setTabStashData(prev => [...prev, {
+          tabId: result.data?.tabId || `temp-${Date.now()}`,
+          title: tab.title || 'Untitled',
+          url: tab.url || '',
+          favicon: tab.favIconUrl
+        }]);
+        
+        // Remove from active tabs immediately
+        setActiveTabs(prev => prev.filter(activeTab => activeTab.id !== tab.id));
+        
+        // Close the browser tab with a small delay to prevent popup from closing
+        setTimeout(() => {
+          if (typeof chrome !== 'undefined' && chrome.tabs) {
+            chrome.tabs.remove(tab.id!, () => {
+              if (chrome.runtime.lastError) {
+                console.error('Error closing tab:', chrome.runtime.lastError);
+                // If tab close failed, reload to get accurate state
+                loadActiveTabs();
+                loadStashedTabs();
+              } else {
+                console.log('Tab closed successfully');
+                // Refresh data from backend after successful close
+                setTimeout(() => {
+                  loadStashedTabs();
+                }, 200);
+              }
+            });
+          }
+        }, 50); // Small delay to prevent extension popup from closing
+        
+      } else {
+        console.error('Failed to stash tab:', result);
+      }
+    } catch (error) {
+      console.error('Error stashing tab:', error);
+    }
+  };
 
   // Timer Effect
   useEffect(() => {
@@ -177,6 +342,41 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
     };
   }, [isPlaying, timeLeft, breakTimeLeft, activeTab, showMediaPlayer, currentSession]);
 
+  // Helper function to save site preferences to backend (updated version)
+  const saveSitePreferencesUpdated = async (updates: {
+    siteGroups?: SiteGroups;
+    blockerMode?: BlockerMode;
+    enabledSites?: string[];
+  }) => {
+    const updatedPrefs = {
+      siteGroups: updates.siteGroups || siteGroups,
+      blockerMode: updates.blockerMode || blockerMode,
+      enabledSites: updates.enabledSites || enabledSites
+    };
+    
+    // Update Chrome storage immediately for instant UI feedback
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.sync.set({
+        siteGroups: updatedPrefs.siteGroups,
+        blockerMode: updatedPrefs.blockerMode,
+        enabledSites: updatedPrefs.enabledSites,
+        lastUpdate: Date.now() // Add timestamp to track when user made changes
+      });
+      console.log('Saved to Chrome storage with timestamp:', updatedPrefs);
+    }
+    
+    // Notify all tabs about the change immediately
+    notifyTabsOfBlockingChanges(updatedPrefs.siteGroups, updatedPrefs.blockerMode, updatedPrefs.enabledSites);
+    
+    // Save to backend in background
+    try {
+      await SitePreferencesService.updateSitePreferences(updatedPrefs);
+      console.log('Saved to backend:', updatedPrefs);
+    } catch (error) {
+      console.log('Backend save failed, but Chrome storage updated:', error);
+    }
+  };
+
   // Helper Functions
   const formatTime = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -199,90 +399,77 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
   const startTimer = async (): Promise<void> => {
     setIsPlaying(true);
-    
-    // Create a new focus session
-    const sessionResult = await FocusSessionsService.createSession({
-      sessionType: 'focus',
-      duration: timeLeft,
-      activeTab: 'focus'
-    });
-    
-    if (sessionResult.success && sessionResult.data) {
-      setCurrentSession(sessionResult.data);
+    if (activeTab === 'focus' && !currentSession) {
+      // Start a new focus session
+      const sessionResult = await FocusSessionsService.createSession({
+        sessionType: 'focus',
+        duration: timeLeft,
+        activeTab: 'focus'
+      });
+      if (sessionResult.success && sessionResult.data) {
+        setCurrentSession(sessionResult.data);
+      }
     }
   };
 
   const handleBreakSelect = (breakItem: BreakActivity): void => {
     setSelectedBreak(breakItem);
     setActiveTab('break');
-    setActivePanel('timer'); // Switch to timer panel to show the break timer
-    setBreakTimeLeft(breakItem.duration * 60); // Convert minutes to seconds
-    setShowMediaPlayer(false);
-    setMediaPlayerType(null);
+    setActivePanel('breaks');
     
-    // Start a new break session
-    FocusSessionsService.createSession({
-      sessionType: 'break',
-      duration: breakItem.duration * 60,
-      selectedBreak: breakItem.title,
-      activeTab: 'break'
-    }).then(result => {
-      if (result.success && result.data) {
-        setCurrentSession(result.data);
-      }
-    });
+    // Reset break timer to selected break duration if available
+    if (breakItem.duration) {
+      setBreakTimeLeft(breakItem.duration * 60); // Convert minutes to seconds
+    } else {
+      setBreakTimeLeft(userPreferences?.breakTime || 5 * 60);
+    }
   };
 
   const startMediaPlayer = async (type: 'audio' | 'video'): Promise<void> => {
     if (!selectedBreak) return;
-
+    
     setMediaPlayerType(type);
     setShowMediaPlayer(true);
+    setIsPlaying(false); // Pause timer when media player opens
     
-    try {
-      if (type === 'audio') {
-        const result = await MediaPlayerService.playAudio(selectedBreak);
-        if (!result.success) {
-          console.error('Failed to play audio:', result.error);
-        }
-      } else {
-        // For video, we'll need a video element - this will be handled in the media player component
-        setIsPlaying(true);
-      }
-    } catch (error) {
-      console.error('Error starting media player:', error);
+    // Initialize media service
+    if (type === 'audio') {
+      await MediaPlayerService.playAudio(selectedBreak);
     }
   };
 
   const getCategoryColor = (category: string): string => {
-    switch (category) {
-      case 'Mindfulness': return 'bg-blue-500 text-white';
-      case 'Creative': return 'bg-green-500 text-white';
-      case 'Reset': return 'bg-yellow-500 text-white';
-      case 'Physical': return 'bg-orange-500 text-white';
-      default: return 'bg-indigo-500 text-white';
-    }
+    const colors: Record<string, string> = {
+      Mindfulness: 'from-blue-500 to-indigo-600',
+      Creative: 'from-purple-500 to-pink-600',
+      Reset: 'from-green-500 to-emerald-600',
+      Physical: 'from-red-500 to-orange-600'
+    };
+    return colors[category] || 'from-gray-500 to-slate-600';
   };
 
   const getFilterButtonColor = (filter: BreakFilter): string => {
     if (breakFilter === filter) {
-      switch (filter) {
-        case 'Mindfulness': return 'bg-blue-500 text-white';
-        case 'Creative': return 'bg-green-500 text-white';
-        case 'Reset': return 'bg-yellow-500 text-white';
-        case 'Physical': return 'bg-orange-500 text-white';
-        default: return 'bg-indigo-500 text-white';
-      }
+      const colors: Record<string, string> = {
+        all: 'bg-slate-600',
+        Mindfulness: 'bg-blue-600',
+        Creative: 'bg-purple-600',
+        Reset: 'bg-green-600',
+        Physical: 'bg-red-600'
+      };
+      return `${colors[filter]} text-white`;
     }
     return 'bg-slate-100 text-slate-600 hover:bg-slate-200';
   };
 
   const getFilteredBreaks = (): BreakActivity[] => {
-    return breakFilter === 'all' ? breakLibrary : breakLibrary.filter(b => b.breakType === breakFilter);
+    return breakFilter === 'all' ? breakLibrary : breakLibrary.filter(item => item.category === breakFilter);
   };
 
-  // Additional helper functions for complete functionality
   const toggleSiteGroup = async (groupName: string): Promise<void> => {
+    console.log(`Toggling site group: ${groupName}`);
+    console.log('Current state:', siteGroups[groupName]?.enabled);
+    
     const newSiteGroups = {
       ...siteGroups,
       [groupName]: {
@@ -291,58 +478,147 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
       }
     };
     
+    console.log('New state:', newSiteGroups[groupName].enabled);
+    
+    // Update state immediately for instant UI feedback
     setSiteGroups(newSiteGroups);
     
-    // Save to backend
-    await SitePreferencesService.updateSitePreferences({
-      siteGroups: newSiteGroups,
-      blockerMode,
-      enabledSites
+    // Save to Chrome storage immediately (don't wait for backend)
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      chrome.storage.sync.set({
+        siteGroups: newSiteGroups,
+        blockerMode,
+        enabledSites
+      });
+      console.log('Immediately saved to Chrome storage');
+    }
+    
+    // Save to backend in background without awaiting
+    saveSitePreferencesUpdated({ siteGroups: newSiteGroups }).catch(error => {
+      console.log('Backend save failed for toggle:', error);
     });
   };
 
-  const addSiteToGroup = (groupName: string, site: string): void => {
-    setSiteGroups(prev => ({
-      ...prev,
+  const addSiteToGroup = async (groupName: string, site: string): Promise<void> => {
+    const newSiteGroups = {
+      ...siteGroups,
       [groupName]: {
-        ...prev[groupName],
-        sites: [...prev[groupName].sites, site]
+        ...siteGroups[groupName],
+        sites: [...siteGroups[groupName].sites, site]
       }
-    }));
+    };
+    
+    setSiteGroups(newSiteGroups);
+    
+    // Save to backend
+    await saveSitePreferencesUpdated({ siteGroups: newSiteGroups });
   };
 
-  const removeSiteFromGroup = (groupName: string, siteIndex: number): void => {
-    setSiteGroups(prev => ({
-      ...prev,
+  const removeSiteFromGroup = async (groupName: string, siteIndex: number): Promise<void> => {
+    const newSiteGroups = {
+      ...siteGroups,
       [groupName]: {
-        ...prev[groupName],
-        sites: prev[groupName].sites.filter((_, index) => index !== siteIndex)
+        ...siteGroups[groupName],
+        sites: siteGroups[groupName].sites.filter((_, index) => index !== siteIndex)
       }
-    }));
+    };
+    
+    setSiteGroups(newSiteGroups);
+    
+    // Save to backend
+    await saveSitePreferencesUpdated({ siteGroups: newSiteGroups });
   };
 
-  const addCustomGroup = (): void => {
+  const addCustomGroup = async (): Promise<void> => {
     if (newGroupName && !siteGroups[newGroupName]) {
-      setSiteGroups(prev => ({
-        ...prev,
+      const newSiteGroups = {
+        ...siteGroups,
         [newGroupName]: { sites: [], enabled: false }
-      }));
+      };
+      
+      setSiteGroups(newSiteGroups);
       setNewGroupName('');
       setShowAddGroup(false);
+      
+      // Save to backend
+      await saveSitePreferencesUpdated({ siteGroups: newSiteGroups });
     }
   };
 
+  const handleBlockerModeChange = async (mode: BlockerMode): Promise<void> => {
+    setBlockerMode(mode);
+    
+    // Save to backend
+    await saveSitePreferencesUpdated({ blockerMode: mode });
+  };
+
+  const addEnabledSite = async (site: string): Promise<void> => {
+    const newEnabledSites = [...enabledSites, site];
+    setEnabledSites(newEnabledSites);
+    
+    // Save to backend
+    await saveSitePreferencesUpdated({ enabledSites: newEnabledSites });
+  };
+
+  const removeEnabledSite = async (index: number): Promise<void> => {
+    const newEnabledSites = enabledSites.filter((_, i) => i !== index);
+    setEnabledSites(newEnabledSites);
+    
+    // Save to backend
+    await saveSitePreferencesUpdated({ enabledSites: newEnabledSites });
+  };
+
   const stashTabs = async (): Promise<void> => {
-    const result = await TabStashService.stashCurrentTabs();
+    // Use background script to stash tabs safely
+    if (typeof chrome !== 'undefined' && chrome.runtime) {
+      chrome.runtime.sendMessage({action: 'stashTabs'}, (response) => {
+        console.log('Stash tabs response:', response);
+        if (response && response.success) {
+          // Reload stashed tabs from backend
+          loadStashedTabs();
+          loadActiveTabs(); // Refresh active tabs list
+        }
+      });
+    }
+  };
+
+  // Helper function to reload stashed tabs
+  const loadStashedTabs = async () => {
+    const tabsResult = await TabStashService.getTabs();
+    if (tabsResult.success && tabsResult.data) {
+      setTabStashData(tabsResult.data.tabs);
+      setStashedTabs(tabsResult.data.tabs.map(tab => tab.title));
+    }
+  };
+
+  const restoreTab = async (tabData: {tabId: string, url: string}): Promise<void> => {
+    const result = await TabStashService.restoreTab(tabData.url);
     if (result.success) {
+      // Remove from stashed tabs
+      await TabStashService.deleteTab(tabData.tabId);
+      
       // Reload stashed tabs
       const tabsResult = await TabStashService.getTabs();
       if (tabsResult.success && tabsResult.data) {
+        setTabStashData(tabsResult.data.tabs);
         setStashedTabs(tabsResult.data.tabs.map(tab => tab.title));
       }
     }
   };
 
+  const deleteStashedTab = async (tabId: string): Promise<void> => {
+    const result = await TabStashService.deleteTab(tabId);
+    if (result.success) {
+      // Reload stashed tabs
+      const tabsResult = await TabStashService.getTabs();
+      if (tabsResult.success && tabsResult.data) {
+        setTabStashData(tabsResult.data.tabs);
+        setStashedTabs(tabsResult.data.tabs.map(tab => tab.title));
+      }
+    }
+  };
+
+  // Sound and UI handler functions
   const handleVolumeChange = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const newVolume = Number(event.target.value);
     setVolume(newVolume);
@@ -963,38 +1239,76 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-white p-3 border border-slate-200 shadow-md">
-                <h3 className="font-semibold text-slate-700 mb-2 text-sm">Active Tabs (6)</h3>
+                <h3 className="font-semibold text-slate-700 mb-2 text-sm">Active Tabs ({activeTabs.length})</h3>
                 <div className="space-y-1 max-h-44 overflow-y-auto custom-scrollbar">
-                  {['conciously Extension', 'Work Dashboard', 'Project Notes', 'GitHub Repository', 'Stack Overflow', 'Documentation'].map((tab: string, index: number) => (
-                    <div key={index} className="flex items-center justify-between p-2 bg-slate-50">
-                      <span className="text-xs text-slate-600 truncate">{tab}</span>
+                  {activeTabs.map((tab, index) => (
+                    <div key={tab.id || index} className="flex items-center justify-between p-2 bg-slate-50">
+                      <div className="flex items-center space-x-2 flex-1 min-w-0">
+                        {tab.favIconUrl && (
+                          <img 
+                            src={tab.favIconUrl} 
+                            alt="" 
+                            className="w-4 h-4 flex-shrink-0"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          />
+                        )}
+                        <span className="text-xs text-slate-600 truncate" title={tab.title}>
+                          {tab.title || 'Untitled'}
+                        </span>
+                      </div>
                       <button 
-                        onClick={() => setStashedTabs(prev => [...prev, tab])}
-                        className="text-indigo-600 hover:text-indigo-800 text-xs"
+                        onClick={() => stashSingleTab(tab)}
+                        className="text-indigo-600 hover:text-indigo-800 text-xs flex-shrink-0 ml-2"
+                        title="Stash this tab"
                       >
                         Stash
                       </button>
                     </div>
                   ))}
+                  {activeTabs.length === 0 && (
+                    <p className="text-slate-400 text-xs text-center py-4">No active tabs</p>
+                  )}
                 </div>
               </div>
 
               <div className="bg-white p-3 border border-slate-200 shadow-md">
-                <h3 className="font-semibold text-slate-700 mb-2 text-sm">Stashed ({stashedTabs.length})</h3>
-                <div className="space-y-1 max-h-28 overflow-y-auto custom-scrollbar">
-                  {stashedTabs.map((tab: string, index: number) => (
-                    <div key={index} className="flex items-center justify-between p-2 bg-indigo-50">
-                      <span className="text-xs text-slate-600 truncate">{tab}</span>
-                      <button 
-                        onClick={() => setStashedTabs(prev => prev.filter((_, i) => i !== index))}
-                        className="text-red-600 hover:text-red-800"
-                        aria-label="Remove stashed tab"
-                      >
-                        <Trash2 size={12} />
-                      </button>
+                <h3 className="font-semibold text-slate-700 mb-2 text-sm">Stashed ({tabStashData.length})</h3>
+                <div className="space-y-1 max-h-44 overflow-y-auto custom-scrollbar">
+                  {tabStashData.map((tab, index) => (
+                    <div key={tab.tabId} className="flex items-center justify-between p-2 bg-indigo-50">
+                      <div className="flex items-center space-x-2 flex-1 min-w-0">
+                        {tab.favicon && (
+                          <img 
+                            src={tab.favicon} 
+                            alt="" 
+                            className="w-4 h-4 flex-shrink-0"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          />
+                        )}
+                        <span className="text-xs text-slate-600 truncate" title={tab.title}>
+                          {tab.title}
+                        </span>
+                      </div>
+                      <div className="flex space-x-1 flex-shrink-0">
+                        <button 
+                          onClick={() => restoreTab({ tabId: tab.tabId, url: tab.url })}
+                          className="text-indigo-600 hover:text-indigo-800 text-xs"
+                          title="Restore tab"
+                        >
+                          Open
+                        </button>
+                        <button 
+                          onClick={() => deleteStashedTab(tab.tabId)}
+                          className="text-red-600 hover:text-red-800"
+                          aria-label="Delete stashed tab"
+                          title="Delete"
+                        >
+                          <Trash2 size={10} />
+                        </button>
+                      </div>
                     </div>
                   ))}
-                  {stashedTabs.length === 0 && (
+                  {tabStashData.length === 0 && (
                     <p className="text-slate-400 text-xs text-center py-4">No stashed tabs</p>
                   )}
                 </div>
@@ -1010,7 +1324,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
               <h2 className="text-xl font-semibold text-slate-700">Site Control</h2>
               <div className="flex space-x-1 bg-slate-100 p-1">
                 <button 
-                  onClick={() => setBlockerMode('blocker')}
+                  onClick={() => handleBlockerModeChange('blocker')}
                   className={`px-2 py-1 text-xs font-medium transition-all ${
                     blockerMode === 'blocker' 
                       ? 'bg-red-700 text-white shadow-md' 
@@ -1020,7 +1334,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                   Block Sites
                 </button>
                 <button 
-                  onClick={() => setBlockerMode('enabler')}
+                  onClick={() => handleBlockerModeChange('enabler')}
                   className={`px-2 py-1 text-xs font-medium transition-all ${
                     blockerMode === 'enabler' 
                       ? 'bg-green-700 text-white shadow-md' 
@@ -1099,9 +1413,9 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                             type="text"
                             placeholder="Add..."
                             className="w-full px-1 py-0.5 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
-                            onKeyPress={(e) => {
+                            onKeyPress={async (e) => {
                               if (e.key === 'Enter' && e.currentTarget.value) {
-                                addSiteToGroup(groupName, e.currentTarget.value);
+                                await addSiteToGroup(groupName, e.currentTarget.value);
                                 e.currentTarget.value = '';
                               }
                             }}
@@ -1165,9 +1479,9 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                     className="flex-1 px-2 py-1 text-xs border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
                   />
                   <button 
-                    onClick={() => {
+                    onClick={async () => {
                       if (newSite) {
-                        setEnabledSites(prev => [...prev, newSite]);
+                        await addEnabledSite(newSite);
                         setNewSite('');
                       }
                     }}
@@ -1185,7 +1499,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                       <div key={index} className="flex items-center justify-between p-1 bg-indigo-50 rounded">
                         <span className="text-xs text-slate-600">{site}</span>
                         <button 
-                          onClick={() => setEnabledSites(prev => prev.filter((_, i) => i !== index))}
+                          onClick={() => removeEnabledSite(index)}
                           className="text-red-600 hover:text-red-800"
                           aria-label={`Remove ${site} from allowed sites`}
                         >

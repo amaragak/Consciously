@@ -6,33 +6,33 @@
     "isEntry": true
   },
   "_main-!~{003}~.js": {
-    "file": "assets/main-DflZDgWv.css",
+    "file": "assets/main-DYuUktQk.css",
     "src": "_main-!~{003}~.js"
   },
-  "_main-CoSf8M2v.js": {
-    "file": "assets/main-CoSf8M2v.js",
+  "_main-zh7IA9Jo.js": {
+    "file": "assets/main-zh7IA9Jo.js",
     "name": "main",
     "css": [
-      "assets/main-DflZDgWv.css"
+      "assets/main-DYuUktQk.css"
     ]
   },
   "index.html": {
-    "file": "assets/index.html-nnNbGJmm.js",
+    "file": "assets/index.html-Cv5O0mz3.js",
     "name": "index.html",
     "src": "index.html",
     "isEntry": true,
     "imports": [
-      "_main-CoSf8M2v.js"
+      "_main-zh7IA9Jo.js"
     ]
   },
   "src/background.ts": {
-    "file": "assets/background.ts-BRFXK-lP.js",
+    "file": "assets/background.ts-D0pR7RqJ.js",
     "name": "background.ts",
     "src": "src/background.ts",
     "isEntry": true
   },
   "src/content.ts": {
-    "file": "assets/content.ts-COhhirWY.js",
+    "file": "assets/content.ts-zItxFkZj.js",
     "name": "content.ts",
     "src": "src/content.ts",
     "isEntry": true
