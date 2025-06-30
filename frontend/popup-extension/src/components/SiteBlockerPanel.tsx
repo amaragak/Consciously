@@ -59,7 +59,7 @@ const SiteBlockerPanel: React.FC<SiteBlockerPanelProps> = ({
   return (
     <div className="space-y-3 h-full flex flex-col">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-slate-700">Site Control</h2>
+        <h2 className="text-xl font-semibold text-white">Site Control</h2>
         <div className="flex space-x-1 bg-slate-100 rounded-xl p-1">
           <button 
             onClick={() => onBlockerModeChange('blocker')}

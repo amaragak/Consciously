@@ -2,6 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Popup wrapper styles */
+.popup-wrapper {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+  will-change: transform;
+}
+
+/* Shadow layer styles */
+.shadow-layer {
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* Popup content styles */
+.popup-content {
+  transform: translateZ(0);
+  will-change: transform;
+}
+
 /* Custom scrollbar styles - Hidden */
 .custom-scrollbar {
   scrollbar-width: none; /* Firefox */

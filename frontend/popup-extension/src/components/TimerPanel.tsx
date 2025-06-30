@@ -56,10 +56,7 @@ const TimerPanel: React.FC<TimerPanelProps> = ({
               strokeWidth="3"
               fill="none"
               strokeLinecap="round"
-              className={activeTab === 'focus' 
-                ? 'text-indigo-500' 
-                : 'text-purple-500'
-              }
+              className="text-white"
               style={{
                 strokeDasharray: `${2 * Math.PI * 45}`,
                 strokeDashoffset: `${2 * Math.PI * 45 * (1 - (
@@ -74,10 +71,10 @@ const TimerPanel: React.FC<TimerPanelProps> = ({
           
           {/* Timer Display */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="text-5xl font-bold text-slate-700 mb-2 font-mono">
+            <div className="text-5xl font-bold text-white mb-2 font-mono">
               {activeTab === 'focus' ? formatTime(timeLeft) : formatTime(breakTimeLeft)}
             </div>
-            <div className="text-slate-500 text-xs mb-3">
+            <div className="text-white text-xs mb-3">
               {activeTab === 'focus' ? 'Focus Session' : selectedBreak ? selectedBreak.title : 'Break Time'}
             </div>
             
@@ -86,7 +83,7 @@ const TimerPanel: React.FC<TimerPanelProps> = ({
               {!isPlaying ? (
                 <button 
                   onClick={onStartTimer}
-                  className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                  className="bg-white text-black hover:bg-gray-100 p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
                   aria-label="Start timer"
                 >
                   <Play size={16} />
@@ -95,14 +92,14 @@ const TimerPanel: React.FC<TimerPanelProps> = ({
                 <div className="flex space-x-2">
                   <button 
                     onClick={onPauseTimer}
-                    className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                    className="bg-white text-black hover:bg-gray-100 p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
                     aria-label="Pause timer"
                   >
                     <Pause size={14} />
                   </button>
                   <button 
                     onClick={onResetTimer}
-                    className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                    className="bg-black text-white hover:bg-gray-800 p-2 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
                     aria-label="Reset timer"
                   >
                     <Square size={14} />
