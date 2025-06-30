@@ -151,7 +151,7 @@ export const themeCategories = {
 };
 
 // Global theme state and listeners
-let currentThemeState: ThemeType = 'foresthires';
+let currentThemeState: ThemeType = 'buddha';
 const themeListeners: Set<() => void> = new Set();
 
 const notifyThemeChange = () => {
