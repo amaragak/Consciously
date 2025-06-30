@@ -1,4 +1,8 @@
 // Background script for Chrome extension
+// Global audio element for persistent playback
+let backgroundAudio: HTMLAudioElement | null = null;
+let currentSoundscapeUrl: string | null = null;
+
 chrome.runtime.onInstalled.addListener(() => {
   console.log('conciously Extension installed');
   
@@ -190,6 +194,82 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     chrome.alarms.clearAll();
     console.log('All timer alarms cleared');
     sendResponse({success: true});
+  }
+  
+  // Handle background soundscape playback
+  if (request.action === 'playBackgroundSoundscape') {
+    const { soundscapeUrl, volume } = request;
+    
+    // Stop current audio if playing
+    if (backgroundAudio) {
+      backgroundAudio.pause();
+      backgroundAudio = null;
+    }
+    
+    // Create new audio element for background playback
+    backgroundAudio = new Audio(soundscapeUrl);
+    backgroundAudio.loop = true;
+    backgroundAudio.volume = volume || 0.5;
+    currentSoundscapeUrl = soundscapeUrl;
+    
+    backgroundAudio.play().then(() => {
+      console.log('Background soundscape started:', soundscapeUrl);
+      sendResponse({success: true});
+    }).catch((error) => {
+      console.error('Error playing background soundscape:', error);
+      sendResponse({success: false, error: error.message});
+    });
+    
+    return true; // Keep message channel open for async response
+  }
+  
+  if (request.action === 'stopBackgroundSoundscape') {
+    if (backgroundAudio) {
+      backgroundAudio.pause();
+      backgroundAudio = null;
+      currentSoundscapeUrl = null;
+      console.log('Background soundscape stopped');
+    }
+    sendResponse({success: true});
+  }
+  
+  if (request.action === 'setBackgroundSoundscapeVolume') {
+    if (backgroundAudio) {
+      backgroundAudio.volume = Math.max(0, Math.min(1, request.volume));
+      console.log('Background soundscape volume set to:', request.volume);
+    }
+    sendResponse({success: true});
+  }
+  
+  if (request.action === 'pauseBackgroundSoundscape') {
+    if (backgroundAudio) {
+      backgroundAudio.pause();
+      console.log('Background soundscape paused');
+    }
+    sendResponse({success: true});
+  }
+  
+  if (request.action === 'resumeBackgroundSoundscape') {
+    if (backgroundAudio) {
+      backgroundAudio.play().then(() => {
+        console.log('Background soundscape resumed');
+        sendResponse({success: true});
+      }).catch((error) => {
+        console.error('Error resuming background soundscape:', error);
+        sendResponse({success: false, error: error.message});
+      });
+    } else {
+      sendResponse({success: false, error: 'No background audio to resume'});
+    }
+    return true; // Keep message channel open for async response
+  }
+  
+  if (request.action === 'getBackgroundSoundscapeStatus') {
+    sendResponse({
+      isPlaying: backgroundAudio ? !backgroundAudio.paused : false,
+      currentUrl: currentSoundscapeUrl,
+      volume: backgroundAudio ? backgroundAudio.volume : 0
+    });
   }
 });
 

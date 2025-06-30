@@ -43,6 +43,21 @@ export class MediaPlayerService {
       const audioUrl = breakActivity.audioUrl || this.generateMediaUrl(breakActivity, 'audio');
       this.currentAudio.src = audioUrl;
       
+      // Enable looping for soundscapes (ambient sounds)
+      const isAmbientSound = breakActivity.category?.toLowerCase().includes('ambient') || 
+                            breakActivity.title.toLowerCase().includes('soundscape') ||
+                            breakActivity.title.toLowerCase().includes('ambient') ||
+                            breakActivity.title.toLowerCase().includes('rain') ||
+                            breakActivity.title.toLowerCase().includes('forest') ||
+                            breakActivity.title.toLowerCase().includes('ocean') ||
+                            breakActivity.title.toLowerCase().includes('campfire') ||
+                            breakActivity.title.toLowerCase().includes('fire');
+      
+      if (isAmbientSound) {
+        this.currentAudio.loop = true;
+        console.log(`Setting loop=true for ambient sound: ${breakActivity.title}`);
+      }
+      
       // Set up event listeners
       this.setupAudioListeners();
       

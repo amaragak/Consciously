@@ -3,6 +3,7 @@ import { BreaksService, BreakActivity } from '../services/BreaksService';
 import { UserPreferencesService, UserPreferences } from '../services/UserPreferencesService';
 import { AuthService } from '../services/AuthService';
 import { MediaPlayerService } from '../services/MediaPlayerService';
+import { BackgroundAudioService } from '../services/BackgroundAudioService';
 
 export const useUserData = () => {
   const [breakLibrary, setBreakLibrary] = useState<BreakActivity[]>([]);
@@ -62,6 +63,7 @@ export const useUserData = () => {
       // Turn off if same sound is clicked
       setActiveSound('');
       MediaPlayerService.stop();
+      await BackgroundAudioService.stopBackgroundSoundscape();
     } else {
       // Turn on new sound (turns off previous)
       setActiveSound(soundName);
@@ -80,9 +82,34 @@ export const useUserData = () => {
         updatedAt: new Date().toISOString()
       };
       
-      // Play the soundscape using MediaPlayerService
+      // Generate the soundscape URL
+      const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
+      const soundscapeType = determineSoundscapeType(soundName);
+      const soundscapeUrl = `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
+      
+      // Play the soundscape in background for persistent playback
+      console.log(`Starting background soundscape: ${soundName} -> ${soundscapeUrl}`);
+      await BackgroundAudioService.playBackgroundSoundscape(soundscapeUrl, volume / 100);
+      
+      // Also play through MediaPlayerService for immediate feedback
       await MediaPlayerService.playAudio(soundscapeBreak);
     }
+  };
+
+  // Helper function to determine soundscape type
+  const determineSoundscapeType = (soundName: string): string => {
+    const lowerName = soundName.toLowerCase();
+    
+    if (lowerName.includes('rain')) return 'rain';
+    if (lowerName.includes('forest')) return 'forest';
+    if (lowerName.includes('ocean') || lowerName.includes('sea')) return 'ocean';
+    if (lowerName.includes('campfire') || lowerName.includes('fire')) return 'fire';
+    if (lowerName.includes('wind')) return 'wind';
+    if (lowerName.includes('bird')) return 'birds';
+    if (lowerName.includes('stream') || lowerName.includes('water')) return 'stream';
+    
+    // Default to rain if no specific type found
+    return 'rain';
   };
 
   const toggleSoundMute = (): void => {
@@ -90,8 +117,10 @@ export const useUserData = () => {
       const newMuted = !prev;
       if (newMuted) {
         MediaPlayerService.pause();
+        BackgroundAudioService.pauseBackgroundSoundscape();
       } else {
         MediaPlayerService.resume();
+        BackgroundAudioService.resumeBackgroundSoundscape();
       }
       return newMuted;
     });
@@ -100,6 +129,9 @@ export const useUserData = () => {
   const handleVolumeChange = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const newVolume = Number(event.target.value);
     setVolume(newVolume);
+    
+    // Update background audio volume
+    await BackgroundAudioService.setBackgroundSoundscapeVolume(newVolume / 100);
     
     // Save to backend
     await UserPreferencesService.updateSoundPreferences({
