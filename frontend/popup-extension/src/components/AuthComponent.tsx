@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Mail, Lock, User, Eye, EyeOff, ArrowRight, LogIn, UserPlus, ArrowLeft } from 'lucide-react';
 import { Auth } from 'aws-amplify';
+import { AuthService } from '../services/AuthService';
+import { useTheme } from '../hooks/useTheme';
+import PopupWrapper from './PopupWrapper';
 
 interface AuthComponentProps {
   onAuthSuccess: () => void;
@@ -24,6 +27,9 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
   const [password, setPassword] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [resetCode, setResetCode] = useState<string>('');
+
+  const theme = useTheme();
+  const currentTheme = theme.getCurrentTheme();
 
   // Update authMode state when prop changes
   useEffect(() => {
@@ -233,338 +239,394 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
   };
 
   return (
-    <div className={`w-[475px] ${authMode === 'forgot-password' ? 'h-[400px]' : 'h-[550px]'} rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100`}>
-      {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-700 to-purple-700 text-white p-4 rounded-t-2xl">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-2">conciously</h1>
-          <p className="text-indigo-100 text-sm">
-            {getHeaderText()}
-          </p>
-        </div>
+    <PopupWrapper width="475px" height={authMode === 'forgot-password' ? '400px' : '550px'}>
+      <div className={`w-full h-full border border-slate-200 flex flex-col overflow-hidden relative ${
+        currentTheme.isDefault ? 'bg-gradient-to-br from-slate-50 to-slate-100' : ''
+      }`}>
+        {/* Theme background with opacity - only for non-default themes */}
+        {currentTheme.backgroundImage && (
+          <div 
+            className="absolute inset-0 bg-cover bg-center"
+            style={{
+              backgroundImage: `url("${currentTheme.backgroundImage}")`,
+              opacity: 1,
+              zIndex: 0
+            }}
+          />
+        )}
         
-        {/* Auth Mode Toggle - only show for signin/signup */}
-        {!showConfirmation && (authMode === 'signin' || authMode === 'signup') && (
-          <div className="flex mt-4 bg-white/20 rounded-lg p-1">
-            <button
-              onClick={() => setAuthMode('signin')}
-              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-200 ${
-                authMode === 'signin'
-                  ? 'bg-white text-indigo-700 shadow-md'
-                  : 'text-white hover:bg-white/10'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              onClick={() => setAuthMode('signup')}
-              className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-200 ${
-                authMode === 'signup'
-                  ? 'bg-white text-purple-700 shadow-md'
-                  : 'text-white hover:bg-white/10'
-              }`}
-            >
-              Sign Up
-            </button>
-          </div>
-        )}
-
-        {/* Back button for forgot password flow */}
-        {(authMode === 'forgot-password' || authMode === 'reset-password') && (
-          <div className="mt-4">
-            <button
-              onClick={backToSignIn}
-              className="flex items-center space-x-1 text-white hover:text-indigo-200 transition-colors"
-            >
-              <ArrowLeft size={16} />
-              <span className="text-sm">Back to Sign In</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Form */}
-      <div className="flex-1 p-4 flex flex-col justify-center">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {showConfirmation ? (
-            // Confirmation code input
-            <div>
-              <label htmlFor="confirmationCode" className="block text-sm font-medium text-slate-700 mb-2">
-                Confirmation Code
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                <input
-                  id="confirmationCode"
-                  type="text"
-                  value={confirmationCode}
-                  onChange={(e) => setConfirmationCode(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                  placeholder="Enter confirmation code"
-                  disabled={isLoading}
-                />
-              </div>
-              <div className="mt-3 text-sm text-slate-600">
-                Didn't receive the code?{" "}
-                <button
-                  type="button"
-                  onClick={resendConfirmationCode}
-                  className="text-indigo-600 underline cursor-pointer hover:text-indigo-800"
-                  disabled={isLoading}
-                >
-                  Resend
-                </button>
-              </div>
-            </div>
-          ) : authMode === 'forgot-password' ? (
-            // Forgot password form
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                  placeholder="Enter your email"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
-              <p className="mt-2 text-sm text-slate-600">
-                We'll send you a reset code to your email address.
+        {/* Content overlay to ensure text remains readable */}
+        <div className="relative z-10 flex flex-col h-full">
+          {/* Header */}
+          <div 
+            className={`text-white p-3 ${
+              currentTheme.name !== 'zen' && currentTheme.name !== 'earth' && currentTheme.name !== 'nebula' ? `bg-gradient-to-r ${currentTheme.headerGradient}` : ''
+            }`}
+            style={currentTheme.name === 'zen' ? {
+              background: 'linear-gradient(to right, #dfddca, #e5e3d0)',
+              color: '#374151'
+            } : currentTheme.name === 'earth' || currentTheme.name === 'nebula' ? {
+              background: 'linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0))',
+              color: 'white'
+            } : {}}
+          >
+            <div className="text-center">
+              <h1 className="text-2xl font-bold mb-1">conciously</h1>
+              <p className="text-indigo-100 text-sm">
+                {getHeaderText()}
               </p>
             </div>
-          ) : authMode === 'reset-password' ? (
-            // Reset password form
-            <>
-              <div>
-                <label htmlFor="resetCode" className="block text-sm font-medium text-slate-700 mb-2">
-                  Reset Code
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                  <input
-                    id="resetCode"
-                    type="text"
-                    value={resetCode}
-                    onChange={(e) => setResetCode(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                    placeholder="Enter reset code from email"
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
+            
+            {/* Auth Mode Toggle - only show for signin/signup */}
+            {!showConfirmation && (authMode === 'signin' || authMode === 'signup') && (
+              <div className="flex mt-3 bg-white/20 rounded-lg p-1">
+                <button
+                  onClick={() => setAuthMode('signin')}
+                  className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-200 ${
+                    authMode === 'signin'
+                      ? 'bg-white shadow-md'
+                      : 'text-white hover:bg-white/10'
+                  }`}
+                  style={authMode === 'signin' ? { color: currentTheme.accentColor === 'indigo' ? '#6366f1' : currentTheme.accentColor === 'blue' ? '#3b82f6' : currentTheme.accentColor === 'emerald' ? '#10b981' : currentTheme.accentColor === 'purple' ? '#8b5cf6' : currentTheme.accentColor === 'cyan' ? '#06b6d4' : currentTheme.accentColor === 'green' ? '#22c55e' : '#6366f1' } : {}}
+                >
+                  Sign In
+                </button>
+                <button
+                  onClick={() => setAuthMode('signup')}
+                  className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-200 ${
+                    authMode === 'signup'
+                      ? 'bg-white shadow-md'
+                      : 'text-white hover:bg-white/10'
+                  }`}
+                  style={authMode === 'signup' ? { color: currentTheme.accentColor === 'indigo' ? '#6366f1' : currentTheme.accentColor === 'blue' ? '#3b82f6' : currentTheme.accentColor === 'emerald' ? '#10b981' : currentTheme.accentColor === 'purple' ? '#8b5cf6' : currentTheme.accentColor === 'cyan' ? '#06b6d4' : currentTheme.accentColor === 'green' ? '#22c55e' : '#6366f1' } : {}}
+                >
+                  Sign Up
+                </button>
               </div>
-              <div>
-                <label htmlFor="newPassword" className="block text-sm font-medium text-slate-700 mb-2">
-                  New Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                  <input
-                    id="newPassword"
-                    type={showPassword ? 'text' : 'password'}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                    placeholder="Enter new password (min 8 chars)"
-                    required
-                    minLength={8}
-                    disabled={isLoading}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
+            )}
+
+            {/* Back button for forgot password flow */}
+            {(authMode === 'forgot-password' || authMode === 'reset-password') && (
+              <div className="mt-4">
+                <button
+                  onClick={backToSignIn}
+                  className="flex items-center space-x-1 text-white hover:text-indigo-200 transition-colors"
+                >
+                  <ArrowLeft size={16} />
+                  <span className="text-sm">Back to Sign In</span>
+                </button>
               </div>
-            </>
-          ) : (
-            // Regular signin/signup form
-            <>
-              {/* Name field - only for signup */}
-              {authMode === 'signup' && (
+            )}
+          </div>
+
+          {/* Form */}
+          <div className="flex-1 p-4 flex flex-col justify-center">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {showConfirmation ? (
+                // Confirmation code input
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-2">
-                    Full Name
+                  <label htmlFor="confirmationCode" className="block text-sm font-medium text-slate-700 mb-2">
+                    Confirmation Code
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
                     <input
-                      id="name"
+                      id="confirmationCode"
                       type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      value={confirmationCode}
+                      onChange={(e) => setConfirmationCode(e.target.value)}
                       onKeyPress={handleKeyPress}
                       className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                      placeholder="Enter your full name"
-                      required={authMode === 'signup'}
+                      placeholder="Enter confirmation code"
                       disabled={isLoading}
                     />
                   </div>
+                  <div className="mt-3 text-sm text-slate-600">
+                    Didn't receive the code?{" "}
+                    <button
+                      type="button"
+                      onClick={resendConfirmationCode}
+                      className="underline cursor-pointer"
+                      style={{ 
+                        color: currentTheme.accentColor === 'indigo' ? '#6366f1' : currentTheme.accentColor === 'blue' ? '#3b82f6' : currentTheme.accentColor === 'emerald' ? '#10b981' : currentTheme.accentColor === 'purple' ? '#8b5cf6' : currentTheme.accentColor === 'cyan' ? '#06b6d4' : currentTheme.accentColor === 'green' ? '#22c55e' : '#6366f1'
+                      }}
+                      disabled={isLoading}
+                    >
+                      Resend
+                    </button>
+                  </div>
+                </div>
+              ) : authMode === 'forgot-password' ? (
+                // Forgot password form
+                <div>
+                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                    <input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                      placeholder="Enter your email"
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+                  <p className="mt-2 text-sm text-slate-600">
+                    We'll send you a reset code to your email address.
+                  </p>
+                </div>
+              ) : authMode === 'reset-password' ? (
+                // Reset password form
+                <>
+                  <div>
+                    <label htmlFor="resetCode" className="block text-sm font-medium text-slate-700 mb-2">
+                      Reset Code
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                      <input
+                        id="resetCode"
+                        type="text"
+                        value={resetCode}
+                        onChange={(e) => setResetCode(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                        placeholder="Enter reset code from email"
+                        required
+                        disabled={isLoading}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="newPassword" className="block text-sm font-medium text-slate-700 mb-2">
+                      New Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                      <input
+                        id="newPassword"
+                        type={showPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                        placeholder="Enter new password (min 8 chars)"
+                        required
+                        minLength={8}
+                        disabled={isLoading}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                // Regular signin/signup form
+                <>
+                  {/* Name field - only for signup */}
+                  {authMode === 'signup' && (
+                    <div>
+                      <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-2">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                        <input
+                          id="name"
+                          type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          onKeyPress={handleKeyPress}
+                          className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                          placeholder="Enter your full name"
+                          required={authMode === 'signup'}
+                          disabled={isLoading}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Email field */}
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                      <input
+                        id="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                        placeholder="Enter your email"
+                        required
+                        disabled={isLoading}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Password field */}
+                  <div>
+                    <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                      <input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
+                        placeholder={authMode === 'signup' ? 'Create a password (min 8 chars)' : 'Enter your password'}
+                        required
+                        minLength={authMode === 'signup' ? 8 : undefined}
+                        disabled={isLoading}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                    {/* Forgot Password Link - only show for signin */}
+                    {authMode === 'signin' && (
+                      <div className="mt-2 text-right">
+                        <button
+                          type="button"
+                          onClick={goToForgotPassword}
+                          className="text-sm underline"
+                          style={{ 
+                            color: currentTheme.accentColor === 'indigo' ? '#6366f1' : currentTheme.accentColor === 'blue' ? '#3b82f6' : currentTheme.accentColor === 'emerald' ? '#10b981' : currentTheme.accentColor === 'purple' ? '#8b5cf6' : currentTheme.accentColor === 'cyan' ? '#06b6d4' : currentTheme.accentColor === 'green' ? '#22c55e' : '#6366f1'
+                          }}
+                        >
+                          Forgot Password?
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {error && (
+                <div className="border rounded-lg p-3 bg-red-50 border-red-200">
+                  <p className="text-sm text-red-700">{error}</p>
                 </div>
               )}
 
-              {/* Email field */}
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                  <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                    placeholder="Enter your email"
-                    required
-                    disabled={isLoading}
-                  />
+              {success && (
+                <div className="border rounded-lg p-3 bg-green-50 border-green-200">
+                  <p className="text-sm text-green-700">{success}</p>
                 </div>
-              </div>
+              )}
 
-              {/* Password field */}
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
-                    placeholder={authMode === 'signup' ? 'Create a password (min 8 chars)' : 'Enter your password'}
-                    required
-                    minLength={authMode === 'signup' ? 8 : undefined}
-                    disabled={isLoading}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                {/* Forgot Password Link - only show for signin */}
-                {authMode === 'signin' && (
-                  <div className="mt-2 text-right">
-                    <button
-                      type="button"
-                      onClick={goToForgotPassword}
-                      className="text-sm text-indigo-600 hover:text-indigo-800 underline"
-                    >
-                      Forgot Password?
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {error && (
-            <div className="border rounded-lg p-3 bg-red-50 border-red-200">
-              <p className="text-sm text-red-700">{error}</p>
-            </div>
-          )}
-
-          {success && (
-            <div className="border rounded-lg p-3 bg-green-50 border-green-200">
-              <p className="text-sm text-green-700">{success}</p>
-            </div>
-          )}
-
-          {/* Auth Button */}
-          <button
-            type="submit"
-            disabled={isLoading || 
-              (showConfirmation ? !confirmationCode : 
-                authMode === 'forgot-password' ? !email :
-                authMode === 'reset-password' ? (!resetCode || !newPassword) :
-                !email || !password || (authMode === 'signup' && !name)
-              )
-            }
-            className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 disabled:from-slate-400 disabled:to-slate-500 text-white py-3 px-4 rounded-xl font-medium transition-all duration-200 transform hover:scale-105 disabled:hover:scale-100 shadow-lg disabled:shadow-none flex items-center justify-center space-x-2"
-          >
-            {isLoading ? (
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-            ) : (
-              <>
-                {showConfirmation ? (
-                  <>
-                    <LogIn size={16} />
-                    <span>Confirm Account</span>
-                  </>
-                ) : authMode === 'signin' ? (
-                  <>
-                    <LogIn size={16} />
-                    <span>Sign In</span>
-                  </>
-                ) : authMode === 'signup' ? (
-                  <>
-                    <UserPlus size={16} />
-                    <span>Create Account</span>
-                  </>
-                ) : authMode === 'forgot-password' ? (
-                  <>
-                    <Mail size={16} />
-                    <span>Send Reset Code</span>
-                  </>
+              {/* Auth Button */}
+              <button
+                type="submit"
+                disabled={isLoading || 
+                  (showConfirmation ? !confirmationCode : 
+                    authMode === 'forgot-password' ? !email :
+                    authMode === 'reset-password' ? (!resetCode || !newPassword) :
+                    !email || !password || (authMode === 'signup' && !name)
+                  )
+                }
+                className="w-full text-white py-3 px-4 rounded-xl font-medium transition-all duration-200 transform hover:scale-105 disabled:hover:scale-100 shadow-lg disabled:shadow-none flex items-center justify-center space-x-2 disabled:from-slate-400 disabled:to-slate-500"
+                style={{
+                  background: currentTheme.isDefault 
+                    ? 'linear-gradient(to right, #6366f1, #8b5cf6)' 
+                    : currentTheme.accentColor === 'blue' 
+                      ? 'linear-gradient(to right, #3b82f6, #06b6d4)'
+                      : currentTheme.accentColor === 'emerald'
+                        ? 'linear-gradient(to right, #10b981, #14b8a6)'
+                        : currentTheme.accentColor === 'purple'
+                          ? 'linear-gradient(to right, #8b5cf6, #6366f1)'
+                          : currentTheme.accentColor === 'cyan'
+                            ? 'linear-gradient(to right, #06b6d4, #3b82f6)'
+                            : currentTheme.accentColor === 'green'
+                              ? 'linear-gradient(to right, #22c55e, #10b981)'
+                              : 'linear-gradient(to right, #6366f1, #8b5cf6)'
+                }}
+              >
+                {isLoading ? (
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
                 ) : (
                   <>
-                    <Lock size={16} />
-                    <span>Reset Password</span>
+                    {showConfirmation ? (
+                      <>
+                        <LogIn size={16} />
+                        <span>Confirm Account</span>
+                      </>
+                    ) : authMode === 'signin' ? (
+                      <>
+                        <LogIn size={16} />
+                        <span>Sign In</span>
+                      </>
+                    ) : authMode === 'signup' ? (
+                      <>
+                        <UserPlus size={16} />
+                        <span>Create Account</span>
+                      </>
+                    ) : authMode === 'forgot-password' ? (
+                      <>
+                        <Mail size={16} />
+                        <span>Send Reset Code</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock size={16} />
+                        <span>Reset Password</span>
+                      </>
+                    )}
+                    <ArrowRight size={16} />
                   </>
                 )}
-                <ArrowRight size={16} />
-              </>
-            )}
-          </button>
+              </button>
 
-          {/* Toggle mode button - only show for signin/signup when not in confirmation mode */}
-          {!showConfirmation && (authMode === 'signin' || authMode === 'signup') && (
+              {/* Toggle mode button - only show for signin/signup when not in confirmation mode */}
+              {!showConfirmation && (authMode === 'signin' || authMode === 'signup') && (
+                <div className="mt-4 text-center">
+                  <p className="text-sm text-slate-600">
+                    {authMode === 'signup' ? "Already have an account?" : "Don't have an account yet?"}
+                    <button
+                      type="button"
+                      onClick={toggleMode}
+                      className="underline ml-1 cursor-pointer"
+                      style={{ 
+                        color: currentTheme.accentColor === 'indigo' ? '#6366f1' : currentTheme.accentColor === 'blue' ? '#3b82f6' : currentTheme.accentColor === 'emerald' ? '#10b981' : currentTheme.accentColor === 'purple' ? '#8b5cf6' : currentTheme.accentColor === 'cyan' ? '#06b6d4' : currentTheme.accentColor === 'green' ? '#22c55e' : '#6366f1'
+                      }}
+                    >
+                      {authMode === 'signup' ? "Sign in" : "Sign up"}
+                    </button>
+                  </p>
+                </div>
+              )}
+            </form>
+
+            {/* Footer */}
             <div className="mt-4 text-center">
-              <p className="text-sm text-slate-600">
-                {authMode === 'signup' ? "Already have an account?" : "Don't have an account yet?"}
-                <button
-                  type="button"
-                  onClick={toggleMode}
-                  className="text-indigo-600 underline ml-1 cursor-pointer hover:text-indigo-800"
-                >
-                  {authMode === 'signup' ? "Sign in" : "Sign up"}
-                </button>
+              <p className="text-xs text-slate-500">
+                By continuing, you agree to our Terms of Service and Privacy Policy
               </p>
             </div>
-          )}
-        </form>
-
-        {/* Footer */}
-        <div className="mt-4 text-center">
-          <p className="text-xs text-slate-500">
-            By continuing, you agree to our Terms of Service and Privacy Policy
-          </p>
+          </div>
         </div>
       </div>
-    </div>
+    </PopupWrapper>
   );
 };
 

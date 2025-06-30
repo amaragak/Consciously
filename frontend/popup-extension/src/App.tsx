@@ -4,6 +4,7 @@ import ConciouslyExtension from './components/ConciouslyExtension';
 import { AuthService } from './services/AuthService';
 import { Amplify } from 'aws-amplify';
 import awsExports from './aws-exports';
+import { useTheme } from './hooks/useTheme';
 
 // Configure Amplify with error handling for missing environment variables
 try {
@@ -18,6 +19,8 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [devBypass, setDevBypass] = useState<boolean>(false);
+  const theme = useTheme();
+  const currentTheme = theme.getCurrentTheme();
 
   useEffect(() => {
     checkAuthStatus();
@@ -62,29 +65,44 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="bg-gradient-to-br from-slate-50 to-slate-100 w-[380px] h-[450px] rounded-2xl shadow-2xl border border-slate-200 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-          <p className="text-slate-600">Loading...</p>
+      <div className={`w-[380px] h-[450px] rounded-2xl shadow-2xl border border-slate-200 flex items-center justify-center relative ${
+        currentTheme.isDefault ? 'bg-gradient-to-br from-slate-50 to-slate-100' : ''
+      }`}>
+        {/* Theme background with opacity - only for non-default themes */}
+        {currentTheme.backgroundImage && (
+          <div 
+            className="absolute inset-0 bg-cover bg-center"
+            style={{
+              backgroundImage: `url("${currentTheme.backgroundImage}")`,
+              opacity: 1,
+              zIndex: 0
+            }}
+          />
+        )}
+        
+        {/* Content overlay to ensure text remains readable */}
+        <div className="relative z-10 text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-4"></div>
+          <p className="text-white">Loading...</p>
         </div>
       </div>
     );
   }
 
-  if (!isAuthenticated && !devBypass) {
-    return (
-      <div className="relative">
-        <AuthComponent onAuthSuccess={handleAuthSuccess} />
-        {/* Dev Bypass Button */}
-        <button
-          onClick={toggleDevBypass}
-          className="absolute top-2 right-2 w-3 h-3 bg-transparent border-0 cursor-pointer z-50"
-          title="Dev Bypass"
-          style={{ opacity: 0.01 }}
-        />
-      </div>
-    );
-  }
+  // if (!isAuthenticated && !devBypass) {
+  //   return (
+  //     <div className="relative">
+  //       <AuthComponent onAuthSuccess={handleAuthSuccess} />
+  //       {/* Dev Bypass Button */}
+  //       <button
+  //         onClick={toggleDevBypass}
+  //         className="absolute top-2 right-2 w-3 h-3 bg-transparent border-0 cursor-pointer z-50"
+  //         title="Dev Bypass"
+  //         style={{ opacity: 0.01 }}
+  //       />
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="relative">

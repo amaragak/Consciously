@@ -39,7 +39,7 @@ const TabStashPanel: React.FC<TabStashPanelProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-700">Tab Management</h2>
+        <h2 className="text-xl font-bold text-white">Tab Management</h2>
         <div className="flex items-center space-x-3">
           <label className="flex items-center space-x-2 text-sm">
             <input 
