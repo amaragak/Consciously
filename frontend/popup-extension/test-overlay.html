@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🌧️ Overlay Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 40px;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .test-step {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border-left: 4px solid #4CAF50;
+        }
+        .expected {
+            background: rgba(76, 175, 80, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .console-tip {
+            background: rgba(255, 193, 7, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #FFC107;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌧️ Sound Overlay Test Page</h1>
+        <p>This page is designed to test the sound overlay injection from the Conciously extension.</p>
+
+        <div class="test-step">
+            <h2>📋 Test Instructions</h2>
+            <ol>
+                <li><strong>Reload the extension</strong> in Chrome (chrome://extensions/)</li>
+                <li><strong>Open Chrome DevTools</strong> (F12) and go to Console tab</li>
+                <li><strong>Click the Rain card</strong> in the extension popup</li>
+                <li><strong>Watch this page</strong> - an overlay should appear in the top-right corner</li>
+            </ol>
+        </div>
+
+        <div class="expected">
+            <h3>✅ Expected Result</h3>
+            <p>You should see a floating overlay in the top-right corner with:</p>
+            <ul>
+                <li>🌧️ Rain emoji and "Rain" text</li>
+                <li>🔊 Mute button</li>
+                <li>❌ Stop button</li>
+                <li>Animated progress bar showing it's playing</li>
+            </ul>
+        </div>
+
+        <div class="console-tip">
+            <h3>🔍 Console Messages to Look For</h3>
+            <p>In the console, look for these success messages:</p>
+            <pre>
+🔄 Content script not found on tab X, injecting...
+✅ Content script injected and overlay shown on tab X
+🌐 Content script received showSoundOverlay
+🌐 showSoundOverlay called with: {soundName: "Rain", isMuted: false}
+✅ Sound overlay added to DOM
+            </pre>
+        </div>
+
+        <div class="test-step">
+            <h2>🎯 What We Fixed</h2>
+            <ul>
+                <li><strong>Content Script Injection:</strong> Now programmatically injects content script if not present</li>
+                <li><strong>UI State Loss:</strong> Prevents Rain card from unselecting itself</li>
+                <li><strong>Offscreen Status Sync:</strong> Better handling of undefined values</li>
+                <li><strong>Error Handling:</strong> More robust error handling and logging</li>
+            </ul>
+        </div>
+
+        <div class="test-step">
+            <h2>🔧 If It Still Doesn't Work</h2>
+            <p>Check the console for these specific error patterns:</p>
+            <ul>
+                <li><strong>"Could not inject content script"</strong> - Permission issue</li>
+                <li><strong>"Extension context invalidated"</strong> - Extension needs reload</li>
+                <li><strong>"Invalid offscreen status"</strong> - Offscreen document issue</li>
+            </ul>
+        </div>
+
+        <h2>🎵 Audio Test</h2>
+        <p>If the overlay appears but no audio plays, check the offscreen document console in Chrome DevTools.</p>
+    </div>
+
+    <script>
+        console.log('🌐 Test page loaded - Content script should inject overlay when Rain is selected');
+        
+        // Check if content script is working
+        setTimeout(() => {
+            console.log('🔍 Test page ready for overlay injection');
+        }, 1000);
+    </script>
+</body>
+</html> 

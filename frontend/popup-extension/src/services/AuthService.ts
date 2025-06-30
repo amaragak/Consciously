@@ -4,7 +4,30 @@
 import { Auth } from 'aws-amplify';
 
 export class AuthService {
-  private static isConfigured = true; // Set to true to use Amplify
+  private static isConfigured = AuthService.checkAwsConfiguration(); // Auto-detect AWS config
+
+  private static checkAwsConfiguration(): boolean {
+    // Check if all required AWS environment variables are present
+    const requiredVars = [
+      import.meta.env.VITE_REGION,
+      import.meta.env.VITE_USER_POOL_ID,
+      import.meta.env.VITE_USER_POOL_CLIENT_ID
+    ];
+    
+    const isConfigured = requiredVars.every(variable => variable && variable !== 'undefined');
+    
+    if (!isConfigured) {
+      console.log('🔧 AWS Amplify configuration missing, switching to development mock mode');
+      console.log('ℹ️  To use AWS authentication, add these variables to .env.local:');
+      console.log('   VITE_REGION=your-aws-region');
+      console.log('   VITE_USER_POOL_ID=your-user-pool-id'); 
+      console.log('   VITE_USER_POOL_CLIENT_ID=your-client-id');
+    } else {
+      console.log('✅ AWS Amplify configuration detected');
+    }
+    
+    return isConfigured;
+  }
 
   static async isAuthenticated(): Promise<boolean> {
     if (!this.isConfigured) {

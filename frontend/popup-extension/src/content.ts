@@ -6,6 +6,11 @@ let currentBlockingState = {
   checkedAt: 0
 };
 
+// Persistent audio for soundscapes
+let persistentAudio: HTMLAudioElement | null = null;
+let currentSoundscapeUrl: string | null = null;
+let audioVolume: number = 0.5;
+
 // Listen for messages from background script and extension popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'playNotificationSound') {
@@ -31,51 +36,123 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     showBreakReminderOverlay(request.message, request.type);
     sendResponse({success: true});
   }
+
+  // Handle persistent soundscape audio
+  if (request.action === 'playPersistentSoundscape') {
+    playPersistentSoundscape(request.soundscapeUrl, request.volume);
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'stopPersistentSoundscape') {
+    stopPersistentSoundscape();
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'setPersistentSoundscapeVolume') {
+    setPersistentSoundscapeVolume(request.volume);
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'pausePersistentSoundscape') {
+    pausePersistentSoundscape();
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'resumePersistentSoundscape') {
+    resumePersistentSoundscape();
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'getPersistentSoundscapeStatus') {
+    const status = getPersistentSoundscapeStatus();
+    sendResponse(status);
+  }
+
+  // Handle sound overlay messages
+  if (request.action === 'showSoundOverlay') {
+    console.log('🌐 Content script received showSoundOverlay:', request);
+    showSoundOverlay(request.soundName, request.isMuted);
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'hideSoundOverlay') {
+    console.log('🌐 Content script received hideSoundOverlay');
+    hideSoundOverlay();
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'updateSoundOverlayMuteState') {
+    console.log('🌐 Content script received updateSoundOverlayMuteState:', request);
+    updateSoundOverlayMuteState(request.isMuted);
+    sendResponse({success: true});
+  }
 });
 
 // Play notification sound
 function playNotificationSound() {
-  try {
-    // Play the mp3 notification sound
-    const audio = new Audio(chrome.runtime.getURL('notification.mp3'));
-    audio.volume = 0.5;
-    audio.play().catch((error) => {
-      console.log('Audio play failed, falling back to generated sound:', error);
-      
-      // Fallback to generated audio if mp3 fails
-      try {
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const oscillator = audioContext.createOscillator();
-        const gainNode = audioContext.createGain();
+  // Check notification settings before playing sound
+  chrome.storage.sync.get(['notificationsOn', 'chimeMuted'], (result) => {
+    const notificationsOn = result.notificationsOn !== false; // Default to true
+    const chimeMuted = result.chimeMuted === true; // Default to false
+    
+    // Only play sound if notifications are on and chime is not muted
+    if (!notificationsOn || chimeMuted) {
+      console.log('Sound muted by settings:', { notificationsOn, chimeMuted });
+      return;
+    }
+    
+    try {
+      // Play the mp3 notification sound
+      const audio = new Audio(chrome.runtime.getURL('notification.mp3'));
+      audio.volume = 0.5;
+      audio.play().catch((error) => {
+        console.log('Audio play failed, falling back to generated sound:', error);
         
-        oscillator.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-        
-        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-        oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
-        oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
-        
-        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-        
-        oscillator.start(audioContext.currentTime);
-        oscillator.stop(audioContext.currentTime + 0.3);
-      } catch (fallbackError) {
-        console.error('Both audio methods failed:', fallbackError);
-      }
-    });
-  } catch (error) {
-    console.error('Error playing notification sound:', error);
-  }
+        // Fallback to generated audio if mp3 fails
+        try {
+          const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+          
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          
+          oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+          oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+          oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+          
+          gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+          
+          oscillator.start(audioContext.currentTime);
+          oscillator.stop(audioContext.currentTime + 0.3);
+        } catch (fallbackError) {
+          console.error('Both audio methods failed:', fallbackError);
+        }
+      });
+    } catch (error) {
+      console.error('Error playing notification sound:', error);
+    }
+  });
 }
 
 // Show break reminder overlay notification
 function showBreakReminderOverlay(message: string, type: string) {
-  // Remove existing overlay if present
-  const existingOverlay = document.getElementById('conciously-break-reminder');
-  if (existingOverlay) {
-    existingOverlay.remove();
-  }
+  // Check notification settings before showing overlay
+  chrome.storage.sync.get(['notificationsOn'], (result) => {
+    const notificationsOn = result.notificationsOn !== false; // Default to true
+    
+    // Only show overlay if notifications are on
+    if (!notificationsOn) {
+      console.log('Overlay disabled by notification settings');
+      return;
+    }
+    
+    // Remove existing overlay if present
+    const existingOverlay = document.getElementById('conciously-break-reminder');
+    if (existingOverlay) {
+      existingOverlay.remove();
+    }
 
   const overlay = document.createElement('div');
   overlay.id = 'conciously-break-reminder';
@@ -180,6 +257,7 @@ function showBreakReminderOverlay(message: string, type: string) {
   }, 5000);
   
   console.log(`Break reminder overlay shown: ${message}`);
+  }); // Close the chrome.storage.sync.get callback
 }
 
 // Monitor page focus for productivity tracking
@@ -395,5 +473,325 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     checkAndApplyBlocking();
   }
 });
+
+// Persistent audio functions for soundscapes
+function playPersistentSoundscape(soundscapeUrl: string, volume: number = 0.5) {
+  console.log('Starting persistent soundscape:', soundscapeUrl);
+  
+  // Stop current audio if playing
+  if (persistentAudio) {
+    persistentAudio.pause();
+    persistentAudio = null;
+  }
+  
+  // Create new audio element
+  persistentAudio = new Audio(soundscapeUrl);
+  persistentAudio.loop = true;
+  persistentAudio.volume = Math.max(0, Math.min(1, volume));
+  currentSoundscapeUrl = soundscapeUrl;
+  audioVolume = volume;
+  
+  // Play the audio
+  persistentAudio.play().then(() => {
+    console.log('Persistent soundscape started successfully');
+    
+    // Extract sound name from URL and show overlay
+    const soundName = extractSoundNameFromUrl(soundscapeUrl);
+    if (soundName) {
+      showSoundOverlay(soundName, false);
+    }
+  }).catch((error) => {
+    console.error('Error playing persistent soundscape:', error);
+  });
+}
+
+function stopPersistentSoundscape() {
+  console.log('Stopping persistent soundscape');
+  
+  if (persistentAudio) {
+    persistentAudio.pause();
+    persistentAudio = null;
+  }
+  
+  currentSoundscapeUrl = null;
+  
+  // Hide overlay when sound stops
+  hideSoundOverlay();
+}
+
+// Helper function to extract sound name from URL
+function extractSoundNameFromUrl(url: string): string | null {
+  try {
+    const urlParts = url.split('/');
+    const filename = urlParts[urlParts.length - 1];
+    const soundType = filename.replace(/\d+\.mp3$/, '');
+    
+    const typeToName: { [key: string]: string } = {
+      'rain': 'Rain',
+      'forest': 'Forest',
+      'ocean': 'Ocean',
+      'fire': 'Campfire',
+      'wind': 'Wind',
+      'birds': 'Birds',
+      'stream': 'Stream'
+    };
+    
+    return typeToName[soundType] || null;
+  } catch (error) {
+    console.error('Error extracting sound name from URL:', error);
+    return null;
+  }
+}
+
+function setPersistentSoundscapeVolume(volume: number) {
+  audioVolume = Math.max(0, Math.min(1, volume));
+  
+  if (persistentAudio) {
+    persistentAudio.volume = audioVolume;
+    console.log('Persistent soundscape volume set to:', audioVolume);
+  }
+}
+
+function pausePersistentSoundscape() {
+  if (persistentAudio && !persistentAudio.paused) {
+    persistentAudio.pause();
+    console.log('Persistent soundscape paused');
+    
+    // Update overlay to show muted state
+    updateSoundOverlayMuteState(true);
+  }
+}
+
+function resumePersistentSoundscape() {
+  if (persistentAudio && persistentAudio.paused) {
+    persistentAudio.play().then(() => {
+      console.log('Persistent soundscape resumed');
+      
+      // Update overlay to show playing state
+      updateSoundOverlayMuteState(false);
+    }).catch((error) => {
+      console.error('Error resuming persistent soundscape:', error);
+    });
+  }
+}
+
+function getPersistentSoundscapeStatus() {
+  return {
+    isPlaying: persistentAudio ? !persistentAudio.paused : false,
+    currentUrl: currentSoundscapeUrl,
+    volume: audioVolume
+  };
+}
+
+// Sound overlay management
+let soundOverlay: HTMLElement | null = null;
+
+function showSoundOverlay(soundName: string, isMuted: boolean = false) {
+  console.log('🌐 showSoundOverlay called with:', { soundName, isMuted });
+  
+  // Remove existing overlay if present
+  if (soundOverlay) {
+    console.log('🗑️ Removing existing overlay');
+    soundOverlay.remove();
+  }
+
+  // Get appropriate emoji for the sound
+  const getSoundEmoji = (soundName: string) => {
+    switch (soundName.toLowerCase()) {
+      case 'rain': return '🌧️';
+      case 'forest': return '🌲';
+      case 'ocean': return '🌊';
+      case 'campfire': return '🔥';
+      default: return '🎵';
+    }
+  };
+
+  soundOverlay = document.createElement('div');
+  soundOverlay.id = 'conciously-sound-overlay';
+  
+  soundOverlay.innerHTML = `
+    <div style="
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      z-index: 999998;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 12px;
+      min-width: 140px;
+      animation: slideInRight 0.3s ease-out;
+    ">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 18px;">${getSoundEmoji(soundName)}</span>
+          <div>
+            <div style="font-size: 12px; font-weight: 600; color: #4338ca; margin: 0;">${soundName}</div>
+            <div style="font-size: 10px; color: #6366f1; margin: 0;">${isMuted ? 'Muted' : 'Playing'}</div>
+          </div>
+        </div>
+        
+        <div style="display: flex; align-items: center; gap: 4px;">
+          <button id="conciously-mute-btn" style="
+            padding: 6px;
+            border-radius: 8px;
+            border: none;
+            background: ${isMuted ? '#fecaca' : '#e0e7ff'};
+            color: ${isMuted ? '#dc2626' : '#4338ca'};
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 14px;
+          " title="${isMuted ? 'Unmute' : 'Mute'}">
+            ${isMuted ? '🔇' : '🔊'}
+          </button>
+          
+          <button id="conciously-stop-btn" style="
+            padding: 6px;
+            border-radius: 8px;
+            border: none;
+            background: #f1f5f9;
+            color: #64748b;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 14px;
+          " title="Stop sound">
+            ❌
+          </button>
+        </div>
+      </div>
+      
+      <!-- Playing indicator -->
+      <div style="
+        margin-top: 8px;
+        width: 100%;
+        background: #e0e7ff;
+        height: 4px;
+        border-radius: 2px;
+        overflow: hidden;
+      ">
+        <div style="
+          height: 100%;
+          background: #4338ca;
+          border-radius: 2px;
+          animation: ${isMuted ? 'none' : 'pulse 2s infinite'};
+        "></div>
+      </div>
+    </div>
+    
+    <style>
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      
+      @keyframes pulse {
+        0%, 100% { opacity: 0.5; }
+        50% { opacity: 1; }
+      }
+      
+      #conciously-mute-btn:hover {
+        transform: scale(1.1);
+      }
+      
+      #conciously-stop-btn:hover {
+        transform: scale(1.1);
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+      }
+    </style>
+  `;
+
+  document.body.appendChild(soundOverlay);
+  console.log('✅ Sound overlay added to DOM');
+
+  // Add event listeners for buttons
+  const muteBtn = soundOverlay.querySelector('#conciously-mute-btn');
+  const stopBtn = soundOverlay.querySelector('#conciously-stop-btn');
+
+  if (muteBtn) {
+    muteBtn.addEventListener('click', () => {
+      // Send message to background to toggle mute
+      chrome.runtime.sendMessage({
+        action: 'pauseBackgroundSoundscape'
+      });
+      
+      // Update overlay to show muted state
+      updateSoundOverlayMuteState(true);
+    });
+  }
+
+  if (stopBtn) {
+    stopBtn.addEventListener('click', () => {
+      // Send message to background to stop sound
+      chrome.runtime.sendMessage({
+        action: 'stopBackgroundSoundscape'
+      });
+      
+      // Remove overlay
+      hideSoundOverlay();
+    });
+  }
+}
+
+function updateSoundOverlayMuteState(isMuted: boolean) {
+  if (!soundOverlay) return;
+
+  const muteBtn = soundOverlay.querySelector('#conciously-mute-btn');
+  const statusText = soundOverlay.querySelector('div > div:last-child');
+  const progressBar = soundOverlay.querySelector('div[style*="animation"]');
+
+  if (muteBtn) {
+    muteBtn.innerHTML = isMuted ? '🔇' : '🔊';
+    muteBtn.setAttribute('title', isMuted ? 'Unmute' : 'Mute');
+    (muteBtn as HTMLElement).style.background = isMuted ? '#fecaca' : '#e0e7ff';
+    (muteBtn as HTMLElement).style.color = isMuted ? '#dc2626' : '#4338ca';
+  }
+
+  if (statusText) {
+    statusText.textContent = isMuted ? 'Muted' : 'Playing';
+  }
+
+  if (progressBar) {
+    (progressBar as HTMLElement).style.animation = isMuted ? 'none' : 'pulse 2s infinite';
+  }
+
+  // Update click handler
+  if (muteBtn) {
+    const newMuteBtn = muteBtn.cloneNode(true);
+    muteBtn.parentNode?.replaceChild(newMuteBtn, muteBtn);
+    
+    newMuteBtn.addEventListener('click', () => {
+      if (isMuted) {
+        chrome.runtime.sendMessage({ action: 'resumeBackgroundSoundscape' });
+        updateSoundOverlayMuteState(false);
+      } else {
+        chrome.runtime.sendMessage({ action: 'pauseBackgroundSoundscape' });
+        updateSoundOverlayMuteState(true);
+      }
+    });
+  }
+}
+
+function hideSoundOverlay() {
+  if (soundOverlay) {
+    soundOverlay.remove();
+    soundOverlay = null;
+  }
+}
 
 export {}; 
