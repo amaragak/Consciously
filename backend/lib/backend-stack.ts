@@ -6,8 +6,8 @@ import { Construct } from 'constructs';
 import * as path from 'path';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import { createAuthStack } from './auth-stack';
+import { createMediaStack } from './media-stack';
 import * as cr from 'aws-cdk-lib/custom-resources';
-import * as s3 from 'aws-cdk-lib/aws-s3';
 import { Nextjs } from 'cdk-nextjs-standalone';
 
 export const appName = 'ConciouslyExtension';
@@ -258,20 +258,12 @@ export class BackendStack extends cdk.Stack {
       buildCommand: 'npm install && npx @opennextjs/aws@latest build'
     });
 
-    // const mediaBucket = new s3.Bucket(this, 'MediaFilesBucket', {
-    //   bucketName: `${appName.toLowerCase()}-media-${environment}`,  // Change the name to your desired bucket name
-    //   removalPolicy: cdk.RemovalPolicy.DESTROY, // Ensure this is destroyed on stack deletion (for dev purposes)
-    //   autoDeleteObjects: true, // Automatically delete objects when the bucket is deleted
-    // });
-
-    // // Attach an IAM policy to allow Cognito users to only GET objects from the S3 bucket
-    // const cognitoPolicy = new iam.PolicyStatement({
-    //   actions: ['s3:GetObject'],
-    //   resources: [mediaBucket.arnForObjects('*')],
-    //   principals: [new iam.ArnPrincipal(`arn:aws:cognito-idp:${this.region}:${this.account}:userpool/${userPool.userPoolId}`)],
-    // });
-
-    // mediaBucket.addToResourcePolicy(cognitoPolicy);
+    const { mediaBucket, mediaDistribution } = createMediaStack(this, {
+      environment,
+      api,
+      authorizer,
+      addCorsOptions,
+    });
 
     new cdk.CfnOutput(this, `${appName}UserPoolId${environment}`, {
       value: userPool.userPoolId,
@@ -309,16 +301,22 @@ export class BackendStack extends cdk.Stack {
       exportName: `${appName}WebAppBucketName${environment}`,
     });
 
-    // new cdk.CfnOutput(this, `${appName}MediaUrl${environment}`, {
-    //   value: `https://${mediaBucket.bucketName}.s3.amazonaws.com`,
-    //   description: 'S3 Media Bucket URL',
-    //   exportName: `${appName}MediaUrl${environment}`,
-    // });
-
     new cdk.CfnOutput(this, `${appName}MediaUrl${environment}`, {
-      value: `https://yooooooooooooooooooooo.s3.amazonaws.com`,
-      description: 'S3 Media Bucket URL',
+      value: `https://${mediaDistribution.distributionDomainName}`,
+      description: 'CloudFront Media Distribution URL',
       exportName: `${appName}MediaUrl${environment}`,
+    });
+
+    new cdk.CfnOutput(this, `${appName}MediaBucketName${environment}`, {
+      value: mediaBucket.bucketName,
+      description: 'S3 Media Bucket Name',
+      exportName: `${appName}MediaBucketName${environment}`,
+    });
+
+    new cdk.CfnOutput(this, `${appName}MediaDistributionId${environment}`, {
+      value: mediaDistribution.distributionId,
+      description: 'CloudFront Media Distribution ID',
+      exportName: `${appName}MediaDistributionId${environment}`,
     });
   }
 } 

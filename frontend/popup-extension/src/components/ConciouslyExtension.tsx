@@ -50,6 +50,9 @@ const soundCards: SoundCard[] = [
   { name: 'Coffee Shop', variants: ['Busy Cafe', 'Quiet Corner', 'Espresso Machine', 'Conversations'] }
 ];
 
+// Demo video URL from CloudFront distribution
+const DEMO_VIDEO_URL = `${import.meta.env.VITE_MEDIA_URL}/video/rain.mp4`;
+
 // Break library will be loaded from BreaksService
 
 const defaultSiteGroups: SiteGroups = {
@@ -920,11 +923,33 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
               {/* Actual video element */}
               <video 
                 ref={(videoElement) => {
-                  if (videoElement && selectedBreak) {
-                    // Set video source when available
-                    if (selectedBreak.videoUrl) {
-                      videoElement.src = selectedBreak.videoUrl;
-                    }
+                  if (videoElement) {
+                    // Set video source to demo video
+                    videoElement.src = DEMO_VIDEO_URL;
+
+                    // Add error handling and debugging
+                    videoElement.addEventListener('loadstart', () => {
+                      console.log('Video loadstart:', DEMO_VIDEO_URL);
+                    });
+                    
+                    videoElement.addEventListener('canplay', () => {
+                      console.log('Video canplay:', DEMO_VIDEO_URL);
+                    });
+                    
+                    videoElement.addEventListener('error', (e) => {
+                      console.error('Video error:', e);
+                      console.error('Video error details:', videoElement.error);
+                      console.error('Video networkState:', videoElement.networkState);
+                      console.error('Video readyState:', videoElement.readyState);
+                    });
+                    
+                    videoElement.addEventListener('abort', () => {
+                      console.log('Video abort:', DEMO_VIDEO_URL);
+                    });
+                    
+                    videoElement.addEventListener('stalled', () => {
+                      console.log('Video stalled:', DEMO_VIDEO_URL);
+                    });
                   }
                 }}
                 className="w-full h-full object-cover"

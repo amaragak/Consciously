@@ -1,10 +1,10 @@
-const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
-const { DynamoDBDocumentClient, PutCommand } = require('@aws-sdk/lib-dynamodb');
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
 
 const client = new DynamoDBClient();
 const docClient = DynamoDBDocumentClient.from(client);
 
-exports.handler = async (event: any) => {
+export const handler = async (event: any) => {
   const { userAttributes } = event.request;
 
   await docClient.send(new PutCommand({
