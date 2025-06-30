@@ -26,7 +26,7 @@ const SoundsPanel: React.FC<SoundsPanelProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-700">Ambient Sounds</h2>
+        <h2 className="text-xl font-bold text-white">Ambient Sounds</h2>
         <div className="flex items-center space-x-2">
           <button 
             onClick={onToggleSoundEnabled}
