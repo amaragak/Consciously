@@ -21,10 +21,11 @@ export const useMediaPlayer = () => {
     setMediaPlayerType(type);
     setShowMediaPlayer(true);
     
-    // Initialize media service
+    // Initialize media service - video will be handled by the component
     if (type === 'audio') {
       await MediaPlayerService.playAudio(selectedBreak);
     }
+    // Video playback is handled in MediaPlayerComponent useEffect
   };
 
   const closeMediaPlayer = () => {

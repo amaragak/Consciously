@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BreaksService, BreakActivity } from '../services/BreaksService';
 import { UserPreferencesService, UserPreferences } from '../services/UserPreferencesService';
 import { AuthService } from '../services/AuthService';
+import { MediaPlayerService } from '../services/MediaPlayerService';
 
 export const useUserData = () => {
   const [breakLibrary, setBreakLibrary] = useState<BreakActivity[]>([]);
@@ -56,17 +57,44 @@ export const useUserData = () => {
   };
 
   // Sound management functions
-  const toggleSound = (soundName: string): void => {
+  const toggleSound = async (soundName: string): Promise<void> => {
     if (activeSound === soundName) {
-      setActiveSound(''); // Turn off if same sound is clicked
+      // Turn off if same sound is clicked
+      setActiveSound('');
+      MediaPlayerService.stop();
     } else {
-      setActiveSound(soundName); // Turn on new sound (turns off previous)
-      setSoundMuted(false); // Unmute when selecting new sound
+      // Turn on new sound (turns off previous)
+      setActiveSound(soundName);
+      setSoundMuted(false);
+      
+      // Create a mock break activity for the soundscape
+      const soundscapeBreak: BreakActivity = {
+        breakId: `soundscape-${soundName.toLowerCase()}`,
+        title: `${soundName} Soundscape`,
+        description: `Ambient ${soundName.toLowerCase()} sounds`,
+        duration: 30, // 30 minutes default
+        type: 'audio',
+        breakType: 'Mindfulness',
+        category: 'Ambient',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      
+      // Play the soundscape using MediaPlayerService
+      await MediaPlayerService.playAudio(soundscapeBreak);
     }
   };
 
   const toggleSoundMute = (): void => {
-    setSoundMuted(prev => !prev);
+    setSoundMuted(prev => {
+      const newMuted = !prev;
+      if (newMuted) {
+        MediaPlayerService.pause();
+      } else {
+        MediaPlayerService.resume();
+      }
+      return newMuted;
+    });
   };
 
   const handleVolumeChange = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {

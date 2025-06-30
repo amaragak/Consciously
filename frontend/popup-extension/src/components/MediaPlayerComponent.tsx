@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Play, Pause, SkipForward, SkipBack, Volume2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, Play, Pause, SkipForward, SkipBack, Volume2, VolumeX } from 'lucide-react';
 import { BreakActivity } from '../services/BreaksService';
 import { MediaPlayerState, MediaPlayerService } from '../services/MediaPlayerService';
 
@@ -16,8 +16,62 @@ const MediaPlayerComponent: React.FC<MediaPlayerComponentProps> = ({
   mediaPlayerState,
   onClose
 }) => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false);
+  const volumeControlRef = useRef<HTMLDivElement>(null);
+
+  // Initialize video player when component mounts or type changes
+  useEffect(() => {
+    if (mediaPlayerType === 'video' && videoRef.current && selectedBreak) {
+      MediaPlayerService.playVideo(selectedBreak, videoRef.current);
+    }
+  }, [mediaPlayerType, selectedBreak]);
+
+  // Close volume slider when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (volumeControlRef.current && !volumeControlRef.current.contains(event.target as Node)) {
+        setShowVolumeSlider(false);
+      }
+    };
+
+    if (showVolumeSlider) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showVolumeSlider]);
   return (
-    <div className="w-[475px] h-[415px] rounded-2xl shadow-2xl border border-slate-200 flex flex-col text-white relative overflow-hidden">
+    <>
+      <style>{`
+        .volume-slider::-webkit-slider-thumb {
+          appearance: none;
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          background: #8b5cf6;
+          cursor: pointer;
+          border: 2px solid #ffffff;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .volume-slider::-moz-range-thumb {
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          background: #8b5cf6;
+          cursor: pointer;
+          border: 2px solid #ffffff;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .volume-slider {
+          outline: none;
+        }
+      `}</style>
+      <div className="w-[475px] h-[415px] rounded-2xl shadow-2xl border border-slate-200 flex flex-col text-white relative overflow-hidden">
       {/* Background image for video player */}
       {mediaPlayerType === 'video' && (
         <div 
@@ -47,18 +101,10 @@ const MediaPlayerComponent: React.FC<MediaPlayerComponentProps> = ({
           <div className="flex-1 relative bg-black">
             {/* Actual video element */}
             <video 
-              ref={(videoElement) => {
-                if (videoElement && selectedBreak) {
-                  // Set video source when available
-                  if (selectedBreak.videoUrl) {
-                    videoElement.src = selectedBreak.videoUrl;
-                  }
-                }
-              }}
+              ref={videoRef}
               className="w-full h-full object-cover"
               controls={false}
               playsInline
-              muted
               poster="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDc1IiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQ3NSAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0NzUiIGhlaWdodD0iMzAwIiBmaWxsPSJ1cmwoI3BhaW50MF9saW5lYXJfMF8xKSIvPgo8ZGVmcz4KPGxpbmVhckdyYWRpZW50IGlkPSJwYWludDBfbGluZWFyXzBfMSIgeDE9IjAiIHkxPSIwIiB4Mj0iNDc1IiB5Mj0iMzAwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CjxzdG9wIHN0b3AtY29sb3I9IiMyZDViNDIiLz4KPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMWY0YjJmIi8+CjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz4KPC9zdmc+Cg=="
             />
             
@@ -125,12 +171,31 @@ const MediaPlayerComponent: React.FC<MediaPlayerComponentProps> = ({
               >
                 <SkipForward size={20} />
               </button>
-              <button 
-                className="text-white hover:text-gray-300 transition-colors"
-                aria-label="Volume control"
-              >
-                <Volume2 size={20} />
-              </button>
+              <div className="relative" ref={volumeControlRef}>
+                <button 
+                  onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+                  className="text-white hover:text-gray-300 transition-colors"
+                  aria-label="Volume control"
+                >
+                  {mediaPlayerState.volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                </button>
+                {showVolumeSlider && (
+                  <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-80 p-2 rounded-lg">
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.1"
+                      value={mediaPlayerState.volume}
+                      onChange={(e) => MediaPlayerService.setVolume(parseFloat(e.target.value))}
+                      className="w-20 h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer volume-slider"
+                      style={{
+                        background: `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${mediaPlayerState.volume * 100}%, #4b5563 ${mediaPlayerState.volume * 100}%, #4b5563 100%)`
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -203,9 +268,46 @@ const MediaPlayerComponent: React.FC<MediaPlayerComponentProps> = ({
               <SkipForward size={24} />
             </button>
           </div>
+          
+          {/* Volume Control */}
+          <div className="flex items-center justify-center space-x-3">
+            <div className="relative" ref={volumeControlRef}>
+              <button 
+                onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+                className="text-white hover:text-gray-300 transition-colors"
+                aria-label="Volume control"
+              >
+                {mediaPlayerState.volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
+              </button>
+              {showVolumeSlider && (
+                <div className="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 bg-slate-800 bg-opacity-90 p-3 rounded-lg shadow-lg">
+                  <div className="flex items-center space-x-2">
+                    <VolumeX size={16} className="text-gray-400" />
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.1"
+                      value={mediaPlayerState.volume}
+                      onChange={(e) => MediaPlayerService.setVolume(parseFloat(e.target.value))}
+                                             className="w-24 h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer volume-slider"
+                      style={{
+                        background: `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${mediaPlayerState.volume * 100}%, #4b5563 ${mediaPlayerState.volume * 100}%, #4b5563 100%)`
+                      }}
+                    />
+                    <Volume2 size={16} className="text-gray-400" />
+                  </div>
+                  <div className="text-center text-xs text-gray-400 mt-1">
+                    {Math.round(mediaPlayerState.volume * 100)}%
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>
+    </>
   );
 };
 

@@ -211,12 +211,49 @@ export class MediaPlayerService {
 
   // Generate media URL based on break activity
   private static generateMediaUrl(breakActivity: BreakActivity, type: 'audio' | 'video'): string {
-    // This would typically point to your media CDN or storage
-    const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://your-media-cdn.amazonaws.com';
+    const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
+    
+    // Check if this is a soundscape (based on category or title)
+    const isAmbientSound = breakActivity.category?.toLowerCase().includes('ambient') || 
+                          breakActivity.title.toLowerCase().includes('soundscape') ||
+                          breakActivity.title.toLowerCase().includes('ambient') ||
+                          breakActivity.title.toLowerCase().includes('rain') ||
+                          breakActivity.title.toLowerCase().includes('forest') ||
+                          breakActivity.title.toLowerCase().includes('ocean');
+    
+    if (type === 'audio') {
+      if (isAmbientSound) {
+        // For soundscapes, use dynamic soundscape URL structure
+        const soundscapeType = this.determineSoundscapeType(breakActivity.title);
+        return `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
+      }
+      // For regular audio, use paradise.mp3 as default
+      return `${baseUrl}/audio/paradise.mp3`;
+    } else if (type === 'video') {
+      // For video, use rain.mp4 as default
+      return `${baseUrl}/video/rain.mp4`;
+    }
+    
+    // Fallback to category-based URL structure
     const sanitizedName = breakActivity.title.toLowerCase().replace(/\s+/g, '-');
     const extension = type === 'audio' ? 'mp3' : 'mp4';
+    return `${baseUrl}/${type}/${sanitizedName}.${extension}`;
+  }
+
+  // Determine soundscape type based on title
+  private static determineSoundscapeType(title: string): string {
+    const lowerTitle = title.toLowerCase();
     
-    return `${baseUrl}/${breakActivity.category}/${sanitizedName}.${extension}`;
+    if (lowerTitle.includes('rain')) return 'rain';
+    if (lowerTitle.includes('forest')) return 'forest';
+    if (lowerTitle.includes('ocean') || lowerTitle.includes('sea')) return 'ocean';
+    if (lowerTitle.includes('wind')) return 'wind';
+    if (lowerTitle.includes('fire') || lowerTitle.includes('campfire')) return 'fire';
+    if (lowerTitle.includes('bird')) return 'birds';
+    if (lowerTitle.includes('stream') || lowerTitle.includes('water')) return 'stream';
+    
+    // Default to rain if no specific type found
+    return 'rain';
   }
 
   // Set up audio event listeners

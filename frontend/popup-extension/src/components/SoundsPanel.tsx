@@ -4,7 +4,7 @@ import { Volume2, VolumeX, X } from 'lucide-react';
 interface SoundsPanelProps {
   soundEnabled: boolean;
   activeSound: string;
-  onToggleSound: (soundName: string) => void;
+  onToggleSound: (soundName: string) => Promise<void>;
   onToggleSoundEnabled: () => void;
   onClearActiveSound: () => void;
 }
@@ -51,7 +51,7 @@ const SoundsPanel: React.FC<SoundsPanelProps> = ({
           return (
             <button
               key={sound.name}
-              onClick={() => onToggleSound(sound.name)}
+              onClick={async () => await onToggleSound(sound.name)}
               className={`p-4 rounded-2xl transition-all duration-200 text-center ${
                 isActive
                   ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-lg scale-105'
