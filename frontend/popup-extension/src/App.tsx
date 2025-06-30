@@ -19,6 +19,7 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [devBypass, setDevBypass] = useState<boolean>(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const theme = useTheme();
   const currentTheme = theme.getCurrentTheme();
 
@@ -28,6 +29,18 @@ function App() {
     const devMode = localStorage.getItem('conciously-dev-bypass') === 'true';
     setDevBypass(devMode);
   }, []);
+
+  // Handle image loading
+  useEffect(() => {
+    if (currentTheme.backgroundImage) {
+      setImageLoaded(false);
+      const img = new Image();
+      img.onload = () => setImageLoaded(true);
+      img.src = currentTheme.backgroundImage;
+    } else {
+      setImageLoaded(true);
+    }
+  }, [currentTheme.backgroundImage]);
 
   const checkAuthStatus = async () => {
     try {
@@ -68,13 +81,13 @@ function App() {
       <div className={`w-[380px] h-[450px] rounded-2xl shadow-2xl border border-slate-200 flex items-center justify-center relative ${
         currentTheme.isDefault ? 'bg-gradient-to-br from-slate-50 to-slate-100' : ''
       }`}>
-        {/* Theme background with opacity - only for non-default themes */}
+        {/* Current theme background */}
         {currentTheme.backgroundImage && (
           <div 
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-cover bg-center transition-opacity duration-500 ease-in-out"
             style={{
               backgroundImage: `url("${currentTheme.backgroundImage}")`,
-              opacity: 1,
+              opacity: imageLoaded ? 1 : 0,
               zIndex: 0
             }}
           />
@@ -89,20 +102,20 @@ function App() {
     );
   }
 
-  // if (!isAuthenticated && !devBypass) {
-  //   return (
-  //     <div className="relative">
-  //       <AuthComponent onAuthSuccess={handleAuthSuccess} />
-  //       {/* Dev Bypass Button */}
-  //       <button
-  //         onClick={toggleDevBypass}
-  //         className="absolute top-2 right-2 w-3 h-3 bg-transparent border-0 cursor-pointer z-50"
-  //         title="Dev Bypass"
-  //         style={{ opacity: 0.01 }}
-  //       />
-  //     </div>
-  //   );
-  // }
+  if (!isAuthenticated && !devBypass) {
+    return (
+      <div className="relative">
+        <AuthComponent onAuthSuccess={handleAuthSuccess} />
+        {/* Dev Bypass Button */}
+        <button
+          onClick={toggleDevBypass}
+          className="absolute top-2 right-2 w-3 h-3 bg-transparent border-0 cursor-pointer z-50"
+          title="Dev Bypass"
+          style={{ opacity: 0.01 }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="relative">

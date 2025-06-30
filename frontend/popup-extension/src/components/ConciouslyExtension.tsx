@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Settings, LogOut } from 'lucide-react';
 import { BreakActivity } from '../services/BreaksService';
 import { useTheme } from '../hooks/useTheme';
@@ -35,6 +35,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   const tabStash = useTabStash();
   const navigation = useNavigation();
   const mediaPlayer = useMediaPlayer();
+  const [imageLoaded, setImageLoaded] = useState(false);
 
   const timer = useTimer({
     userPreferences: userData.userPreferences,
@@ -49,6 +50,18 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
   });
 
   const currentTheme = theme.getCurrentTheme();
+
+  // Handle image loading
+  useEffect(() => {
+    if (currentTheme.backgroundImage) {
+      setImageLoaded(false);
+      const img = new Image();
+      img.onload = () => setImageLoaded(true);
+      img.src = currentTheme.backgroundImage;
+    } else {
+      setImageLoaded(true);
+    }
+  }, [currentTheme.backgroundImage]);
 
   // Initialize data on mount
   useEffect(() => {
@@ -139,14 +152,13 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
         <div className={`w-full h-full border border-slate-200 flex flex-col overflow-hidden relative ${
           currentTheme.isDefault ? 'bg-gradient-to-br from-slate-50 to-slate-100' : ''
         }`}>
-          {/* Theme background with opacity - only for non-default themes */}
+          {/* Current theme background */}
           {currentTheme.backgroundImage && (
             <div 
-              className="absolute inset-0 bg-cover bg-center"
+              className="absolute inset-0 bg-cover bg-center transition-opacity duration-300 ease-in-out"
               style={{
                 backgroundImage: `url("${currentTheme.backgroundImage}")`,
-                opacity: 1,
-                zIndex: 0
+                opacity: imageLoaded ? 1 : 0,
               }}
             />
           )}
