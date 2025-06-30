@@ -35,6 +35,8 @@ export function copyEnvs() {
   const userPoolId = stackOutputs.find((output: any) => output.OutputKey === `${appName}UserPoolId${environment}`)?.OutputValue;
   const userPoolClientId = stackOutputs.find((output: any) => output.OutputKey === `${appName}UserPoolClientId${environment}`)?.OutputValue;
   const mediaUrl = stackOutputs.find((output: any) => output.OutputKey === `${appName}MediaUrl${environment}`)?.OutputValue;
+  const mediaBucketName = stackOutputs.find((output: any) => output.OutputKey === `${appName}MediaBucketName${environment}`)?.OutputValue;
+  const mediaDistributionId = stackOutputs.find((output: any) => output.OutputKey === `${appName}MediaDistributionId${environment}`)?.OutputValue;
   const distributionId = stackOutputs.find((output: any) => output.OutputKey === `${appName}DistributionId${environment}`)?.OutputValue;
   const bucketName = stackOutputs.find((output: any) => output.OutputKey === `${appName}WebAppBucketName${environment}`)?.OutputValue;
 
@@ -44,7 +46,9 @@ export function copyEnvs() {
   if (!userPoolClientId) missingVars.push(`${appName}UserPoolClientId${environment}`);
   if (!distributionId) missingVars.push(`${appName}DistributionId${environment}`);
   if (!mediaUrl) missingVars.push(`${appName}MediaUrl${environment}`);
-  if (!bucketName) missingVars.push(`${appName}BucketName${environment}`);
+  if (!mediaBucketName) missingVars.push(`${appName}MediaBucketName${environment}`);
+  if (!mediaDistributionId) missingVars.push(`${appName}MediaDistributionId${environment}`);
+  if (!bucketName) missingVars.push(`${appName}WebAppBucketName${environment}`);
 
   if (missingVars.length > 0) {
     throw new Error(`Missing stack output(s): ${missingVars.join(', ')}`);
@@ -56,7 +60,9 @@ VITE_REGION=eu-west-1
 VITE_USER_POOL_ID=${userPoolId}
 VITE_USER_POOL_CLIENT_ID=${userPoolClientId}
 VITE_MANDATORY_SIGN_IN=false
-VITE_MEDIA_URL=${mediaUrl || ''}
+VITE_MEDIA_URL=${mediaUrl}
+VITE_MEDIA_BUCKET_NAME=${mediaBucketName}
+VITE_MEDIA_DISTRIBUTION_ID=${mediaDistributionId}
   `;
 
   fs.writeFileSync(path.join(frontDir, 'popup-extension/.env'), envs);
@@ -68,6 +74,8 @@ VITE_MEDIA_URL=${mediaUrl || ''}
     userPoolId,
     userPoolClientId,
     mediaUrl,
+    mediaBucketName,
+    mediaDistributionId,
     distributionId,
     bucketName,
   }

@@ -1,5 +1,5 @@
 import { Break } from "../api-types";
-import _breaksFromSupabase from "./breaks.json";
+import _breaksFromSupabase from "./breaks/breaks.json";
 const breaksFromSupabase: any[] = _breaksFromSupabase;
 
 import { SkillUp } from "../api-types";
