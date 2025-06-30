@@ -198,7 +198,7 @@ export const useTheme = () => {
   }, []);
 
   const changeTheme = useCallback((theme: ThemeType) => {
-    if (themes[theme]) {
+    if (themes[theme] && theme !== currentThemeState) {
       console.log('🎨 Theme changing from', currentThemeState, 'to', theme);
       currentThemeState = theme;
       setCurrentTheme(theme);
@@ -207,7 +207,7 @@ export const useTheme = () => {
       // Notify all listeners
       notifyThemeChange();
     }
-  }, []);
+  }, [currentThemeState]);
 
   const getCurrentTheme = useCallback(() => themes[currentTheme], [currentTheme]);
 

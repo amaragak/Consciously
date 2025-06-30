@@ -20,6 +20,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
   const [showConfirmation, setShowConfirmation] = useState<boolean>(false);
   const [confirmationCode, setConfirmationCode] = useState<string>('');
+  const [imageLoaded, setImageLoaded] = useState(false);
   
   // Form fields
   const [name, setName] = useState<string>('');
@@ -31,10 +32,17 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
   const theme = useTheme();
   const currentTheme = theme.getCurrentTheme();
 
-  // Update authMode state when prop changes
+  // Handle image loading
   useEffect(() => {
-    setAuthMode(authMode);
-  }, [authMode]);
+    if (currentTheme.backgroundImage) {
+      setImageLoaded(false);
+      const img = new Image();
+      img.onload = () => setImageLoaded(true);
+      img.src = currentTheme.backgroundImage;
+    } else {
+      setImageLoaded(true);
+    }
+  }, [currentTheme.backgroundImage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,13 +251,13 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
       <div className={`w-full h-full border border-slate-200 flex flex-col overflow-hidden relative ${
         currentTheme.isDefault ? 'bg-gradient-to-br from-slate-50 to-slate-100' : ''
       }`}>
-        {/* Theme background with opacity - only for non-default themes */}
+        {/* Current theme background */}
         {currentTheme.backgroundImage && (
           <div 
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-cover bg-center transition-opacity duration-300 ease-in-out"
             style={{
               backgroundImage: `url("${currentTheme.backgroundImage}")`,
-              opacity: 1,
+              opacity: imageLoaded ? 1 : 0,
               zIndex: 0
             }}
           />
@@ -320,12 +328,12 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
           </div>
 
           {/* Form */}
-          <div className="flex-1 p-4 flex flex-col justify-center">
+          <div className="flex-1 p-4 flex flex-col">
             <form onSubmit={handleSubmit} className="space-y-4">
               {showConfirmation ? (
                 // Confirmation code input
                 <div>
-                  <label htmlFor="confirmationCode" className="block text-sm font-medium text-slate-700 mb-2">
+                  <label htmlFor="confirmationCode" className="block text-sm font-medium text-white mb-2">
                     Confirmation Code
                   </label>
                   <div className="relative">
@@ -341,7 +349,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
                       disabled={isLoading}
                     />
                   </div>
-                  <div className="mt-3 text-sm text-slate-600">
+                  <div className="mt-3 text-sm text-white">
                     Didn't receive the code?{" "}
                     <button
                       type="button"
@@ -359,7 +367,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
               ) : authMode === 'forgot-password' ? (
                 // Forgot password form
                 <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                  <label htmlFor="email" className="block text-sm font-medium text-white mb-2">
                     Email Address
                   </label>
                   <div className="relative">
@@ -376,7 +384,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
                       disabled={isLoading}
                     />
                   </div>
-                  <p className="mt-2 text-sm text-slate-600">
+                  <p className="mt-2 text-sm text-white">
                     We'll send you a reset code to your email address.
                   </p>
                 </div>
@@ -384,7 +392,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
                 // Reset password form
                 <>
                   <div>
-                    <label htmlFor="resetCode" className="block text-sm font-medium text-slate-700 mb-2">
+                    <label htmlFor="resetCode" className="block text-sm font-medium text-white mb-2">
                       Reset Code
                     </label>
                     <div className="relative">
@@ -403,7 +411,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
                     </div>
                   </div>
                   <div>
-                    <label htmlFor="newPassword" className="block text-sm font-medium text-slate-700 mb-2">
+                    <label htmlFor="newPassword" className="block text-sm font-medium text-white mb-2">
                       New Password
                     </label>
                     <div className="relative">
@@ -436,7 +444,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
                   {/* Name field - only for signup */}
                   {authMode === 'signup' && (
                     <div>
-                      <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-2">
+                      <label htmlFor="name" className="block text-sm font-medium text-white mb-2">
                         Full Name
                       </label>
                       <div className="relative">
@@ -458,7 +466,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
 
                   {/* Email field */}
                   <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+                    <label htmlFor="email" className="block text-sm font-medium text-white mb-2">
                       Email Address
                     </label>
                     <div className="relative">
@@ -478,8 +486,8 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
                   </div>
 
                   {/* Password field */}
-                  <div>
-                    <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
+                  <div className="relative">
+                    <label htmlFor="password" className="block text-sm font-medium text-white mb-2">
                       Password
                     </label>
                     <div className="relative">
@@ -506,20 +514,43 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
                     </div>
                     {/* Forgot Password Link - only show for signin */}
                     {authMode === 'signin' && (
-                      <div className="mt-2 text-right">
-                        <button
-                          type="button"
-                          onClick={goToForgotPassword}
-                          className="text-sm underline"
-                          style={{ 
-                            color: currentTheme.accentColor === 'indigo' ? '#6366f1' : currentTheme.accentColor === 'blue' ? '#3b82f6' : currentTheme.accentColor === 'emerald' ? '#10b981' : currentTheme.accentColor === 'purple' ? '#8b5cf6' : currentTheme.accentColor === 'cyan' ? '#06b6d4' : currentTheme.accentColor === 'green' ? '#22c55e' : '#6366f1'
-                          }}
-                        >
-                          Forgot Password?
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={goToForgotPassword}
+                        className="absolute right-0 top-2 text-sm underline"
+                        style={{ 
+                          color: currentTheme.accentColor === 'indigo' ? '#6366f1' : currentTheme.accentColor === 'blue' ? '#3b82f6' : currentTheme.accentColor === 'emerald' ? '#10b981' : currentTheme.accentColor === 'purple' ? '#8b5cf6' : currentTheme.accentColor === 'cyan' ? '#06b6d4' : currentTheme.accentColor === 'green' ? '#22c55e' : '#6366f1'
+                        }}
+                      >
+                        Forgot Password?
+                      </button>
                     )}
                   </div>
+
+                  {/* Invisible password field for sign-in to match sign-up spacing */}
+                  {authMode === 'signin' && (
+                    <div className="opacity-0 pointer-events-none">
+                      <label htmlFor="password-spacer" className="block text-sm font-medium text-white mb-2">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" size={18} />
+                        <input
+                          id="password-spacer"
+                          type="password"
+                          className="w-full pl-10 pr-12 py-3 border border-slate-300 rounded-xl"
+                          disabled
+                        />
+                        <button
+                          type="button"
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400"
+                          disabled
+                        >
+                          <Eye size={18} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
 
@@ -600,7 +631,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
               {/* Toggle mode button - only show for signin/signup when not in confirmation mode */}
               {!showConfirmation && (authMode === 'signin' || authMode === 'signup') && (
                 <div className="mt-4 text-center">
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-white">
                     {authMode === 'signup' ? "Already have an account?" : "Don't have an account yet?"}
                     <button
                       type="button"
@@ -619,7 +650,7 @@ const AuthComponent: React.FC<AuthComponentProps> = ({ onAuthSuccess }) => {
 
             {/* Footer */}
             <div className="mt-4 text-center">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-white">
                 By continuing, you agree to our Terms of Service and Privacy Policy
               </p>
             </div>
