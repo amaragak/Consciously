@@ -10,7 +10,9 @@
     "declarativeNetRequest",
     "background",
     "alarms",
-    "notifications"
+    "notifications",
+    "offscreen",
+    "scripting"
   ],
   "host_permissions": [
     "<all_urls>"

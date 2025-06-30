@@ -1,9 +1,9 @@
-// Service for managing background audio playback
+// Service for managing persistent audio playback via offscreen documents
 // This allows soundscapes to continue playing even when popup is closed
 
 export class BackgroundAudioService {
   
-  // Start playing a soundscape in the background
+  // Start playing a soundscape in the background via offscreen document
   static async playBackgroundSoundscape(soundscapeUrl: string, volume: number = 0.5): Promise<{ success: boolean; error?: string }> {
     try {
       const response = await chrome.runtime.sendMessage({
@@ -11,6 +11,8 @@ export class BackgroundAudioService {
         soundscapeUrl,
         volume
       });
+      
+
       
       return response;
     } catch (error: any) {
@@ -25,6 +27,8 @@ export class BackgroundAudioService {
       const response = await chrome.runtime.sendMessage({
         action: 'stopBackgroundSoundscape'
       });
+      
+
       
       return response;
     } catch (error: any) {
@@ -55,6 +59,8 @@ export class BackgroundAudioService {
         action: 'pauseBackgroundSoundscape'
       });
       
+
+      
       return response;
     } catch (error: any) {
       console.error('Error pausing background soundscape:', error);
@@ -69,6 +75,8 @@ export class BackgroundAudioService {
         action: 'resumeBackgroundSoundscape'
       });
       
+
+      
       return response;
     } catch (error: any) {
       console.error('Error resuming background soundscape:', error);
@@ -76,25 +84,18 @@ export class BackgroundAudioService {
     }
   }
   
-  // Get current status of background soundscape
-  static async getBackgroundSoundscapeStatus(): Promise<{
-    isPlaying: boolean;
-    currentUrl: string | null;
-    volume: number;
-  }> {
+  // Check if background audio is active (simplified since popup manages state)
+  static async isBackgroundAudioActive(): Promise<boolean> {
     try {
       const response = await chrome.runtime.sendMessage({
-        action: 'getBackgroundSoundscapeStatus'
+        action: 'checkOffscreenExists'
       });
-      
-      return response;
+      return response?.offscreenExists || false;
     } catch (error: any) {
-      console.error('Error getting background soundscape status:', error);
-      return {
-        isPlaying: false,
-        currentUrl: null,
-        volume: 0
-      };
+      console.error('❌ BackgroundAudioService: Error checking if active:', error);
+      return false;
     }
   }
+
+
 } 

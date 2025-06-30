@@ -29,7 +29,7 @@ export const useUserData = () => {
     try {
       // Load break library
       const breaksResult = await BreaksService.getAllBreaks();
-      console.log('breaksResult', breaksResult);
+
       if (breaksResult.success && breaksResult.data) {
         setBreakLibrary(breaksResult.data);
       }
@@ -41,21 +41,51 @@ export const useUserData = () => {
         // Apply preferences to state
         setSoundEnabled(preferencesResult.data.soundEnabled);
         setVolume(preferencesResult.data.volume);
-        setActiveSound(preferencesResult.data.selectedSounds[0] || '');
         setPassiveStashing(preferencesResult.data.passiveStashing);
         setExpandedSoundCard(preferencesResult.data.expandedSoundCard);
         setExpandedGroups(preferencesResult.data.expandedGroups);
       }
 
+      // Sync with offscreen document status to get actual playing state
+      // Add a small delay to ensure storage is ready
+      setTimeout(async () => {
+        await syncWithStoredState();
+      }, 100);
+      
+      // Also sync again after a longer delay as backup
+      setTimeout(async () => {
+        await syncWithStoredState();
+      }, 1000);
+
       // Load user name
       const name = await AuthService.getCurrentUserName();
       setUserName(name);
     } catch (error) {
-      console.error('Error loading initial data:', error);
+      // Silent error handling
     } finally {
       setIsLoading(false);
     }
   };
+
+  // Sync UI state from chrome storage (popup is main state manager)
+  const syncWithStoredState = async () => {
+    try {
+      // Get active sound from chrome storage
+      const result = await chrome.storage.local.get(['activeSound']);
+      const storedSound = result.activeSound || '';
+      
+      if (storedSound) {
+        setActiveSound(storedSound);
+        setSoundMuted(false);
+      } else {
+        setActiveSound('');
+      }
+    } catch (error) {
+      setActiveSound('');
+    }
+  };
+
+
 
   // Sound management functions
   const toggleSound = async (soundName: string): Promise<void> => {
@@ -64,17 +94,41 @@ export const useUserData = () => {
       setActiveSound('');
       MediaPlayerService.stop();
       await BackgroundAudioService.stopBackgroundSoundscape();
+      
+      // Clear from chrome storage
+      await chrome.storage.local.remove(['activeSound']);
+      
+      // Save to preferences
+      await UserPreferencesService.updateSoundPreferences({
+        soundEnabled,
+        volume,
+        selectedSounds: []
+      });
     } else {
       // Turn on new sound (turns off previous)
       setActiveSound(soundName);
       setSoundMuted(false);
+      
+      // Save to chrome storage IMMEDIATELY
+      await chrome.storage.local.set({ activeSound: soundName });
+      
+      // Save to preferences
+      try {
+        await UserPreferencesService.updateSoundPreferences({
+          soundEnabled,
+          volume,
+          selectedSounds: [soundName]
+        });
+      } catch (prefError) {
+        // Continue anyway - chrome storage is the primary source
+      }
       
       // Create a mock break activity for the soundscape
       const soundscapeBreak: BreakActivity = {
         breakId: `soundscape-${soundName.toLowerCase()}`,
         title: `${soundName} Soundscape`,
         description: `Ambient ${soundName.toLowerCase()} sounds`,
-        duration: 30, // 30 minutes default
+        duration: 30,
         type: 'audio',
         breakType: 'Mindfulness',
         category: 'Ambient',
@@ -87,12 +141,17 @@ export const useUserData = () => {
       const soundscapeType = determineSoundscapeType(soundName);
       const soundscapeUrl = `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
       
-      // Play the soundscape in background for persistent playback
-      console.log(`Starting background soundscape: ${soundName} -> ${soundscapeUrl}`);
-      await BackgroundAudioService.playBackgroundSoundscape(soundscapeUrl, volume / 100);
-      
-      // Also play through MediaPlayerService for immediate feedback
-      await MediaPlayerService.playAudio(soundscapeBreak);
+      try {
+        // Play the soundscape in background for persistent playback
+        const result = await BackgroundAudioService.playBackgroundSoundscape(soundscapeUrl, volume / 100);
+        
+        if (result.success) {
+          // Also play through MediaPlayerService for immediate feedback
+          await MediaPlayerService.playAudio(soundscapeBreak);
+        }
+      } catch (error) {
+        // Audio failed but keep UI state since it's saved
+      }
     }
   };
 
@@ -126,6 +185,22 @@ export const useUserData = () => {
     });
   };
 
+  const clearActiveSound = async (): Promise<void> => {
+    setActiveSound('');
+    MediaPlayerService.stop();
+    await BackgroundAudioService.stopBackgroundSoundscape();
+    
+    // Clear from chrome storage
+    await chrome.storage.local.remove(['activeSound']);
+    
+    // Save to preferences
+    await UserPreferencesService.updateSoundPreferences({
+      soundEnabled,
+      volume,
+      selectedSounds: []
+    });
+  };
+
   const handleVolumeChange = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const newVolume = Number(event.target.value);
     setVolume(newVolume);
@@ -155,6 +230,15 @@ export const useUserData = () => {
   // Load data on mount
   useEffect(() => {
     loadInitialData();
+    
+    // Sync with stored state with multiple attempts to ensure proper sync
+    const syncAttempts = [200, 800, 1500, 3000];
+    
+    syncAttempts.forEach((delay, index) => {
+      setTimeout(async () => {
+        await syncWithStoredState();
+      }, delay);
+    });
   }, []);
 
   // Update active sound index for animation
@@ -183,9 +267,11 @@ export const useUserData = () => {
     setActiveSound,
     toggleSound,
     toggleSoundMute,
+    clearActiveSound,
     handleVolumeChange,
     updatePassiveStashing,
     setExpandedGroups,
-    loadInitialData
+    loadInitialData,
+    syncWithStoredState
   };
 }; 

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🔄 Popup-Overlay Sync Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 30px;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .test-step {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border-left: 4px solid #4CAF50;
+        }
+        .expected {
+            background: rgba(76, 175, 80, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .console-logs {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            margin: 10px 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .sync-issue {
+            background: rgba(255, 152, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #FF9800;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Popup-Overlay Sync Test</h1>
+        <p>Test to ensure the popup extension and web overlay stay in sync</p>
+
+        <div class="test-step">
+            <h2>📋 Test Procedure</h2>
+            <ol>
+                <li><strong>Reload the extension</strong> (chrome://extensions/)</li>
+                <li><strong>Open DevTools</strong> on this page (F12)</li>
+                <li><strong>Click Rain in popup</strong> → Should see overlay appear</li>
+                <li><strong>Close popup</strong> → Overlay should remain</li>
+                <li><strong>Reopen popup</strong> → Rain card should be highlighted</li>
+                <li><strong>Click Rain again</strong> → Should stop audio and hide overlay</li>
+                <li><strong>Reopen popup</strong> → No card should be highlighted</li>
+            </ol>
+        </div>
+
+        <div class="expected">
+            <h3>✅ Expected Sync Behavior</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr style="background: rgba(255,255,255,0.1);">
+                    <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Scenario</th>
+                    <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Popup State</th>
+                    <th style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Overlay State</th>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Start Rain</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Rain card highlighted</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">🌧️ overlay visible</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Close popup</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">N/A (closed)</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">🌧️ overlay still visible</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Reopen popup</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Rain card highlighted</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">🌧️ overlay still visible</td>
+                </tr>
+                <tr>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Stop Rain</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">No card highlighted</td>
+                    <td style="padding: 8px; border: 1px solid rgba(255,255,255,0.2);">Overlay hidden</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="sync-issue">
+            <h3>🔧 Previous Issues (Now Fixed)</h3>
+            <ul>
+                <li><strong>UI State Loss:</strong> Rain card would unselect itself after starting</li>
+                <li><strong>Sync Failure:</strong> Popup wouldn't show correct state when reopened</li>
+                <li><strong>Overlay Not Appearing:</strong> Content script injection issues</li>
+                <li><strong>Status Undefined:</strong> Offscreen document returning invalid data</li>
+            </ul>
+        </div>
+
+        <div class="test-step">
+            <h2>🔍 Debug Console Messages</h2>
+            <p>Look for these messages in the console to verify sync is working:</p>
+            
+            <h4>When Starting Rain:</h4>
+            <div class="console-logs">
+🎵 Toggle sound called: Rain, current active: <br>
+🎶 Turning on sound: Rain<br>
+🎧 Starting background soundscape: Rain -> https://...<br>
+📊 Offscreen getStatus called, returning: {isPlaying: true, currentUrl: "...", volume: 0.5}<br>
+✅ Content script injected and overlay shown on tab X<br>
+✅ Sound Rain setup complete
+            </div>
+
+            <h4>When Reopening Popup:</h4>
+            <div class="console-logs">
+🔄 Extension opened, syncing with current audio state...<br>
+🔄 Sync attempt 1/4 after 100ms<br>
+🔍 Getting offscreen status...<br>
+📄 Offscreen document exists: true<br>
+📊 Raw offscreen status response: {isPlaying: true, currentUrl: "...", volume: 0.5}<br>
+📊 Processed offscreen status: {isPlaying: true, currentUrl: "...", volume: 0.5}<br>
+🎵 Audio is playing, extracting sound name from URL: ...<br>
+🔍 Extracted sound name: Rain<br>
+✅ Setting active sound to: Rain<br>
+🎯 Synced active sound: Rain
+            </div>
+
+            <h4>When Stopping Rain:</h4>
+            <div class="console-logs">
+🎵 Toggle sound called: Rain, current active: Rain<br>
+🔇 Turning off sound<br>
+📊 Offscreen getStatus called, returning: {isPlaying: false, currentUrl: null, volume: 0.5}<br>
+🔇 Confirmed no audio playing, clearing active sound
+            </div>
+        </div>
+
+        <div class="test-step">
+            <h2>🎯 What We Fixed</h2>
+            <ul>
+                <li><strong>Multiple Sync Attempts:</strong> 4 sync attempts at 100ms, 500ms, 1000ms, 2000ms</li>
+                <li><strong>Extension Open Sync:</strong> Manual sync trigger when popup reopens</li>
+                <li><strong>Offscreen Document Check:</strong> Verify offscreen document exists before querying</li>
+                <li><strong>Robust URL Extraction:</strong> Multiple methods to extract sound name from URL</li>
+                <li><strong>State Preservation:</strong> Don't reset UI state on errors</li>
+                <li><strong>Explicit Boolean Checks:</strong> Use `=== true` instead of truthy checks</li>
+            </ul>
+        </div>
+
+        <div class="test-step">
+            <h2>⚠️ If Sync Still Fails</h2>
+            <p>Check for these error patterns:</p>
+            <ul>
+                <li><strong>"📄 No offscreen document"</strong> - Audio not actually playing</li>
+                <li><strong>"❌ Invalid URL provided"</strong> - URL extraction failing</li>
+                <li><strong>"⚠️ Invalid offscreen status"</strong> - Offscreen returning bad data</li>
+                <li><strong>"🔄 Sync failed, keeping current UI state"</strong> - Sync error, but state preserved</li>
+            </ul>
+        </div>
+
+        <h2>🎵 Current Status</h2>
+        <p id="status">Waiting for extension interaction...</p>
+    </div>
+
+    <script>
+        console.log('🔄 Sync test page loaded');
+        
+        // Monitor for overlay changes
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.type === 'childList') {
+                    const overlay = document.getElementById('conciously-sound-overlay');
+                    const status = document.getElementById('status');
+                    if (overlay) {
+                        status.textContent = '✅ Overlay is visible - audio should be playing';
+                        status.style.color = '#4CAF50';
+                        console.log('✅ Overlay detected on page');
+                    } else {
+                        status.textContent = '⭕ No overlay - no audio should be playing';
+                        status.style.color = '#FF9800';
+                        console.log('⭕ No overlay on page');
+                    }
+                }
+            });
+        });
+        
+        observer.observe(document.body, { childList: true, subtree: true });
+        
+        // Check initial state
+        setTimeout(() => {
+            const overlay = document.getElementById('conciously-sound-overlay');
+            const status = document.getElementById('status');
+            if (overlay) {
+                status.textContent = '✅ Overlay already present - audio is playing';
+                status.style.color = '#4CAF50';
+            } else {
+                status.textContent = '⭕ No overlay present - no audio playing';
+                status.style.color = '#FF9800';
+            }
+        }, 1000);
+    </script>
+</body>
+</html> 

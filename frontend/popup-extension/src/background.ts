@@ -1,7 +1,38 @@
 // Background script for Chrome extension
-// Global audio element for persistent playback
-let backgroundAudio: HTMLAudioElement | null = null;
-let currentSoundscapeUrl: string | null = null;
+// Offscreen document management for persistent audio
+let offscreenDocumentCreated = false;
+
+async function createOffscreenDocument() {
+  if (offscreenDocumentCreated) {
+    return;
+  }
+
+  try {
+    await chrome.offscreen.createDocument({
+      url: chrome.runtime.getURL('offscreen.html'),
+      reasons: [chrome.offscreen.Reason.AUDIO_PLAYBACK],
+      justification: 'Persistent soundscape audio playback for focus sessions'
+    });
+    offscreenDocumentCreated = true;
+    console.log('Offscreen document created for audio playback');
+  } catch (error) {
+    console.error('Error creating offscreen document:', error);
+  }
+}
+
+async function closeOffscreenDocument() {
+  if (!offscreenDocumentCreated) {
+    return;
+  }
+
+  try {
+    await chrome.offscreen.closeDocument();
+    offscreenDocumentCreated = false;
+    console.log('Offscreen document closed');
+  } catch (error) {
+    console.error('Error closing offscreen document:', error);
+  }
+}
 
 chrome.runtime.onInstalled.addListener(() => {
   console.log('conciously Extension installed');
@@ -121,7 +152,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 // Handle tab stashing
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
+  console.log('🔧 Background script received message:', request.action);
+  
   if (request.action === 'stashTabs') {
     chrome.tabs.query({currentWindow: true}, (tabs) => {
       const tabsToStash = tabs.filter(tab => 
@@ -196,80 +229,115 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     sendResponse({success: true});
   }
   
-  // Handle background soundscape playback
+  // Handle offscreen soundscape playback
   if (request.action === 'playBackgroundSoundscape') {
-    const { soundscapeUrl, volume } = request;
+    await createOffscreenDocument();
     
-    // Stop current audio if playing
-    if (backgroundAudio) {
-      backgroundAudio.pause();
-      backgroundAudio = null;
-    }
-    
-    // Create new audio element for background playback
-    backgroundAudio = new Audio(soundscapeUrl);
-    backgroundAudio.loop = true;
-    backgroundAudio.volume = volume || 0.5;
-    currentSoundscapeUrl = soundscapeUrl;
-    
-    backgroundAudio.play().then(() => {
-      console.log('Background soundscape started:', soundscapeUrl);
-      sendResponse({success: true});
-    }).catch((error) => {
-      console.error('Error playing background soundscape:', error);
+    try {
+      // Send message directly to offscreen document
+      const response = await chrome.runtime.sendMessage({
+        action: 'playOffscreenSoundscape',
+        soundscapeUrl: request.soundscapeUrl,
+        volume: request.volume || 0.5
+      });
+      
+      // If successful, store sound info for overlay management
+      if (response.success) {
+        const soundName = extractSoundNameFromUrl(request.soundscapeUrl);
+        if (soundName) {
+          // Store current sound in chrome storage
+          await chrome.storage.local.set({ 
+            currentPlayingSound: soundName,
+            overlayEnabled: true 
+          });
+          
+          // Check if popup is open before showing overlay
+          setTimeout(() => checkAndShowOverlay(), 1000);
+        }
+      }
+      
+      sendResponse(response);
+    } catch (error: any) {
       sendResponse({success: false, error: error.message});
-    });
-    
-    return true; // Keep message channel open for async response
+    }
+    return true;
   }
   
   if (request.action === 'stopBackgroundSoundscape') {
-    if (backgroundAudio) {
-      backgroundAudio.pause();
-      backgroundAudio = null;
-      currentSoundscapeUrl = null;
-      console.log('Background soundscape stopped');
+    try {
+      const response = await chrome.runtime.sendMessage({
+        action: 'stopOffscreenSoundscape'
+      });
+      
+      // If successful, hide overlay on all tabs
+      if (response.success) {
+        await hideOverlayOnAllTabs();
+      }
+      
+      sendResponse(response);
+    } catch (error: any) {
+      sendResponse({success: false, error: error.message});
     }
-    sendResponse({success: true});
+    return true;
   }
   
   if (request.action === 'setBackgroundSoundscapeVolume') {
-    if (backgroundAudio) {
-      backgroundAudio.volume = Math.max(0, Math.min(1, request.volume));
-      console.log('Background soundscape volume set to:', request.volume);
+    try {
+      const response = await chrome.runtime.sendMessage({
+        action: 'setOffscreenVolume',
+        volume: request.volume
+      });
+      sendResponse(response);
+    } catch (error: any) {
+      sendResponse({success: false, error: error.message});
     }
-    sendResponse({success: true});
+    return true;
   }
   
   if (request.action === 'pauseBackgroundSoundscape') {
-    if (backgroundAudio) {
-      backgroundAudio.pause();
-      console.log('Background soundscape paused');
+    try {
+      const response = await chrome.runtime.sendMessage({
+        action: 'pauseOffscreenSoundscape'
+      });
+      
+      // If successful, update overlay mute state on all tabs
+      if (response.success) {
+        await updateOverlayMuteStateOnAllTabs(true);
+      }
+      
+      sendResponse(response);
+    } catch (error: any) {
+      sendResponse({success: false, error: error.message});
     }
-    sendResponse({success: true});
+    return true;
   }
   
   if (request.action === 'resumeBackgroundSoundscape') {
-    if (backgroundAudio) {
-      backgroundAudio.play().then(() => {
-        console.log('Background soundscape resumed');
-        sendResponse({success: true});
-      }).catch((error) => {
-        console.error('Error resuming background soundscape:', error);
-        sendResponse({success: false, error: error.message});
+    try {
+      const response = await chrome.runtime.sendMessage({
+        action: 'resumeOffscreenSoundscape'
       });
-    } else {
-      sendResponse({success: false, error: 'No background audio to resume'});
+      
+      // If successful, update overlay mute state on all tabs
+      if (response.success) {
+        await updateOverlayMuteStateOnAllTabs(false);
+      }
+      
+      sendResponse(response);
+    } catch (error: any) {
+      sendResponse({success: false, error: error.message});
     }
-    return true; // Keep message channel open for async response
+    return true;
   }
   
-  if (request.action === 'getBackgroundSoundscapeStatus') {
-    sendResponse({
-      isPlaying: backgroundAudio ? !backgroundAudio.paused : false,
-      currentUrl: currentSoundscapeUrl,
-      volume: backgroundAudio ? backgroundAudio.volume : 0
-    });
+  if (request.action === 'checkOffscreenExists') {
+    try {
+      const exists = await chrome.offscreen.hasDocument();
+      sendResponse({ offscreenExists: exists });
+    } catch (error) {
+      sendResponse({ offscreenExists: false });
+    }
+    return true;
   }
 });
 
@@ -316,10 +384,177 @@ function updateBlockingRules(siteGroups: any, blockerMode: string, enabledSites:
   }).catch(console.error);
 }
 
+// Track popup state
+let isPopupOpen = false;
+
 // Handle extension icon click
 chrome.action.onClicked.addListener(() => {
-  // This is handled by the popup, but we can add additional logic here if needed
-  console.log('Extension icon clicked');
+  isPopupOpen = true;
+  // Hide overlay when popup opens
+  hideOverlayOnAllTabs();
 });
+
+// Detect when popup closes
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === 'popup') {
+    isPopupOpen = true;
+    // Hide overlay when popup connects
+    hideOverlayOnAllTabs();
+    
+    port.onDisconnect.addListener(() => {
+      isPopupOpen = false;
+      // Show overlay when popup disconnects (after a small delay)
+      setTimeout(() => checkAndShowOverlay(), 500);
+    });
+  }
+});
+
+// Function to check if overlay should be shown
+async function checkAndShowOverlay() {
+  if (!isPopupOpen) {
+    try {
+      const result = await chrome.storage.local.get(['currentPlayingSound', 'overlayEnabled']);
+      if (result.currentPlayingSound && result.overlayEnabled) {
+        await showOverlayOnAllTabs(result.currentPlayingSound, false);
+      }
+    } catch (error) {
+      // Silent error handling
+    }
+  }
+}
+
+// Helper function to extract sound name from URL
+function extractSoundNameFromUrl(url: string): string | null {
+  try {
+    const urlParts = url.split('/');
+    const filename = urlParts[urlParts.length - 1];
+    const soundType = filename.replace(/\d+\.mp3$/, '');
+    
+    const typeToName: { [key: string]: string } = {
+      'rain': 'Rain',
+      'forest': 'Forest',
+      'ocean': 'Ocean',
+      'fire': 'Campfire',
+      'wind': 'Wind',
+      'birds': 'Birds',
+      'stream': 'Stream'
+    };
+    
+    return typeToName[soundType] || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Helper function to show overlay on all tabs
+async function showOverlayOnAllTabs(soundName: string, isMuted: boolean): Promise<void> {
+  try {
+    console.log('🌐 Getting all tabs for overlay injection...');
+    const tabs = await chrome.tabs.query({});
+    console.log(`📋 Found ${tabs.length} tabs`);
+    
+    let successCount = 0;
+    let errorCount = 0;
+    
+    for (const tab of tabs) {
+      if (tab.id && tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://') && !tab.url.startsWith('moz-extension://')) {
+        try {
+          console.log(`📤 Injecting overlay on tab ${tab.id}: ${tab.url}`);
+          
+          // First try to send message to existing content script
+          try {
+            await chrome.tabs.sendMessage(tab.id, {
+              action: 'showSoundOverlay',
+              soundName,
+              isMuted
+            });
+            successCount++;
+            console.log(`✅ Overlay injected successfully on tab ${tab.id}`);
+          } catch (messageError) {
+            console.log(`🔄 Content script not found on tab ${tab.id}, injecting...`);
+            
+            // If content script doesn't exist, inject it programmatically
+            try {
+              await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                files: ['assets/content.ts-CqUyo3Ww.js']
+              });
+              
+              // Wait a moment for the script to load
+              await new Promise(resolve => setTimeout(resolve, 100));
+              
+              // Now try to send the message again
+              await chrome.tabs.sendMessage(tab.id, {
+                action: 'showSoundOverlay',
+                soundName,
+                isMuted
+              });
+              
+              successCount++;
+              console.log(`✅ Content script injected and overlay shown on tab ${tab.id}`);
+            } catch (injectError) {
+              errorCount++;
+              console.log(`⚠️ Could not inject content script on tab ${tab.id}:`, injectError);
+            }
+          }
+        } catch (error) {
+          errorCount++;
+          console.log(`⚠️ Could not inject overlay on tab ${tab.id} (${tab.url}):`, error);
+        }
+      } else {
+        console.log(`⏭️ Skipping tab ${tab.id}: ${tab.url} (system tab)`);
+      }
+    }
+    
+    console.log(`🎯 Overlay injection summary: ${successCount} success, ${errorCount} errors`);
+  } catch (error) {
+    console.error('❌ Error showing overlay on all tabs:', error);
+  }
+}
+
+// Helper function to hide overlay on all tabs
+async function hideOverlayOnAllTabs(): Promise<void> {
+  try {
+    const tabs = await chrome.tabs.query({});
+    
+    for (const tab of tabs) {
+      if (tab.id) {
+        try {
+          await chrome.tabs.sendMessage(tab.id, {
+            action: 'hideSoundOverlay'
+          });
+        } catch (error) {
+          // Ignore errors for tabs that don't have content script
+          console.log(`Could not send hide overlay message to tab ${tab.id}`);
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error hiding overlay on all tabs:', error);
+  }
+}
+
+// Helper function to update overlay mute state on all tabs
+async function updateOverlayMuteStateOnAllTabs(isMuted: boolean): Promise<void> {
+  try {
+    const tabs = await chrome.tabs.query({});
+    
+    for (const tab of tabs) {
+      if (tab.id) {
+        try {
+          await chrome.tabs.sendMessage(tab.id, {
+            action: 'updateSoundOverlayMuteState',
+            isMuted
+          });
+        } catch (error) {
+          // Ignore errors for tabs that don't have content script
+          console.log(`Could not send mute state update to tab ${tab.id}`);
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error updating overlay mute state on all tabs:', error);
+  }
+}
 
 export {}; 

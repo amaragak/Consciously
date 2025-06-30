@@ -12,7 +12,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        popup: 'index.html'
+        popup: 'index.html',
+        offscreen: 'offscreen.html'
       }
     }
   },

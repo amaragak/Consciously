@@ -19,6 +19,7 @@ import SiteBlockerPanel from './SiteBlockerPanel';
 import BreaksPanel from './BreaksPanel';
 import SettingsPanel from './SettingsPanel';
 import MediaPlayerComponent from './MediaPlayerComponent';
+// import SoundOverlay from './SoundOverlay';
 
 interface ConciouslyExtensionProps {
   onLogout: () => void;
@@ -47,6 +48,9 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
 
   // Initialize data on mount
   useEffect(() => {
+    // Connect to background script to signal popup is open
+    const port = chrome.runtime.connect({ name: 'popup' });
+    
     const initializeApp = async () => {
       // Load notification settings
       await notifications.loadNotificationSettings();
@@ -55,11 +59,19 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
       if (userData.breakLibrary.length > 0) {
         await timer.loadTimerState(userData.breakLibrary);
       }
+      
+      // Trigger sync to ensure UI reflects current audio state
+      userData.syncWithStoredState();
     };
 
     if (!userData.isLoading) {
       initializeApp();
     }
+    
+    // Cleanup on unmount
+    return () => {
+      port.disconnect();
+    };
   }, [userData.isLoading, userData.breakLibrary.length]);
 
   // Refresh active tabs when tab stash panel is active
@@ -251,7 +263,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
                 activeSound={userData.activeSound}
                 onToggleSound={userData.toggleSound}
                 onToggleSoundEnabled={() => userData.setSoundEnabled(!userData.soundEnabled)}
-                onClearActiveSound={() => userData.setActiveSound('')}
+                onClearActiveSound={userData.clearActiveSound}
               />
         )}
 
@@ -310,7 +322,9 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
             )}
               </div>
                 </div>
-                      </div>
+        
+
+      </div>
     </>
   );
 };
