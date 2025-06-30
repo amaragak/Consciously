@@ -25,31 +25,161 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     checkAndApplyBlocking(request.siteGroups, request.blockerMode, request.enabledSites);
     sendResponse({success: true});
   }
+
+  if (request.action === 'showBreakReminder') {
+    // Show break reminder overlay
+    showBreakReminderOverlay(request.message, request.type);
+    sendResponse({success: true});
+  }
 });
 
 // Play notification sound
 function playNotificationSound() {
   try {
-    // Create and play a simple notification sound
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
-    
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-    
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-    oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
-    
-    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-    
-    oscillator.start(audioContext.currentTime);
-    oscillator.stop(audioContext.currentTime + 0.3);
+    // Play the mp3 notification sound
+    const audio = new Audio(chrome.runtime.getURL('notification.mp3'));
+    audio.volume = 0.5;
+    audio.play().catch((error) => {
+      console.log('Audio play failed, falling back to generated sound:', error);
+      
+      // Fallback to generated audio if mp3 fails
+      try {
+        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+        oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+        
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+      } catch (fallbackError) {
+        console.error('Both audio methods failed:', fallbackError);
+      }
+    });
   } catch (error) {
     console.error('Error playing notification sound:', error);
   }
+}
+
+// Show break reminder overlay notification
+function showBreakReminderOverlay(message: string, type: string) {
+  // Remove existing overlay if present
+  const existingOverlay = document.getElementById('conciously-break-reminder');
+  if (existingOverlay) {
+    existingOverlay.remove();
+  }
+
+  const overlay = document.createElement('div');
+  overlay.id = 'conciously-break-reminder';
+  
+  // Get appropriate colors based on type
+  const getOverlayStyles = (type: string) => {
+    switch (type) {
+      case 'test':
+        return {
+          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+          icon: '🧪'
+        };
+      case '5min':
+        return {
+          background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+          icon: '⏰'
+        };
+      case '1min':
+        return {
+          background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+          icon: '🚨'
+        };
+      default:
+        return {
+          background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+          icon: '📢'
+        };
+    }
+  };
+
+  const styles = getOverlayStyles(type);
+  
+  overlay.innerHTML = `
+    <div style="
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: ${styles.background};
+      color: white;
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      z-index: 999999;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      min-width: 280px;
+      max-width: 400px;
+      animation: slideInRight 0.3s ease-out;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    ">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 24px;">${styles.icon}</span>
+        <div>
+          <div style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">
+            Conciously Reminder
+          </div>
+          <div style="font-size: 14px; opacity: 0.95;">
+            ${message}
+          </div>
+        </div>
+      </div>
+    </div>
+    <style>
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      
+      @keyframes fadeOut {
+        from {
+          opacity: 1;
+          transform: translateX(0);
+        }
+        to {
+          opacity: 0;
+          transform: translateX(100%);
+        }
+      }
+    </style>
+  `;
+  
+  document.body.appendChild(overlay);
+  
+  // Auto-remove after 5 seconds with fade out animation
+  setTimeout(() => {
+    const overlayElement = overlay.querySelector('div') as HTMLElement;
+    if (overlayElement) {
+      overlayElement.style.animation = 'fadeOut 0.3s ease-in forwards';
+      setTimeout(() => {
+        if (overlay && overlay.parentNode) {
+          overlay.remove();
+        }
+      }, 300);
+    }
+  }, 5000);
+  
+  console.log(`Break reminder overlay shown: ${message}`);
 }
 
 // Monitor page focus for productivity tracking

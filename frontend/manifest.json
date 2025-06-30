@@ -9,7 +9,8 @@
     "activeTab",
     "declarativeNetRequest",
     "background",
-    "alarms"
+    "alarms",
+    "notifications"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -30,7 +31,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["src/*"],
+      "resources": ["src/*", "notification.mp3"],
       "matches": ["<all_urls>"]
     }
   ],
