@@ -63,3 +63,19 @@ temp/
 
 # Turbo
 .turbo
+
+# Additional build outputs
+/dist/
+/.vite/
+
+# Environment files (more specific)
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# OS files
+Thumbs.db
+
+# IDE files
+*~

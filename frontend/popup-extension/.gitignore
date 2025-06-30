@@ -1,41 +1,48 @@
-# Dependencies
-node_modules/
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+
+# build outputs
+/dist/
+/build/
+/out/
+/.next/
+/.open-next/
+
+# production
+/build
+
+# debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+.pnpm-debug.log*
 
-# Build outputs
-dist/
-build/
-.next/
-out/
-.vercel/
-.netlify/
-
-# Environment variables
-.env
+# env files
+.env*
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
-# IDE and editor files
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# OS generated files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
 
 # Logs
 logs
@@ -50,12 +57,7 @@ pids
 # Coverage directory used by tools like istanbul
 coverage/
 *.lcov
-
-# nyc test coverage
 .nyc_output
-
-# Dependency directories
-jspm_packages/
 
 # Optional npm cache directory
 .npm
@@ -63,80 +65,25 @@ jspm_packages/
 # Optional eslint cache
 .eslintcache
 
-# Optional stylelint cache
-.stylelintcache
-
-# Microbundle cache
-.rpt2_cache/
-.rts2_cache_cjs/
-.rts2_cache_es/
-.rts2_cache_umd/
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# parcel-bundler cache (https://parceljs.org/)
-.cache
-.parcel-cache
-
-# Next.js build output
-.next
-
-# Nuxt.js build / generate output
-.nuxt
-dist
-
-# Gatsby files
-.cache/
-public
-
-# Storybook build outputs
-.out
-.storybook-out
-
 # Temporary folders
 tmp/
 temp/
 
-# Vite
-.vite/
-
-# TypeScript
-*.tsbuildinfo
-
-# Sentry Config File
-.sentryclirc
-
 # Turbo
 .turbo
 
-# Vercel
-.vercel
-
-# Tauri
-src-tauri/target/
-
-# Electron
-dist_electron/
-
-# Chrome Extension specific
+# Extension specific
+/extension/
 *.crx
 *.pem
 *.zip
 
-# Local development
-.local
+# Vite
+.vite/
 
-# Testing
-coverage/
-.nyc_output/
+# Rollup
+.rollup.cache/
 
-# Misc
-*.tgz
-*.tar.gz 
+# Parcel
+.parcel-cache/
+.cache/

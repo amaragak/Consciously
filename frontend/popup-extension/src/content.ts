@@ -1,7 +1,12 @@
-// Content script for Conciously Extension
-console.log('Conciously Extension content script loaded');
+// Content script for conciously Extension
+console.log('conciously Extension content script loaded');
 
-// Listen for messages from background script
+let currentBlockingState = {
+  shouldBlock: false,
+  checkedAt: 0
+};
+
+// Listen for messages from background script and extension popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'playNotificationSound') {
     playNotificationSound();
@@ -13,31 +18,168 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     const currentDomain = window.location.hostname;
     sendResponse({domain: currentDomain});
   }
+
+  if (request.action === 'updateBlockingRules') {
+    // Update blocking rules and check if current site should be blocked
+    console.log('Received blocking rules update:', request);
+    checkAndApplyBlocking(request.siteGroups, request.blockerMode, request.enabledSites);
+    sendResponse({success: true});
+  }
+
+  if (request.action === 'showBreakReminder') {
+    // Show break reminder overlay
+    showBreakReminderOverlay(request.message, request.type);
+    sendResponse({success: true});
+  }
 });
 
 // Play notification sound
 function playNotificationSound() {
   try {
-    // Create and play a simple notification sound
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-    const oscillator = audioContext.createOscillator();
-    const gainNode = audioContext.createGain();
-    
-    oscillator.connect(gainNode);
-    gainNode.connect(audioContext.destination);
-    
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-    oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
-    oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
-    
-    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-    
-    oscillator.start(audioContext.currentTime);
-    oscillator.stop(audioContext.currentTime + 0.3);
+    // Play the mp3 notification sound
+    const audio = new Audio(chrome.runtime.getURL('notification.mp3'));
+    audio.volume = 0.5;
+    audio.play().catch((error) => {
+      console.log('Audio play failed, falling back to generated sound:', error);
+      
+      // Fallback to generated audio if mp3 fails
+      try {
+        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+        oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+        
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+      } catch (fallbackError) {
+        console.error('Both audio methods failed:', fallbackError);
+      }
+    });
   } catch (error) {
     console.error('Error playing notification sound:', error);
   }
+}
+
+// Show break reminder overlay notification
+function showBreakReminderOverlay(message: string, type: string) {
+  // Remove existing overlay if present
+  const existingOverlay = document.getElementById('conciously-break-reminder');
+  if (existingOverlay) {
+    existingOverlay.remove();
+  }
+
+  const overlay = document.createElement('div');
+  overlay.id = 'conciously-break-reminder';
+  
+  // Get appropriate colors based on type
+  const getOverlayStyles = (type: string) => {
+    switch (type) {
+      case 'test':
+        return {
+          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+          icon: '🧪'
+        };
+      case '5min':
+        return {
+          background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+          icon: '⏰'
+        };
+      case '1min':
+        return {
+          background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+          icon: '🚨'
+        };
+      default:
+        return {
+          background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+          icon: '📢'
+        };
+    }
+  };
+
+  const styles = getOverlayStyles(type);
+  
+  overlay.innerHTML = `
+    <div style="
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: ${styles.background};
+      color: white;
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      z-index: 999999;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      min-width: 280px;
+      max-width: 400px;
+      animation: slideInRight 0.3s ease-out;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    ">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 24px;">${styles.icon}</span>
+        <div>
+          <div style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">
+            Conciously Reminder
+          </div>
+          <div style="font-size: 14px; opacity: 0.95;">
+            ${message}
+          </div>
+        </div>
+      </div>
+    </div>
+    <style>
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      
+      @keyframes fadeOut {
+        from {
+          opacity: 1;
+          transform: translateX(0);
+        }
+        to {
+          opacity: 0;
+          transform: translateX(100%);
+        }
+      }
+    </style>
+  `;
+  
+  document.body.appendChild(overlay);
+  
+  // Auto-remove after 5 seconds with fade out animation
+  setTimeout(() => {
+    const overlayElement = overlay.querySelector('div') as HTMLElement;
+    if (overlayElement) {
+      overlayElement.style.animation = 'fadeOut 0.3s ease-in forwards';
+      setTimeout(() => {
+        if (overlay && overlay.parentNode) {
+          overlay.remove();
+        }
+      }, 300);
+    }
+  }, 5000);
+  
+  console.log(`Break reminder overlay shown: ${message}`);
 }
 
 // Monitor page focus for productivity tracking
@@ -73,8 +215,14 @@ setInterval(() => {
   totalFocusTime = 0;
 }, 30000); // Update every 30 seconds
 
-// Inject focus overlay for blocked sites (if site blocking is active)
+// Inject focus overlay for blocked sites
 function showBlockedSiteOverlay() {
+  // Remove existing overlay if present
+  const existingOverlay = document.getElementById('conciously-blocked-overlay');
+  if (existingOverlay) {
+    existingOverlay.remove();
+  }
+
   const overlay = document.createElement('div');
   overlay.id = 'conciously-blocked-overlay';
   overlay.innerHTML = `
@@ -97,8 +245,11 @@ function showBlockedSiteOverlay() {
         <h1 style="font-size: 3rem; margin-bottom: 1rem; font-weight: bold;">🔒</h1>
         <h2 style="font-size: 2rem; margin-bottom: 1rem; font-weight: 600;">Site Blocked</h2>
         <p style="font-size: 1.2rem; margin-bottom: 2rem; opacity: 0.9;">
-          This site is currently blocked by Conciously to help you stay focused.
+          This site is currently blocked by conciously to help you stay focused.
         </p>
+        <div style="margin-bottom: 1rem;">
+          <p style="font-size: 1rem; opacity: 0.8;">Current domain: ${window.location.hostname}</p>
+        </div>
         <button id="conciously-override-btn" style="
           background: rgba(255, 255, 255, 0.2);
           border: 2px solid rgba(255, 255, 255, 0.3);
@@ -108,8 +259,21 @@ function showBlockedSiteOverlay() {
           font-size: 1rem;
           cursor: pointer;
           transition: all 0.3s ease;
+          margin-right: 1rem;
         ">
           Override (5 minutes)
+        </button>
+        <button id="conciously-close-tab-btn" style="
+          background: rgba(255, 255, 255, 0.1);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          color: white;
+          padding: 0.75rem 1.5rem;
+          border-radius: 0.5rem;
+          font-size: 1rem;
+          cursor: pointer;
+          transition: all 0.3s ease;
+        ">
+          Close Tab
         </button>
       </div>
     </div>
@@ -127,39 +291,108 @@ function showBlockedSiteOverlay() {
       chrome.storage.local.set({
         [`override_${domain}`]: Date.now() + (5 * 60 * 1000) // 5 minutes from now
       });
+      currentBlockingState.shouldBlock = false;
+      console.log(`Override set for ${domain}`);
+    });
+  }
+
+  // Handle close tab button
+  const closeBtn = document.getElementById('conciously-close-tab-btn');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      window.close();
     });
   }
 }
 
-// Check if current site should be blocked
-chrome.storage.sync.get(['siteGroups', 'blockerMode', 'enabledSites'], (result) => {
+// Function to remove blocking overlay
+function removeBlockedSiteOverlay() {
+  const overlay = document.getElementById('conciously-blocked-overlay');
+  if (overlay) {
+    overlay.remove();
+  }
+}
+
+// Check if current site should be blocked with given settings
+function checkAndApplyBlocking(siteGroups?: any, blockerMode?: string, enabledSites?: string[]) {
   const currentDomain = window.location.hostname;
-  const siteGroups = result.siteGroups || {};
-  const blockerMode = result.blockerMode || 'blocker';
-  const enabledSites = result.enabledSites || [];
-  
+  console.log('Checking blocking for domain:', currentDomain);
+
+  // If parameters not provided, get from storage
+  if (!siteGroups || !blockerMode || !enabledSites) {
+    chrome.storage.sync.get(['siteGroups', 'blockerMode', 'enabledSites'], (result) => {
+      checkAndApplyBlocking(
+        result.siteGroups || {},
+        result.blockerMode || 'blocker',
+        result.enabledSites || []
+      );
+    });
+    return;
+  }
+
   let shouldBlock = false;
   
   if (blockerMode === 'blocker') {
     // Check if current domain is in any enabled block group
-    Object.values(siteGroups).forEach((group: any) => {
-      if (group.enabled && group.sites.some((site: string) => currentDomain.includes(site))) {
-        shouldBlock = true;
+    Object.entries(siteGroups).forEach(([groupName, group]: [string, any]) => {
+      if (group.enabled && group.sites) {
+        const isBlocked = group.sites.some((site: string) => 
+          currentDomain.includes(site) || site.includes(currentDomain)
+        );
+        if (isBlocked) {
+          console.log(`Domain ${currentDomain} blocked by group: ${groupName}`);
+          shouldBlock = true;
+        }
       }
     });
   } else {
     // Allow-only mode: block if not in enabled sites
-    shouldBlock = !enabledSites.some((site: string) => currentDomain.includes(site));
+    const isAllowed = enabledSites.some((site: string) => 
+      currentDomain.includes(site) || site.includes(currentDomain)
+    );
+    shouldBlock = !isAllowed;
+    if (shouldBlock) {
+      console.log(`Domain ${currentDomain} blocked - not in allowed sites`);
+    }
   }
   
+  currentBlockingState.shouldBlock = shouldBlock;
+  currentBlockingState.checkedAt = Date.now();
+
   if (shouldBlock) {
     // Check for temporary override
     chrome.storage.local.get([`override_${currentDomain}`], (overrideResult) => {
       const overrideTime = overrideResult[`override_${currentDomain}`];
       if (!overrideTime || Date.now() > overrideTime) {
+        console.log('Showing blocked site overlay');
         showBlockedSiteOverlay();
+      } else {
+        console.log('Override active, not blocking');
+        removeBlockedSiteOverlay();
       }
     });
+  } else {
+    console.log('Site not blocked, removing overlay');
+    removeBlockedSiteOverlay();
+  }
+}
+
+// Initial check when content script loads
+checkAndApplyBlocking();
+
+// Periodic check for blocking changes (every 5 seconds)
+setInterval(() => {
+  // Only check if we haven't checked recently
+  if (Date.now() - currentBlockingState.checkedAt > 4000) {
+    checkAndApplyBlocking();
+  }
+}, 5000);
+
+// Listen for storage changes
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'sync' && (changes.siteGroups || changes.blockerMode || changes.enabledSites)) {
+    console.log('Storage changed, rechecking blocking');
+    checkAndApplyBlocking();
   }
 });
 

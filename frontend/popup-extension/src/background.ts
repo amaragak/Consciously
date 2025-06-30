@@ -1,6 +1,6 @@
 // Background script for Chrome extension
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('Conciously Extension installed');
+  console.log('conciously Extension installed');
   
   // Initialize storage with default values
   chrome.storage.sync.set({
@@ -38,24 +38,64 @@ chrome.runtime.onInstalled.addListener(() => {
 
 // Handle timer alarms
 chrome.alarms.onAlarm.addListener((alarm) => {
+  console.log('Alarm triggered:', alarm.name);
+  
   if (alarm.name === 'focusTimer' || alarm.name === 'breakTimer') {
     // Show notification when timer completes
     chrome.notifications.create({
       type: 'basic',
       iconUrl: '/icons/icon-48.png',
-      title: 'Conciously Timer',
+      title: 'conciously Timer',
       message: alarm.name === 'focusTimer' ? 'Focus session complete! Time for a break.' : 'Break time over! Ready to focus?'
     });
     
     // Play notification sound
-    chrome.storage.sync.get(['soundEnabled'], (result) => {
-      if (result.soundEnabled) {
-        // Create audio notification
-        chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
-          if (tabs[0]?.id) {
-            chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
-          }
+    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
+      }
+    });
+  }
+  
+  // Handle break reminder alarms
+  if (alarm.name === 'breakReminder1Min') {
+    // Show overlay: "Take a break in 1 minute"
+    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, {
+          action: 'showBreakReminder',
+          message: 'Take a break in 1 minute',
+          type: '1min'
         });
+        chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
+      }
+    });
+  }
+  
+  if (alarm.name === 'breakReminder5Min') {
+    // Show overlay: "Take a break in 5 minutes"
+    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, {
+          action: 'showBreakReminder',
+          message: 'Take a break in 5 minutes',
+          type: '5min'
+        });
+        chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
+      }
+    });
+  }
+  
+  if (alarm.name === 'testReminder1Min') {
+    // Test reminder at 1 minute
+    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, {
+          action: 'showBreakReminder',
+          message: 'Test: 1 minute has passed!',
+          type: 'test'
+        });
+        chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
       }
     });
   }
@@ -65,7 +105,14 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'stashTabs') {
     chrome.tabs.query({currentWindow: true}, (tabs) => {
-      const tabsToStash = tabs.filter(tab => !tab.pinned && tab.url && !tab.url.startsWith('chrome://'));
+      const tabsToStash = tabs.filter(tab => 
+        !tab.pinned && 
+        tab.url && 
+        !tab.url.startsWith('chrome://') &&
+        !tab.url.startsWith('chrome-extension://') &&
+        !tab.url.startsWith('moz-extension://') &&
+        !tab.url.startsWith('edge-extension://')
+      );
       const stashedTabData = tabsToStash.map(tab => ({
         title: tab.title || 'Untitled',
         url: tab.url || '',
@@ -95,6 +142,38 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   
   if (request.action === 'updateBlockingRules') {
     updateBlockingRules(request.siteGroups, request.blockerMode, request.enabledSites);
+    sendResponse({success: true});
+  }
+  
+  if (request.action === 'startFocusTimer') {
+    // Clear any existing alarms
+    chrome.alarms.clearAll();
+    
+    // Set up break reminder alarms for 25-minute focus timer
+    chrome.alarms.create('testReminder1Min', { delayInMinutes: 1 }); // Test at 1 minute
+    chrome.alarms.create('breakReminder5Min', { delayInMinutes: 20 }); // 20 minutes = 5 minutes left
+    chrome.alarms.create('breakReminder1Min', { delayInMinutes: 24 }); // 24 minutes = 1 minute left
+    chrome.alarms.create('focusTimer', { delayInMinutes: 25 }); // Timer completion
+    
+    console.log('Focus timer alarms set: 1min (test), 20min (5min warning), 24min (1min warning), 25min (complete)');
+    sendResponse({success: true});
+  }
+  
+  if (request.action === 'startBreakTimer') {
+    // Clear any existing alarms
+    chrome.alarms.clearAll();
+    
+    // Set up break timer (5 minutes)
+    chrome.alarms.create('breakTimer', { delayInMinutes: 5 });
+    
+    console.log('Break timer alarm set: 5min (complete)');
+    sendResponse({success: true});
+  }
+  
+  if (request.action === 'stopTimer') {
+    // Clear all alarms when timer is stopped/paused
+    chrome.alarms.clearAll();
+    console.log('All timer alarms cleared');
     sendResponse({success: true});
   }
 });
