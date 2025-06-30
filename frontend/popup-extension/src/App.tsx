@@ -5,7 +5,14 @@ import { AuthService } from './services/AuthService';
 import { Amplify } from 'aws-amplify';
 import awsExports from './aws-exports';
 
-Amplify.configure(awsExports);
+// Configure Amplify with error handling for missing environment variables
+try {
+  Amplify.configure(awsExports);
+  console.log('✅ AWS Amplify configured successfully');
+} catch (error) {
+  console.warn('⚠️  AWS Amplify configuration failed:', error);
+  console.log('📝 The extension will use mock authentication for development');
+}
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);

@@ -35,47 +35,69 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // Play notification sound
 function playNotificationSound() {
-  try {
-    // Play the mp3 notification sound
-    const audio = new Audio(chrome.runtime.getURL('notification.mp3'));
-    audio.volume = 0.5;
-    audio.play().catch((error) => {
-      console.log('Audio play failed, falling back to generated sound:', error);
-      
-      // Fallback to generated audio if mp3 fails
-      try {
-        const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        const oscillator = audioContext.createOscillator();
-        const gainNode = audioContext.createGain();
+  // Check notification settings before playing sound
+  chrome.storage.sync.get(['notificationsOn', 'chimeMuted'], (result) => {
+    const notificationsOn = result.notificationsOn !== false; // Default to true
+    const chimeMuted = result.chimeMuted === true; // Default to false
+    
+    // Only play sound if notifications are on and chime is not muted
+    if (!notificationsOn || chimeMuted) {
+      console.log('Sound muted by settings:', { notificationsOn, chimeMuted });
+      return;
+    }
+    
+    try {
+      // Play the mp3 notification sound
+      const audio = new Audio(chrome.runtime.getURL('notification.mp3'));
+      audio.volume = 0.5;
+      audio.play().catch((error) => {
+        console.log('Audio play failed, falling back to generated sound:', error);
         
-        oscillator.connect(gainNode);
-        gainNode.connect(audioContext.destination);
-        
-        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-        oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
-        oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
-        
-        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
-        
-        oscillator.start(audioContext.currentTime);
-        oscillator.stop(audioContext.currentTime + 0.3);
-      } catch (fallbackError) {
-        console.error('Both audio methods failed:', fallbackError);
-      }
-    });
-  } catch (error) {
-    console.error('Error playing notification sound:', error);
-  }
+        // Fallback to generated audio if mp3 fails
+        try {
+          const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+          
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          
+          oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+          oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+          oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+          
+          gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+          
+          oscillator.start(audioContext.currentTime);
+          oscillator.stop(audioContext.currentTime + 0.3);
+        } catch (fallbackError) {
+          console.error('Both audio methods failed:', fallbackError);
+        }
+      });
+    } catch (error) {
+      console.error('Error playing notification sound:', error);
+    }
+  });
 }
 
 // Show break reminder overlay notification
 function showBreakReminderOverlay(message: string, type: string) {
-  // Remove existing overlay if present
-  const existingOverlay = document.getElementById('conciously-break-reminder');
-  if (existingOverlay) {
-    existingOverlay.remove();
-  }
+  // Check notification settings before showing overlay
+  chrome.storage.sync.get(['notificationsOn'], (result) => {
+    const notificationsOn = result.notificationsOn !== false; // Default to true
+    
+    // Only show overlay if notifications are on
+    if (!notificationsOn) {
+      console.log('Overlay disabled by notification settings');
+      return;
+    }
+    
+    // Remove existing overlay if present
+    const existingOverlay = document.getElementById('conciously-break-reminder');
+    if (existingOverlay) {
+      existingOverlay.remove();
+    }
 
   const overlay = document.createElement('div');
   overlay.id = 'conciously-break-reminder';
@@ -180,6 +202,7 @@ function showBreakReminderOverlay(message: string, type: string) {
   }, 5000);
   
   console.log(`Break reminder overlay shown: ${message}`);
+  }); // Close the chrome.storage.sync.get callback
 }
 
 // Monitor page focus for productivity tracking

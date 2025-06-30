@@ -32,7 +32,10 @@ chrome.runtime.onInstalled.addListener(() => {
     },
     blockerMode: 'blocker',
     enabledSites: ['github.com', 'stackoverflow.com'],
-    stashedTabs: []
+    stashedTabs: [],
+    notificationsOn: true,
+    chimeMuted: false,
+    soundscapeMuted: false
   });
 });
 
@@ -59,43 +62,55 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   
   // Handle break reminder alarms
   if (alarm.name === 'breakReminder1Min') {
-    // Show overlay: "Take a break in 1 minute"
-    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, {
-          action: 'showBreakReminder',
-          message: 'Take a break in 1 minute',
-          type: '1min'
+    // Check notification settings before showing overlay
+    chrome.storage.sync.get(['notificationsOn'], (result) => {
+      if (result.notificationsOn !== false) { // Default to true if not set
+        chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+          if (tabs[0]?.id) {
+            chrome.tabs.sendMessage(tabs[0].id, {
+              action: 'showBreakReminder',
+              message: 'Take a break in 1 minute',
+              type: '1min'
+            });
+            chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
+          }
         });
-        chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
       }
     });
   }
   
   if (alarm.name === 'breakReminder5Min') {
-    // Show overlay: "Take a break in 5 minutes"
-    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, {
-          action: 'showBreakReminder',
-          message: 'Take a break in 5 minutes',
-          type: '5min'
+    // Check notification settings before showing overlay
+    chrome.storage.sync.get(['notificationsOn'], (result) => {
+      if (result.notificationsOn !== false) { // Default to true if not set
+        chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+          if (tabs[0]?.id) {
+            chrome.tabs.sendMessage(tabs[0].id, {
+              action: 'showBreakReminder',
+              message: 'Take a break in 5 minutes',
+              type: '5min'
+            });
+            chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
+          }
         });
-        chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
       }
     });
   }
   
   if (alarm.name === 'testReminder1Min') {
-    // Test reminder at 1 minute
-    chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, {
-          action: 'showBreakReminder',
-          message: 'Test: 1 minute has passed!',
-          type: 'test'
+    // Check notification settings before showing test reminder
+    chrome.storage.sync.get(['notificationsOn'], (result) => {
+      if (result.notificationsOn !== false) { // Default to true if not set
+        chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+          if (tabs[0]?.id) {
+            chrome.tabs.sendMessage(tabs[0].id, {
+              action: 'showBreakReminder',
+              message: 'Test: 1 minute has passed!',
+              type: 'test'
+            });
+            chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
+          }
         });
-        chrome.tabs.sendMessage(tabs[0].id, {action: 'playNotificationSound'});
       }
     });
   }
