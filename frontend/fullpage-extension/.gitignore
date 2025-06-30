@@ -3,11 +3,10 @@
 # dependencies
 /node_modules
 
-# next.js
-/.next/
-/out/
-/load/
+# Vite build outputs
 /dist/
+/build/
+/.vite/
 
 # production
 /build
@@ -20,22 +19,24 @@ yarn-error.log*
 
 # env files
 .env*
-
-# vercel
-.vercel
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # OS
 .DS_Store
+Thumbs.db
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
 
 # Logs
 logs
@@ -62,25 +63,20 @@ coverage/
 tmp/
 temp/
 
-# Turbo
-.turbo
-# Additional build outputs
-/.vite/
-
-# Environment files (more specific)
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-# OS files
-Thumbs.db
-
-# IDE files
-*~
-
 # Extension specific
 /extension/
 *.crx
 *.pem
 *.zip
+
+# Vite specific
+.vite/
+vite.config.ts.timestamp-*
+vite.config.ts.mjs.timestamp-*
+
+# Rollup (Vite uses Rollup under the hood)
+.rollup.cache/
+
+# Parcel (if ever used)
+.parcel-cache/
+.cache/
