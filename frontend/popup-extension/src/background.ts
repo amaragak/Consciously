@@ -270,7 +270,7 @@ chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
           
           // Update extension badge for debugging
           chrome.action.setBadgeText({ text: '🔊' });
-          chrome.action.setBadgeBackgroundColor({ color: '#4338ca' });
+          chrome.action.setBadgeBackgroundColor({ color: '#ffffff' });
           
           // Show overlay immediately if popup is not open
           console.log('🔍 Current popup state:', isPopupOpen);
