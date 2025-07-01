@@ -159,6 +159,7 @@ const ConciouslyExtension: React.FC<ConciouslyExtensionProps> = ({ onLogout }) =
               style={{
                 backgroundImage: `url("${currentTheme.backgroundImage}")`,
                 opacity: imageLoaded ? 1 : 0,
+                ...currentTheme.customBackgroundStyle
               }}
             />
           )}
