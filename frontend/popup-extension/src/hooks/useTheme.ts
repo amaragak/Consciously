@@ -64,7 +64,7 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   },
   foresthires: {
     name: 'foresthires',
-    displayName: 'Forest Hires',
+    displayName: 'Forest',
     backgroundImage: '/themes/foresthires.jpeg',
     headerGradient: 'from-black/40 to-black/20',
     buttonGradient: 'from-gray-800 to-gray-700',
@@ -200,7 +200,7 @@ export const themeCategories = {
 };
 
 // Global theme state and listeners
-let currentThemeState: ThemeType = 'buddha';
+let currentThemeState: ThemeType = 'foresthires';
 const themeListeners: Set<() => void> = new Set();
 
 const notifyThemeChange = () => {
