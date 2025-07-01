@@ -269,7 +269,7 @@ chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
           console.log('💾 Stored new sound in storage:', soundName);
           
           // Update extension badge for debugging
-          chrome.action.setBadgeText({ text: soundName.substring(0, 3) });
+          chrome.action.setBadgeText({ text: '🔊' });
           chrome.action.setBadgeBackgroundColor({ color: '#4338ca' });
           
           // Show overlay immediately if popup is not open
