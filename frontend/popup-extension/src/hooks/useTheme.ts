@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 
-export type ThemeType = 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway';
+export type ThemeType = 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel';
 
 export interface ThemeConfig {
   name: string;
@@ -12,6 +12,7 @@ export interface ThemeConfig {
   isDefault?: boolean;
   isTransparent?: boolean;
   category: 'space' | 'nature' | 'spiritual' | 'illustration';
+  customBackgroundStyle?: React.CSSProperties;
 }
 
 export const themes: Record<ThemeType, ThemeConfig> = {
@@ -32,6 +33,24 @@ export const themes: Record<ThemeType, ThemeConfig> = {
     buttonGradient: 'from-gray-800 to-gray-700',
     accentColor: 'gray',
     isTransparent: true,
+    category: 'space'
+  },
+  moon: {
+    name: 'moon',
+    displayName: 'Moon',
+    backgroundImage: '/themes/moon.jpg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'space'
+  },
+  sun: {
+    name: 'sun',
+    displayName: 'Sun',
+    backgroundImage: '/themes/sun.jpg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
     category: 'space'
   },
   oceansun: {
@@ -79,6 +98,15 @@ export const themes: Record<ThemeType, ThemeConfig> = {
     accentColor: 'gray',
     category: 'nature'
   },
+  sunsetbeach: {
+    name: 'sunsetbeach',
+    displayName: 'Sunset Beach',
+    backgroundImage: '/themes/sunsetbeach.jpg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'nature'
+  },
   ayahuasca: {
     name: 'ayahuasca',
     displayName: 'Ayahuasca',
@@ -101,6 +129,27 @@ export const themes: Record<ThemeType, ThemeConfig> = {
     name: 'tibetan',
     displayName: 'Tibetan',
     backgroundImage: '/themes/tibetan.jpeg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'spiritual'
+  },
+  heaven: {
+    name: 'heaven',
+    displayName: 'Heaven',
+    backgroundImage: '/themes/heaven.jpg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'spiritual',
+    customBackgroundStyle: {
+      filter: 'brightness(0.7)'
+    }
+  },
+  'sistine-chapel': {
+    name: 'sistine-chapel',
+    displayName: 'Sistine Chapel',
+    backgroundImage: '/themes/sistine-chapel.jpg',
     headerGradient: 'from-black/40 to-black/20',
     buttonGradient: 'from-gray-800 to-gray-700',
     accentColor: 'gray',
@@ -131,17 +180,17 @@ export const themeCategories = {
   space: {
     name: 'Space',
     icon: '🌌',
-    themes: ['earth', 'nebula', 'milkyway'] as ThemeType[]
+    themes: ['earth', 'nebula', 'milkyway', 'moon', 'sun'] as ThemeType[]
   },
   nature: {
     name: 'Nature',
     icon: '🌿',
-    themes: ['oceansun', 'foresthires', 'mountains', 'nightmountain', 'nightdesert'] as ThemeType[]
+    themes: ['oceansun', 'foresthires', 'mountains', 'nightmountain', 'nightdesert', 'sunsetbeach'] as ThemeType[]
   },
   spiritual: {
     name: 'Spiritual',
     icon: '✨',
-    themes: ['ayahuasca', 'buddha', 'tibetan'] as ThemeType[]
+    themes: ['ayahuasca', 'buddha', 'tibetan', 'heaven', 'sistine-chapel'] as ThemeType[]
   },
   illustration: {
     name: 'Illustration',

@@ -88,7 +88,8 @@ function App() {
             style={{
               backgroundImage: `url("${currentTheme.backgroundImage}")`,
               opacity: imageLoaded ? 1 : 0,
-              zIndex: 0
+              zIndex: 0,
+              ...currentTheme.customBackgroundStyle
             }}
           />
         )}
