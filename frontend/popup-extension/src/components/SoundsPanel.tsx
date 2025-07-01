@@ -9,15 +9,26 @@ interface SoundsPanelProps {
   onClearActiveSound: () => void;
 }
 
-const soundButtons = [
-  { name: 'Rain', icon: '🌧️' },
-  { name: 'Forest', icon: '🌲' },
-  { name: 'Ocean', icon: '🌊' },
-  { name: 'Campfire', icon: '🔥' }
-];
-
 const sounds = {
   "files": [
+    // Original sounds
+    {
+      "name": "Rain",
+      "path": "/Original/rain/rain3.mp3"
+    },
+    {
+      "name": "Forest",
+      "path": "/Original/forest/forest3.mp3"
+    },
+    {
+      "name": "Ocean",
+      "path": "/Original/ocean/ocean3.mp3"
+    },
+    {
+      "name": "Campfire",
+      "path": "/Original/campfire/campfire3.mp3"
+    },
+    // New sounds
     {
       "name": " 120Hz Isochronic",
       "path": "/Binaural/ 120Hz Isochronic.mp3"
@@ -203,8 +214,9 @@ const sounds = {
       "path": "/Vinyl/Vinyl Crackle.mp3"
     }
   ],
-  "total_count": 46,
+  "total_count": 50,
   "categories": {
+    "Original": 4,
     "Binaural": 16,
     "Chakras": 12,
     "Fire": 2,
@@ -220,7 +232,7 @@ const soundCategories = {
   original: {
     name: 'Original',
     icon: '🎵',
-    sounds: soundButtons
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Original/'))
   },
   binaural: {
     name: 'Binaural',
@@ -262,6 +274,15 @@ const soundCategories = {
 // Function to get emoji for individual sounds
 const getSoundEmoji = (soundName: string, category: string): string => {
   const lowerName = soundName.toLowerCase();
+  
+  // Original sounds
+  if (category === 'original') {
+    if (lowerName.includes('rain')) return '🌧️';
+    if (lowerName.includes('forest')) return '🌲';
+    if (lowerName.includes('ocean')) return '🌊';
+    if (lowerName.includes('campfire')) return '🔥';
+    return '🎵';
+  }
   
   // Binaural sounds
   if (category === 'binaural') {
@@ -340,12 +361,12 @@ const SoundsPanel: React.FC<SoundsPanelProps> = ({
   const mediaUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
 
   const handleSoundSelect = async (soundName: string, soundPath?: string) => {
-    if (soundPath && selectedCategory !== 'original') {
-      // For new sounds (not in original category), use the full URL with /alex
-      const fullUrl = `${mediaUrl}/audio/soundscapes/alex${soundPath}`;
+    if (soundPath) {
+      // Always use the full URL with the sound path
+      const fullUrl = `${mediaUrl}/audio/soundscapes${soundPath}`;
       await onToggleSound(soundName, fullUrl);
     } else {
-      // For original sounds, use just the name (uses original URL construction logic)
+      // Fallback to just the name if no path provided
       await onToggleSound(soundName);
     }
     setSelectedCategory(null); // Go back to folder view after selection
