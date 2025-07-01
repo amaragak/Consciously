@@ -145,22 +145,26 @@ export const useUserData = () => {
       if (soundUrl) {
         // Use the provided custom URL
         soundscapeUrl = soundUrl;
+        console.log('Using custom URL:', soundscapeUrl);
       } else {
         // Generate the soundscape URL using the original logic
         const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
         const soundscapeType = determineSoundscapeType(soundName);
         soundscapeUrl = `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
+        console.log('Generated original URL:', soundscapeUrl, 'for sound:', soundName, 'type:', soundscapeType);
       }
       
       try {
+        console.log('Attempting to play soundscape:', soundscapeUrl);
         // Play the soundscape in background for persistent playback
         const result = await BackgroundAudioService.playBackgroundSoundscape(soundscapeUrl, volume / 100);
         
-        if (result.success) {
-          // Also play through MediaPlayerService for immediate feedback
-          await MediaPlayerService.playAudio(soundscapeBreak);
-        }
+        console.log('BackgroundAudioService result:', result);
+        
+        // Don't also play through MediaPlayerService for soundscapes - only use BackgroundAudioService
+        // This prevents duplicate audio playback between offscreen and popup
       } catch (error) {
+        console.error('Error playing soundscape:', error);
         // Audio failed but keep UI state since it's saved
       }
     }

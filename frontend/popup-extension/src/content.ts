@@ -589,163 +589,174 @@ let soundOverlay: HTMLElement | null = null;
 function showSoundOverlay(soundName: string, isMuted: boolean = false) {
   console.log('🌐 showSoundOverlay called with:', { soundName, isMuted });
   
-  // Remove existing overlay if present
+  // Remove existing overlay if present (multiple safety checks)
   if (soundOverlay) {
-    console.log('🗑️ Removing existing overlay');
+    console.log('🗑️ Removing existing overlay from variable');
     soundOverlay.remove();
+    soundOverlay = null;
   }
-
-  // Get appropriate emoji for the sound
-  const getSoundEmoji = (soundName: string) => {
-    switch (soundName.toLowerCase()) {
-      case 'rain': return '🌧️';
-      case 'forest': return '🌲';
-      case 'ocean': return '🌊';
-      case 'campfire': return '🔥';
-      default: return '🎵';
-    }
-  };
-
-  soundOverlay = document.createElement('div');
-  soundOverlay.id = 'conciously-sound-overlay';
   
-  soundOverlay.innerHTML = `
-    <div style="
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(99, 102, 241, 0.2);
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-      z-index: 999998;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      padding: 12px;
-      min-width: 140px;
-      animation: slideInRight 0.3s ease-out;
-    ">
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 18px;">${getSoundEmoji(soundName)}</span>
-          <div>
-            <div style="font-size: 12px; font-weight: 600; color: #4338ca; margin: 0;">${soundName}</div>
-            <div style="font-size: 10px; color: #6366f1; margin: 0;">${isMuted ? 'Muted' : 'Playing'}</div>
+  // Also check for any existing overlay by ID (in case variable is out of sync)
+  const existingOverlay = document.getElementById('conciously-sound-overlay');
+  if (existingOverlay) {
+    console.log('🗑️ Removing existing overlay found by ID');
+    existingOverlay.remove();
+  }
+  
+  // Small delay to ensure DOM cleanup
+  setTimeout(() => {
+    // Get appropriate emoji for the sound
+    const getSoundEmoji = (soundName: string) => {
+      switch (soundName.toLowerCase()) {
+        case 'rain': return '🌧️';
+        case 'forest': return '🌲';
+        case 'ocean': return '🌊';
+        case 'campfire': return '🔥';
+        default: return '🎵';
+      }
+    };
+
+    soundOverlay = document.createElement('div');
+    soundOverlay.id = 'conciously-sound-overlay';
+    
+    soundOverlay.innerHTML = `
+      <div style="
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(99, 102, 241, 0.2);
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        z-index: 999998;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        padding: 12px;
+        min-width: 140px;
+        animation: slideInRight 0.3s ease-out;
+      ">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 18px;">${getSoundEmoji(soundName)}</span>
+            <div>
+              <div style="font-size: 12px; font-weight: 600; color: #4338ca; margin: 0;">${soundName}</div>
+              <div style="font-size: 10px; color: #6366f1; margin: 0;">${isMuted ? 'Muted' : 'Playing'}</div>
+            </div>
+          </div>
+          
+          <div style="display: flex; align-items: center; gap: 4px;">
+            <button id="conciously-mute-btn" style="
+              padding: 6px;
+              border-radius: 8px;
+              border: none;
+              background: ${isMuted ? '#fecaca' : '#e0e7ff'};
+              color: ${isMuted ? '#dc2626' : '#4338ca'};
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              transition: all 0.2s;
+              font-size: 14px;
+            " title="${isMuted ? 'Unmute' : 'Mute'}">
+              ${isMuted ? '🔇' : '🔊'}
+            </button>
+            
+            <button id="conciously-stop-btn" style="
+              padding: 6px;
+              border-radius: 8px;
+              border: none;
+              background: #f1f5f9;
+              color: #64748b;
+              cursor: pointer;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              transition: all 0.2s;
+              font-size: 14px;
+            " title="Stop sound">
+              ❌
+            </button>
           </div>
         </div>
         
-        <div style="display: flex; align-items: center; gap: 4px;">
-          <button id="conciously-mute-btn" style="
-            padding: 6px;
-            border-radius: 8px;
-            border: none;
-            background: ${isMuted ? '#fecaca' : '#e0e7ff'};
-            color: ${isMuted ? '#dc2626' : '#4338ca'};
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            font-size: 14px;
-          " title="${isMuted ? 'Unmute' : 'Mute'}">
-            ${isMuted ? '🔇' : '🔊'}
-          </button>
-          
-          <button id="conciously-stop-btn" style="
-            padding: 6px;
-            border-radius: 8px;
-            border: none;
-            background: #f1f5f9;
-            color: #64748b;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-            font-size: 14px;
-          " title="Stop sound">
-            ❌
-          </button>
+        <!-- Playing indicator -->
+        <div style="
+          margin-top: 8px;
+          width: 100%;
+          background: #e0e7ff;
+          height: 4px;
+          border-radius: 2px;
+          overflow: hidden;
+        ">
+          <div style="
+            height: 100%;
+            background: #4338ca;
+            border-radius: 2px;
+            animation: ${isMuted ? 'none' : 'pulse 2s infinite'};
+          "></div>
         </div>
       </div>
       
-      <!-- Playing indicator -->
-      <div style="
-        margin-top: 8px;
-        width: 100%;
-        background: #e0e7ff;
-        height: 4px;
-        border-radius: 2px;
-        overflow: hidden;
-      ">
-        <div style="
-          height: 100%;
-          background: #4338ca;
-          border-radius: 2px;
-          animation: ${isMuted ? 'none' : 'pulse 2s infinite'};
-        "></div>
-      </div>
-    </div>
-    
-    <style>
-      @keyframes slideInRight {
-        from {
-          transform: translateX(100%);
-          opacity: 0;
+      <style>
+        @keyframes slideInRight {
+          from {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateX(0);
+            opacity: 1;
+          }
         }
-        to {
-          transform: translateX(0);
-          opacity: 1;
+        
+        @keyframes pulse {
+          0%, 100% { opacity: 0.5; }
+          50% { opacity: 1; }
         }
-      }
-      
-      @keyframes pulse {
-        0%, 100% { opacity: 0.5; }
-        50% { opacity: 1; }
-      }
-      
-      #conciously-mute-btn:hover {
-        transform: scale(1.1);
-      }
-      
-      #conciously-stop-btn:hover {
-        transform: scale(1.1);
-        background: #fee2e2 !important;
-        color: #dc2626 !important;
-      }
-    </style>
-  `;
+        
+        #conciously-mute-btn:hover {
+          transform: scale(1.1);
+        }
+        
+        #conciously-stop-btn:hover {
+          transform: scale(1.1);
+          background: #fee2e2 !important;
+          color: #dc2626 !important;
+        }
+      </style>
+    `;
 
-  document.body.appendChild(soundOverlay);
-  console.log('✅ Sound overlay added to DOM');
+    document.body.appendChild(soundOverlay);
+    console.log('✅ Sound overlay added to DOM');
 
-  // Add event listeners for buttons
-  const muteBtn = soundOverlay.querySelector('#conciously-mute-btn');
-  const stopBtn = soundOverlay.querySelector('#conciously-stop-btn');
+    // Add event listeners for buttons
+    const muteBtn = soundOverlay.querySelector('#conciously-mute-btn');
+    const stopBtn = soundOverlay.querySelector('#conciously-stop-btn');
 
-  if (muteBtn) {
-    muteBtn.addEventListener('click', () => {
-      // Send message to background to toggle mute
-      chrome.runtime.sendMessage({
-        action: 'pauseBackgroundSoundscape'
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        // Send message to background to toggle mute
+        chrome.runtime.sendMessage({
+          action: 'pauseBackgroundSoundscape'
+        });
+        
+        // Update overlay to show muted state
+        updateSoundOverlayMuteState(true);
       });
-      
-      // Update overlay to show muted state
-      updateSoundOverlayMuteState(true);
-    });
-  }
+    }
 
-  if (stopBtn) {
-    stopBtn.addEventListener('click', () => {
-      // Send message to background to stop sound
-      chrome.runtime.sendMessage({
-        action: 'stopBackgroundSoundscape'
+    if (stopBtn) {
+      stopBtn.addEventListener('click', () => {
+        // Send message to background to stop sound
+        chrome.runtime.sendMessage({
+          action: 'stopBackgroundSoundscape'
+        });
+        
+        // Remove overlay
+        hideSoundOverlay();
       });
-      
-      // Remove overlay
-      hideSoundOverlay();
-    });
-  }
+    }
+  }, 0);
 }
 
 function updateSoundOverlayMuteState(isMuted: boolean) {

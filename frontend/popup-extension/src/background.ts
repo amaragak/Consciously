@@ -243,16 +243,43 @@ chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
       
       // If successful, store sound info for overlay management
       if (response.success) {
-        const soundName = extractSoundNameFromUrl(request.soundscapeUrl);
+        // Extract sound name from URL for original sounds, or use provided name for new sounds
+        let soundName = extractSoundNameFromUrl(request.soundscapeUrl);
+        console.log('🔍 Original sound extraction result:', soundName, 'for URL:', request.soundscapeUrl);
+        
+        // If no sound name extracted (new sounds), try to get it from the URL path
+        if (!soundName) {
+          soundName = extractNewSoundNameFromUrl(request.soundscapeUrl);
+          console.log('🔍 New sound extraction result:', soundName, 'for URL:', request.soundscapeUrl);
+        }
+        
+        console.log('🎵 Final sound name to be stored:', soundName);
+        
         if (soundName) {
-          // Store current sound in chrome storage
+          // Clear any existing sound data first
+          await chrome.storage.local.remove(['currentPlayingSound', 'activeSound', 'overlayEnabled']);
+          
+          // Store current sound in chrome storage (both keys for consistency)
           await chrome.storage.local.set({ 
             currentPlayingSound: soundName,
+            activeSound: soundName,
             overlayEnabled: true 
           });
           
-          // Check if popup is open before showing overlay
-          setTimeout(() => checkAndShowOverlay(), 1000);
+          console.log('💾 Stored new sound in storage:', soundName);
+          
+          // Update extension badge for debugging
+          chrome.action.setBadgeText({ text: soundName.substring(0, 3) });
+          chrome.action.setBadgeBackgroundColor({ color: '#4338ca' });
+          
+          // Show overlay immediately if popup is not open
+          console.log('🔍 Current popup state:', isPopupOpen);
+          if (!isPopupOpen) {
+            console.log('🎵 Popup not open, showing overlay immediately');
+            await showOverlayOnAllTabs(soundName, false);
+          } else {
+            console.log('🎵 Popup is open, overlay will show when popup closes');
+          }
         }
       }
       
@@ -269,9 +296,13 @@ chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
         action: 'stopOffscreenSoundscape'
       });
       
-      // If successful, hide overlay on all tabs
+      // If successful, hide overlay on all tabs and clear storage
       if (response.success) {
         await hideOverlayOnAllTabs();
+        // Clear sound data from storage
+        await chrome.storage.local.remove(['currentPlayingSound', 'activeSound', 'overlayEnabled']);
+        // Clear badge
+        chrome.action.setBadgeText({ text: '' });
       }
       
       sendResponse(response);
@@ -389,6 +420,7 @@ let isPopupOpen = false;
 
 // Handle extension icon click
 chrome.action.onClicked.addListener(() => {
+  console.log('🔍 Extension icon clicked - setting popup open');
   isPopupOpen = true;
   // Hide overlay when popup opens
   hideOverlayOnAllTabs();
@@ -397,11 +429,13 @@ chrome.action.onClicked.addListener(() => {
 // Detect when popup closes
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === 'popup') {
+    console.log('🔍 Popup connected - setting popup open');
     isPopupOpen = true;
     // Hide overlay when popup connects
     hideOverlayOnAllTabs();
     
     port.onDisconnect.addListener(() => {
+      console.log('🔍 Popup disconnected - setting popup closed');
       isPopupOpen = false;
       // Show overlay when popup disconnects (after a small delay)
       setTimeout(() => checkAndShowOverlay(), 500);
@@ -409,16 +443,100 @@ chrome.runtime.onConnect.addListener((port) => {
   }
 });
 
+// Listen for storage changes to handle popup sound updates
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === 'local' && changes.activeSound) {
+    console.log('🔍 Storage change detected for activeSound:', changes.activeSound);
+    
+    // If popup is not open and there's a new active sound, show overlay
+    if (!isPopupOpen && changes.activeSound.newValue) {
+      console.log('🎵 New active sound detected, showing overlay:', changes.activeSound.newValue);
+      setTimeout(() => showOverlayOnAllTabs(changes.activeSound.newValue, false), 100);
+    } else if (!isPopupOpen && !changes.activeSound.newValue) {
+      console.log('🎵 Active sound cleared, hiding overlay');
+      setTimeout(() => hideOverlayOnAllTabs(), 100);
+    }
+  }
+});
+
+// Listen for new tab creation to show overlay on new tabs
+chrome.tabs.onCreated.addListener(async (tab) => {
+  if (tab.id && tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://') && !tab.url.startsWith('moz-extension://')) {
+    console.log('🆕 New tab created:', tab.id, tab.url);
+    
+    // Check if there's an active sound and popup is not open
+    if (!isPopupOpen) {
+      try {
+        const result = await chrome.storage.local.get(['activeSound', 'currentPlayingSound']);
+        const soundName = result.activeSound || result.currentPlayingSound;
+        
+        if (soundName) {
+          console.log('🎵 Showing overlay on new tab for sound:', soundName);
+          // Wait a bit for the content script to load, then show overlay
+          setTimeout(() => {
+            chrome.tabs.sendMessage(tab.id, {
+              action: 'showSoundOverlay',
+              soundName,
+              isMuted: false
+            }).catch(error => {
+              console.log('⚠️ Could not show overlay on new tab immediately, will retry later:', error);
+            });
+          }, 1000);
+        }
+      } catch (error) {
+        console.error('❌ Error checking sound for new tab:', error);
+      }
+    }
+  }
+});
+
+// Listen for tab updates to show overlay when pages finish loading
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (changeInfo.status === 'complete' && tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://') && !tab.url.startsWith('moz-extension://')) {
+    console.log('📄 Tab finished loading:', tabId, tab.url);
+    
+    // Check if there's an active sound and popup is not open
+    if (!isPopupOpen) {
+      try {
+        const result = await chrome.storage.local.get(['activeSound', 'currentPlayingSound']);
+        const soundName = result.activeSound || result.currentPlayingSound;
+        
+        if (soundName) {
+          console.log('🎵 Showing overlay on loaded tab for sound:', soundName);
+          // Wait a bit for the content script to be ready, then show overlay
+          setTimeout(() => {
+            chrome.tabs.sendMessage(tabId, {
+              action: 'showSoundOverlay',
+              soundName,
+              isMuted: false
+            }).catch(error => {
+              console.log('⚠️ Could not show overlay on loaded tab:', error);
+            });
+          }, 500);
+        }
+      } catch (error) {
+        console.error('❌ Error checking sound for loaded tab:', error);
+      }
+    }
+  }
+});
+
 // Function to check if overlay should be shown
 async function checkAndShowOverlay() {
   if (!isPopupOpen) {
     try {
-      const result = await chrome.storage.local.get(['currentPlayingSound', 'overlayEnabled']);
-      if (result.currentPlayingSound && result.overlayEnabled) {
-        await showOverlayOnAllTabs(result.currentPlayingSound, false);
+      const result = await chrome.storage.local.get(['currentPlayingSound', 'activeSound', 'overlayEnabled']);
+      console.log('🔍 checkAndShowOverlay - Storage result:', result);
+      
+      // Check both currentPlayingSound (from background) and activeSound (from popup)
+      const soundName = result.currentPlayingSound || result.activeSound;
+      
+      if (soundName && result.overlayEnabled !== false) {
+        console.log('🎵 Showing overlay for sound:', soundName);
+        await showOverlayOnAllTabs(soundName, false);
       }
     } catch (error) {
-      // Silent error handling
+      console.error('❌ Error in checkAndShowOverlay:', error);
     }
   }
 }
@@ -446,6 +564,22 @@ function extractSoundNameFromUrl(url: string): string | null {
   }
 }
 
+// Helper function to extract new sound name from URL
+function extractNewSoundNameFromUrl(url: string): string | null {
+  try {
+    const urlParts = url.split('/');
+    const filename = urlParts[urlParts.length - 1];
+    
+    // Remove .mp3 extension
+    const soundName = filename.replace(/\.mp3$/, '');
+    
+    // Return the actual sound name from the filename
+    return soundName || null;
+  } catch (error) {
+    return null;
+  }
+}
+
 // Helper function to show overlay on all tabs
 async function showOverlayOnAllTabs(soundName: string, isMuted: boolean): Promise<void> {
   try {
@@ -459,54 +593,47 @@ async function showOverlayOnAllTabs(soundName: string, isMuted: boolean): Promis
     for (const tab of tabs) {
       if (tab.id && tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://') && !tab.url.startsWith('moz-extension://')) {
         try {
-          console.log(`📤 Injecting overlay on tab ${tab.id}: ${tab.url}`);
+          console.log(`📤 Sending overlay message to tab ${tab.id}: ${tab.url}`);
           
-          // First try to send message to existing content script
-          try {
-            await chrome.tabs.sendMessage(tab.id, {
-              action: 'showSoundOverlay',
-              soundName,
-              isMuted
-            });
-            successCount++;
-            console.log(`✅ Overlay injected successfully on tab ${tab.id}`);
-          } catch (messageError) {
-            console.log(`🔄 Content script not found on tab ${tab.id}, injecting...`);
-            
-            // If content script doesn't exist, inject it programmatically
+          // Try to send message to content script with retry mechanism
+          let messageSent = false;
+          let retryCount = 0;
+          const maxRetries = 3;
+          
+          while (!messageSent && retryCount < maxRetries) {
             try {
-              await chrome.scripting.executeScript({
-                target: { tabId: tab.id },
-                files: ['assets/content.ts-CqUyo3Ww.js']
-              });
-              
-              // Wait a moment for the script to load
-              await new Promise(resolve => setTimeout(resolve, 100));
-              
-              // Now try to send the message again
               await chrome.tabs.sendMessage(tab.id, {
                 action: 'showSoundOverlay',
                 soundName,
                 isMuted
               });
               
+              messageSent = true;
               successCount++;
-              console.log(`✅ Content script injected and overlay shown on tab ${tab.id}`);
-            } catch (injectError) {
-              errorCount++;
-              console.log(`⚠️ Could not inject content script on tab ${tab.id}:`, injectError);
+              console.log(`✅ Overlay message sent successfully to tab ${tab.id} (attempt ${retryCount + 1})`);
+            } catch (error) {
+              retryCount++;
+              console.log(`🔄 Attempt ${retryCount} failed for tab ${tab.id}, retrying in ${retryCount * 500}ms...`);
+              
+              if (retryCount < maxRetries) {
+                // Wait before retry, with increasing delay
+                await new Promise(resolve => setTimeout(resolve, retryCount * 500));
+              } else {
+                errorCount++;
+                console.log(`⚠️ Could not send overlay message to tab ${tab.id} after ${maxRetries} attempts:`, error);
+              }
             }
           }
         } catch (error) {
           errorCount++;
-          console.log(`⚠️ Could not inject overlay on tab ${tab.id} (${tab.url}):`, error);
+          console.log(`⚠️ Could not send overlay message to tab ${tab.id} (${tab.url}):`, error);
         }
       } else {
         console.log(`⏭️ Skipping tab ${tab.id}: ${tab.url} (system tab)`);
       }
     }
     
-    console.log(`🎯 Overlay injection summary: ${successCount} success, ${errorCount} errors`);
+    console.log(`🎯 Overlay message summary: ${successCount} success, ${errorCount} errors`);
   } catch (error) {
     console.error('❌ Error showing overlay on all tabs:', error);
   }
