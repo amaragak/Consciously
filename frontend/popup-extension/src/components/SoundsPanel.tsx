@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Volume2, VolumeX, X } from 'lucide-react';
 
 interface SoundsPanelProps {
   soundEnabled: boolean;
   activeSound: string;
-  onToggleSound: (soundName: string) => Promise<void>;
+  onToggleSound: (soundName: string, soundUrl?: string) => Promise<void>;
   onToggleSoundEnabled: () => void;
   onClearActiveSound: () => void;
 }
@@ -16,6 +16,319 @@ const soundButtons = [
   { name: 'Campfire', icon: '🔥' }
 ];
 
+const sounds = {
+  "files": [
+    {
+      "name": " 120Hz Isochronic",
+      "path": "/Binaural/ 120Hz Isochronic.mp3"
+    },
+    {
+      "name": "Alpha 129-141Hz",
+      "path": "/Binaural/Alpha 129-141Hz.mp3"
+    },
+    {
+      "name": "Alpha 3Hz Static",
+      "path": "/Binaural/Alpha 3Hz Static.mp3"
+    },
+    {
+      "name": "Alpha 65-11Hz",
+      "path": "/Binaural/Alpha 65-11Hz.mp3"
+    },
+    {
+      "name": "Alpha 8Hz Drone",
+      "path": "/Binaural/Alpha 8Hz Drone.mp3"
+    },
+    {
+      "name": "Beta 160Hz Focus",
+      "path": "/Binaural/Beta 160Hz Focus.mp3"
+    },
+    {
+      "name": "Beta 3Hz Static",
+      "path": "/Binaural/Beta 3Hz Static.mp3"
+    },
+    {
+      "name": "Delta 160-3Hz",
+      "path": "/Binaural/Delta 160-3Hz.mp3"
+    },
+    {
+      "name": "Delta 1Hz",
+      "path": "/Binaural/Delta 1Hz.mp3"
+    },
+    {
+      "name": "Delta 3Hz Peace",
+      "path": "/Binaural/Delta 3Hz Peace.mp3"
+    },
+    {
+      "name": "Delta 3Hz Static",
+      "path": "/Binaural/Delta 3Hz Static.mp3"
+    },
+    {
+      "name": "Delta 74Hz Wings",
+      "path": "/Binaural/Delta 74Hz Wings.mp3"
+    },
+    {
+      "name": "Gamma 3Hz Healing",
+      "path": "/Binaural/Gamma 3Hz Healing.mp3"
+    },
+    {
+      "name": "Gamma 3Hz Static",
+      "path": "/Binaural/Gamma 3Hz Static.mp3"
+    },
+    {
+      "name": "Theta 3Hz Static",
+      "path": "/Binaural/Theta 3Hz Static.mp3"
+    },
+    {
+      "name": "Theta 3Hz Trillion",
+      "path": "/Binaural/Theta 3Hz Trillion.mp3"
+    },
+    {
+      "name": "Crown Chakra",
+      "path": "/Chakras/Crown Chakra.mp3"
+    },
+    {
+      "name": "Crown Chakra Kundalini",
+      "path": "/Chakras/Crown Chakra Kundalini.mp3"
+    },
+    {
+      "name": "Expanding Heart Chakra",
+      "path": "/Chakras/Expanding Heart Chakra.mp3"
+    },
+    {
+      "name": "Heart Chakra",
+      "path": "/Chakras/Heart Chakra.mp3"
+    },
+    {
+      "name": "Heart Chakra Kundalini",
+      "path": "/Chakras/Heart Chakra Kundalini.mp3"
+    },
+    {
+      "name": "Navel Chakra",
+      "path": "/Chakras/Navel Chakra.mp3"
+    },
+    {
+      "name": "Root Chakra",
+      "path": "/Chakras/Root Chakra.mp3"
+    },
+    {
+      "name": "Solar Plexus",
+      "path": "/Chakras/Solar Plexus.mp3"
+    },
+    {
+      "name": "Solar Plexus Kundalini",
+      "path": "/Chakras/Solar Plexus Kundalini.mp3"
+    },
+    {
+      "name": "Third Eye Chakra",
+      "path": "/Chakras/Third Eye Chakra.mp3"
+    },
+    {
+      "name": "Third Eye Kundalini",
+      "path": "/Chakras/Third Eye Kundalini.mp3"
+    },
+    {
+      "name": "Throat Chakra",
+      "path": "/Chakras/Throat Chakra.mp3"
+    },
+    {
+      "name": "Campfire",
+      "path": "/Fire/Campfire.mp3"
+    },
+    {
+      "name": "Campfire 1",
+      "path": "/Fire/Campfire 1.mp3"
+    },
+    {
+      "name": "Dancing Fire",
+      "path": "/Instrumental/Dancing Fire.mp3"
+    },
+    {
+      "name": "Instrumental",
+      "path": "/Instrumental/Instrumental.mp3"
+    },
+    {
+      "name": "Shaman Drums Gathering",
+      "path": "/Instrumental/Shaman Drums Gathering.mp3"
+    },
+    {
+      "name": "Tanpura",
+      "path": "/Instrumental/Tanpura.mp3"
+    },
+    {
+      "name": "Forest Rain",
+      "path": "/Nature/Forest Rain.mp3"
+    },
+    {
+      "name": "Morning Birds",
+      "path": "/Nature/Morning Birds.mp3"
+    },
+    {
+      "name": "Ocean Waves",
+      "path": "/Nature/Ocean Waves.mp3"
+    },
+    {
+      "name": "Ocean Waves 1",
+      "path": "/Nature/Ocean Waves 1.mp3"
+    },
+    {
+      "name": "Ocean Waves 2",
+      "path": "/Nature/Ocean Waves 2.mp3"
+    },
+    {
+      "name": "Rain",
+      "path": "/Nature/Rain.mp3"
+    },
+    {
+      "name": "River Flow",
+      "path": "/Nature/River Flow.mp3"
+    },
+    {
+      "name": "Thunderstorm",
+      "path": "/Nature/Thunderstorm.mp3"
+    },
+    {
+      "name": "Background Noise",
+      "path": "/Noise/Background Noise.mp3"
+    },
+    {
+      "name": "Noise",
+      "path": "/Noise/Noise.mp3"
+    },
+    {
+      "name": "Noise 1",
+      "path": "/Noise/Noise 1.mp3"
+    },
+    {
+      "name": "Vinyl Crackle",
+      "path": "/Vinyl/Vinyl Crackle.mp3"
+    }
+  ],
+  "total_count": 46,
+  "categories": {
+    "Binaural": 16,
+    "Chakras": 12,
+    "Fire": 2,
+    "Instrumental": 4,
+    "Nature": 8,
+    "Noise": 3,
+    "Vinyl": 1
+  }
+};
+
+// Sound categories similar to theme categories
+const soundCategories = {
+  original: {
+    name: 'Original',
+    icon: '🎵',
+    sounds: soundButtons
+  },
+  binaural: {
+    name: 'Binaural',
+    icon: '🧠',
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Binaural/'))
+  },
+  chakras: {
+    name: 'Chakras',
+    icon: '🕉️',
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Chakras/'))
+  },
+  fire: {
+    name: 'Fire',
+    icon: '🔥',
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Fire/'))
+  },
+  instrumental: {
+    name: 'Instrumental',
+    icon: '🎼',
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Instrumental/'))
+  },
+  nature: {
+    name: 'Nature',
+    icon: '🌿',
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Nature/'))
+  },
+  noise: {
+    name: 'Noise',
+    icon: '🔊',
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Noise/'))
+  },
+  vinyl: {
+    name: 'Vinyl',
+    icon: '💿',
+    sounds: sounds.files.filter(sound => sound.path.startsWith('/Vinyl/'))
+  }
+};
+
+// Function to get emoji for individual sounds
+const getSoundEmoji = (soundName: string, category: string): string => {
+  const lowerName = soundName.toLowerCase();
+  
+  // Binaural sounds
+  if (category === 'binaural') {
+    if (lowerName.includes('alpha')) return '🧘';
+    if (lowerName.includes('beta')) return '⚡';
+    if (lowerName.includes('delta')) return '😴';
+    if (lowerName.includes('gamma')) return '✨';
+    if (lowerName.includes('theta')) return '🌙';
+    if (lowerName.includes('isochronic')) return '🌀';
+    return '🧠';
+  }
+  
+  // Chakra sounds
+  if (category === 'chakras') {
+    if (lowerName.includes('crown')) return '👑';
+    if (lowerName.includes('heart')) return '💖';
+    if (lowerName.includes('root')) return '🌱';
+    if (lowerName.includes('solar')) return '☀️';
+    if (lowerName.includes('third eye')) return '👁️';
+    if (lowerName.includes('throat')) return '🗣️';
+    if (lowerName.includes('navel')) return '🌀';
+    if (lowerName.includes('kundalini')) return '🐍';
+    return '🕉️';
+  }
+  
+  // Fire sounds
+  if (category === 'fire') {
+    if (lowerName.includes('campfire')) return '🔥';
+    if (lowerName.includes('dancing')) return '💃';
+    return '🔥';
+  }
+  
+  // Instrumental sounds
+  if (category === 'instrumental') {
+    if (lowerName.includes('drum')) return '🥁';
+    if (lowerName.includes('tanpura')) return '🪕';
+    if (lowerName.includes('instrumental')) return '🎸';
+    return '🎼';
+  }
+  
+  // Nature sounds
+  if (category === 'nature') {
+    if (lowerName.includes('rain')) return '🌧️';
+    if (lowerName.includes('ocean') || lowerName.includes('wave')) return '🌊';
+    if (lowerName.includes('bird')) return '🐦';
+    if (lowerName.includes('forest')) return '🌲';
+    if (lowerName.includes('river')) return '🏞️';
+    if (lowerName.includes('thunder')) return '⚡';
+    return '🌿';
+  }
+  
+  // Noise sounds
+  if (category === 'noise') {
+    if (lowerName.includes('background')) return '🔊';
+    if (lowerName.includes('noise')) return '📻';
+    return '🔊';
+  }
+  
+  // Vinyl sounds
+  if (category === 'vinyl') {
+    if (lowerName.includes('crackle')) return '💿';
+    return '💿';
+  }
+  
+  return '🎵';
+};
+
 const SoundsPanel: React.FC<SoundsPanelProps> = ({
   soundEnabled,
   activeSound,
@@ -23,6 +336,45 @@ const SoundsPanel: React.FC<SoundsPanelProps> = ({
   onToggleSoundEnabled,
   onClearActiveSound
 }) => {
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const mediaUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
+
+  const handleSoundSelect = async (soundName: string, soundPath?: string) => {
+    if (soundPath && selectedCategory !== 'original') {
+      // For new sounds (not in original category), use the full URL with /alex
+      const fullUrl = `${mediaUrl}/audio/soundscapes/alex${soundPath}`;
+      await onToggleSound(soundName, fullUrl);
+    } else {
+      // For original sounds, use just the name (uses original URL construction logic)
+      await onToggleSound(soundName);
+    }
+    setSelectedCategory(null); // Go back to folder view after selection
+  };
+
+  const renderSoundGrid = (categorySounds: any[]) => (
+    <div className="grid grid-cols-2 gap-3">
+      {categorySounds.map((sound) => {
+        const isActive = activeSound === sound.name;
+        const soundPath = sound.path || null;
+        
+        return (
+          <button
+            key={sound.name}
+            onClick={() => handleSoundSelect(sound.name, soundPath)}
+            className={`p-4 rounded-2xl transition-all duration-200 text-center ${
+              isActive
+                ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-lg scale-105'
+                : 'bg-white border border-slate-200 text-slate-700 hover:shadow-md hover:scale-102'
+            }`}
+          >
+            <div className="text-2xl mb-2">{getSoundEmoji(sound.name, selectedCategory || '')}</div>
+            <div className="font-medium text-sm">{sound.name}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -45,25 +397,45 @@ const SoundsPanel: React.FC<SoundsPanelProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {soundButtons.map((sound) => {
-          const isActive = activeSound === sound.name;
-          return (
+      {selectedCategory ? (
+        // Show sounds in selected category
+        <div className="space-y-3">
+          <div className="flex items-center space-x-2">
             <button
-              key={sound.name}
-              onClick={async () => await onToggleSound(sound.name)}
-              className={`p-4 rounded-2xl transition-all duration-200 text-center ${
-                isActive
-                  ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-lg scale-105'
-                  : 'bg-white border border-slate-200 text-slate-700 hover:shadow-md hover:scale-102'
-              }`}
+              onClick={() => setSelectedCategory(null)}
+              className="text-white hover:text-gray-300 text-sm flex items-center space-x-1"
             >
-              <div className="text-2xl mb-2">{sound.icon}</div>
-              <div className="font-medium text-sm">{sound.name}</div>
+              <span>←</span>
+              <span>Back to folders</span>
             </button>
-          );
-        })}
-      </div>
+          </div>
+          <div className="text-white text-sm font-medium mb-2">
+            {soundCategories[selectedCategory as keyof typeof soundCategories]?.name} Sounds
+          </div>
+          {renderSoundGrid(soundCategories[selectedCategory as keyof typeof soundCategories]?.sounds || [])}
+        </div>
+      ) : (
+        // Show sound folders
+        <div className="grid grid-cols-2 gap-3">
+          {Object.entries(soundCategories).map(([categoryKey, category]) => (
+            <button
+              key={categoryKey}
+              onClick={() => setSelectedCategory(categoryKey)}
+              className="relative p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm transition-all duration-200"
+            >
+              <div className="text-center">
+                <div className="text-3xl mb-2">{category.icon}</div>
+                <div className="text-sm font-medium text-slate-700">
+                  {category.name}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {category.sounds.length} sounds
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
       
       {activeSound && (
         <div className="bg-indigo-50 rounded-2xl p-3 border border-indigo-200">

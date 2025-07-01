@@ -85,10 +85,8 @@ export const useUserData = () => {
     }
   };
 
-
-
   // Sound management functions
-  const toggleSound = async (soundName: string): Promise<void> => {
+  const toggleSound = async (soundName: string, soundUrl?: string): Promise<void> => {
     if (activeSound === soundName) {
       // Turn off if same sound is clicked
       setActiveSound('');
@@ -106,6 +104,12 @@ export const useUserData = () => {
       });
     } else {
       // Turn on new sound (turns off previous)
+      // First, stop any currently playing sound
+      if (activeSound) {
+        MediaPlayerService.stop();
+        await BackgroundAudioService.stopBackgroundSoundscape();
+      }
+      
       setActiveSound(soundName);
       setSoundMuted(false);
       
@@ -136,10 +140,17 @@ export const useUserData = () => {
         updatedAt: new Date().toISOString()
       };
       
-      // Generate the soundscape URL
-      const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
-      const soundscapeType = determineSoundscapeType(soundName);
-      const soundscapeUrl = `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
+      // Use provided URL or generate the soundscape URL
+      let soundscapeUrl: string;
+      if (soundUrl) {
+        // Use the provided custom URL
+        soundscapeUrl = soundUrl;
+      } else {
+        // Generate the soundscape URL using the original logic
+        const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
+        const soundscapeType = determineSoundscapeType(soundName);
+        soundscapeUrl = `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
+      }
       
       try {
         // Play the soundscape in background for persistent playback
