@@ -117,9 +117,8 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
   };
 
   return (
-    <div className="fixed top-20 left-6 w-80 bg-white rounded-3xl shadow-2xl p-5 z-40 mx-auto font-['Poppins',sans-serif]">
+    <div className="fixed top-20 left-6 w-80 bg-white rounded-3xl shadow-2xl p-5 z-40 mx-auto">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
         .scrollbar-hide {
           -ms-overflow-style: none;
           scrollbar-width: none;

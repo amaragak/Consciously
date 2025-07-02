@@ -19,6 +19,8 @@ import BreakStatsCompact from "./components/focus-screen-menus/break-stats-compa
 import Calendar from "./components/calendar/calendar"
 import { useAuth } from "./context/auth-context"
 import { getAuthenticatedClient } from "./lib/supabase"
+import { useTheme } from "./hooks/useTheme"
+import { useUserData } from "./hooks/useUserData"
 
 type FocusMode = "FOCUS" | "BREAK"
 
@@ -156,7 +158,23 @@ const soundscapes = [
 function FocusScreenContent() {
   const { user } = useAuth()
   const { getCurrentTask, addTask } = useTaskContext()
+  const theme = useTheme()
+  const currentTheme = theme.getCurrentTheme()
+  const userData = useUserData()
+  const [imageLoaded, setImageLoaded] = useState(false)
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS")
+
+  // Handle image loading for theme background
+  useEffect(() => {
+    if (currentTheme.backgroundImage) {
+      setImageLoaded(false);
+      const img = new Image();
+      img.onload = () => setImageLoaded(true);
+      img.src = currentTheme.backgroundImage;
+    } else {
+      setImageLoaded(true);
+    }
+  }, [currentTheme.backgroundImage]);
   const [time, setTime] = useState(25 * 60)
   const [isRunning, setIsRunning] = useState(false)
   const [intention, setIntention] = useState("")
@@ -182,7 +200,6 @@ function FocusScreenContent() {
   // Theme and appearance
   const [selectedSoundscape, setSelectedSoundscape] = useState("ocean")
   const [soundVolumes, setSoundVolumes] = useState<Record<string, number>>({})
-  const [customBackgroundImage, setCustomBackgroundImage] = useState<string | null>(null)
 
   // Menu states - only one can be open at a time
   const [activeTopMenu, setActiveTopMenu] = useState<string | null>(null)
@@ -286,7 +303,7 @@ function FocusScreenContent() {
     setEnergyCallback(null)
   }
 
-  const startBreak = (energy: number) => {
+  const startBreak = async (energy: number) => {
     if (user && selectedBreak) {
       const breakDurationSeconds = selectedBreak.duration * 60;
       updateUserBreak(user.id, selectedBreak.id, {
@@ -299,6 +316,26 @@ function FocusScreenContent() {
         is_minimized: false
       });
     }
+    
+    // Start the actual audio/video playback
+    if (selectedBreak) {
+      try {
+        if (selectedMediaType === 'video') {
+          // Video will be handled by the VideoPlayer component
+          console.log('Starting video playback for:', selectedBreak.title);
+        } else {
+          // Start audio playback via MediaPlayerService
+          console.log('Starting audio playback for:', selectedBreak.title);
+          const result = await MediaPlayerService.playAudio(selectedBreak);
+          if (!result.success) {
+            console.error('Failed to start audio playback:', result.error);
+          }
+        }
+      } catch (error) {
+        console.error('Error starting media playback:', error);
+      }
+    }
+    
     setMode("BREAK")
     setIsRunning(true)
     setBreakStartTime(Date.now())
@@ -318,7 +355,11 @@ function FocusScreenContent() {
         updateUserBreak(user.id, selectedBreak.id, { status: "paused" })
       }
     } else {
-      promptForEnergy("start", startBreak)
+      if (mode === "BREAK") {
+        promptForEnergy("start", startBreak)
+      } else {
+        setIsRunning(true)
+      }
     }
   }
 
@@ -608,8 +649,15 @@ function FocusScreenContent() {
   const shouldCollapseBreakLibrary =
     activeTopMenu !== null || showCompactSettings || showTaskManager || showNotesOverlay || showFocusStatsPanel
 
-  const backgroundStyle = customBackgroundImage
-    ? { backgroundImage: `url(${customBackgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" }
+  const backgroundStyle = currentTheme.backgroundImage
+    ? { 
+        backgroundImage: `url(${currentTheme.backgroundImage})`, 
+        backgroundSize: "cover", 
+        backgroundPosition: "center",
+        opacity: imageLoaded ? 1 : 0,
+        transition: "opacity 0.5s ease-in-out",
+        ...currentTheme.customBackgroundStyle
+      }
     : {
         backgroundImage: `url(${defaultBackgroundImage})`,
         backgroundSize: "cover",
@@ -667,70 +715,83 @@ function FocusScreenContent() {
         ...backgroundStyle,
       }}
     >
-      <div
-        className="absolute inset-0 backdrop-blur-sm z-5"
-        style={{
-          maskImage: "radial-gradient(circle at center, transparent 300px, black 400px)",
-          WebkitMaskImage: "radial-gradient(circle at center, transparent 300px, black 400px)",
-        }}
-      />
       <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-12">
         <div className="fixed top-6 left-6 flex space-x-4 z-50">
-          <Button
-            onClick={() => openTopMenu("widgets")}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-              />
-            </svg>
-          </Button>
-          <Button
-            onClick={() => openTopMenu("soundscapes")}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
-              />
-            </svg>
-          </Button>
-          <Button
-            onClick={() => openTopMenu("tabStash")}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
-              />
-            </svg>
-          </Button>
-          <Button
-            onClick={() => openTopMenu("siteBlocker")}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-              />
-            </svg>
-          </Button>
+          <div className="relative group">
+            <Button
+              onClick={() => openTopMenu("widgets")}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+                />
+              </svg>
+            </Button>
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Widgets
+            </div>
+          </div>
+          <div className="relative group">
+            <Button
+              onClick={() => openTopMenu("soundscapes")}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
+                />
+              </svg>
+            </Button>
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Soundscapes
+            </div>
+          </div>
+          <div className="relative group">
+            <Button
+              onClick={() => openTopMenu("tabStash")}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
+                />
+              </svg>
+            </Button>
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Tab Stash
+            </div>
+          </div>
+          <div className="relative group">
+            <Button
+              onClick={() => openTopMenu("siteBlocker")}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                />
+              </svg>
+            </Button>
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Site Blocker
+            </div>
+          </div>
         </div>
         <div className="fixed top-6 right-6 z-50 flex gap-4">
-          <div className="relative">
+          <div className="relative group">
             <Button
               onClick={() => setShowCalendar(!showCalendar)}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
@@ -739,13 +800,16 @@ function FocusScreenContent() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </Button>
+            <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Calendar
+            </div>
             {showCalendar && (
               <div className="absolute top-full right-0 mt-2 z-50">
                 <Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />
               </div>
             )}
           </div>
-          <div className="relative">
+          <div className="relative group">
             <Button
               ref={focusStatsButtonRef}
               onClick={() => setShowFocusStatsPanel(!showFocusStatsPanel)}
@@ -753,6 +817,9 @@ function FocusScreenContent() {
             >
               <BarChart3 className="w-6 h-6" />
             </Button>
+            <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              {mode === "FOCUS" ? "Focus Stats" : "Break Stats"}
+            </div>
             {showFocusStatsPanel && (
               <div className="absolute top-full right-0 mt-2 z-50">
                 {mode === "FOCUS" ? (
@@ -794,7 +861,7 @@ function FocusScreenContent() {
               />
             </svg>
             <div className="w-[600px] h-[600px] relative">
-              <div className="absolute top-16 left-1/2 transform -translate-x-1/2 flex space-x-8">
+              <div className="absolute top-16 left-1/2 transform -translate-x-1/2 flex space-x-8 px-4 py-2 rounded-lg">
                 <button
                   onClick={() => handleModeChange("FOCUS")}
                   className={`text-xl font-medium transition-all duration-300 ${
@@ -813,7 +880,7 @@ function FocusScreenContent() {
                 </button>
               </div>
               <div className="absolute top-[180px] left-1/2 transform -translate-x-1/2">
-                <div className="text-9xl font-bold tracking-wider text-white drop-shadow-2xl text-center">
+                <div className="text-8xl font-bold tracking-wider text-white drop-shadow-2xl text-center px-4 py-2 rounded-lg">
                   {formatTime(time)}
                 </div>
               </div>
@@ -973,39 +1040,61 @@ function FocusScreenContent() {
         </div>
 
         <div className="fixed bottom-6 left-6 z-50">
-          <Button
-            onClick={() => setShowCompactSettings(!showCompactSettings)}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <Settings className="w-6 h-6" />
-          </Button>
+          <div className="relative group">
+            <Button
+              onClick={() => setShowCompactSettings(!showCompactSettings)}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </Button>
+            <div className="absolute bottom-full left-9/20 transform -translate-x-9/20 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Background Image
+            </div>
+          </div>
         </div>
         <div className="fixed right-6 bottom-6 z-30 flex gap-4">
-          <Button
-            onClick={() => setShowNotesOverlay(!showNotesOverlay)}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <NotebookText className="w-6 h-6" />
-          </Button>
-          <Button
-            onClick={() => setShowTaskManager(!showTaskManager)}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <CheckCircle className="w-6 h-6" />
-          </Button>
+          <div className="relative group">
+            <Button
+              onClick={() => setShowNotesOverlay(!showNotesOverlay)}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <NotebookText className="w-6 h-6" />
+            </Button>
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Notes
+            </div>
+          </div>
+          <div className="relative group">
+            <Button
+              onClick={() => setShowTaskManager(!showTaskManager)}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <CheckCircle className="w-6 h-6" />
+            </Button>
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Tasks
+            </div>
+          </div>
         </div>
         {mode === "BREAK" && (
           <>
             {!showBreakLibrary && (
               <div className="fixed left-6 top-1/2 transform -translate-y-1/2 z-40">
-                <button
-                  onClick={toggleBreakLibrary}
-                  className="bg-white hover:bg-gray-100 text-gray-800 rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
-                >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
+                <div className="relative group">
+                  <button
+                    onClick={toggleBreakLibrary}
+                    className="bg-white hover:bg-gray-100 text-gray-800 rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                    Break Library
+                  </div>
+                </div>
               </div>
             )}
             
@@ -1109,9 +1198,11 @@ function FocusScreenContent() {
         <SoundscapesMenu
           isOpen={activeTopMenu === "soundscapes"}
           onClose={closeAllTopMenus}
-          soundscapes={soundscapes}
-          soundVolumes={soundVolumes}
-          onUpdateSoundVolume={updateSoundVolume}
+          soundEnabled={userData.soundEnabled}
+          activeSound={userData.activeSound}
+          onToggleSound={userData.toggleSound}
+          onToggleSoundEnabled={userData.toggleSoundMute}
+          onClearActiveSound={userData.clearActiveSound}
         />
         <SiteBlockerMenu
           isOpen={activeTopMenu === "siteBlocker"}
@@ -1138,8 +1229,8 @@ function FocusScreenContent() {
           soundscapes={soundscapes}
           selectedSoundscape={selectedSoundscape}
           onSoundscapeChange={setSelectedSoundscape}
-          customBackgroundImage={customBackgroundImage}
-          onSetCustomBackground={setCustomBackgroundImage}
+          currentTheme={theme.currentTheme}
+          onThemeChange={theme.changeTheme}
         />
         <TaskManager isOpen={showTaskManager} onClose={() => setShowTaskManager(false)} />
         <NotesOverlay isOpen={showNotesOverlay} onClose={() => setShowNotesOverlay(false)} />
@@ -1189,14 +1280,7 @@ function FocusScreenContent() {
             </div>
           </div>
         )}
-        <style>{`
-          body {
-            background-image: url(${customBackgroundImage || defaultBackgroundImage});
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-          }
-        `}</style>
+
       </div>
     </div>
   )

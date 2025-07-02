@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/auth-context';
 
 export function LoginSignup() {
@@ -11,11 +10,6 @@ export function LoginSignup() {
   const [isSignUp, setIsSignUp] = useState(false);
   
   const { signIn, signUp, confirmSignUp } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  // Get the page user was trying to access
-  const from = (location.state as any)?.from?.pathname || '/';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,8 +44,9 @@ export function LoginSignup() {
       } else {
         const result = await signIn(email, password);
         if (result.success) {
-          // Redirect to the page they were trying to access, or home
-          navigate(from, { replace: true });
+          // Authentication successful - the AuthProvider will handle the state change
+          // and the App component will re-render to show the main interface
+          console.log('Sign in successful');
         } else {
           setError(result.error || 'Failed to sign in');
         }

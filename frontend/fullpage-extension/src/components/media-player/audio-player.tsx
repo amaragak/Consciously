@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react"
 import { Play, Pause, Volume2, Square } from "lucide-react"
 import { Break } from "../break-library/break-library"
+import { BackgroundAudioService } from "../../services/BackgroundAudioService"
 
 export interface AudioPlayerProps {
   breakItem: Break
@@ -84,6 +85,17 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
       onStop()
     } else {
       onPlaybackEvent?.('stop', currentPosition)
+    }
+  }
+
+  // Handle volume change - connect to BackgroundAudioService
+  const handleVolumeChange = async (newVolume: number) => {
+    setVolume(newVolume)
+    // Update the background audio volume
+    try {
+      await BackgroundAudioService.setBackgroundSoundscapeVolume(newVolume / 100)
+    } catch (error) {
+      console.error('Error setting background audio volume:', error)
     }
   }
 
@@ -209,7 +221,7 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
                     min="0"
                     max="100"
                     value={volume}
-                    onChange={(e) => setVolume(Number(e.target.value))}
+                    onChange={(e) => handleVolumeChange(Number(e.target.value))}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
                 </div>

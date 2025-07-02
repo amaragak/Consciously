@@ -1,5 +1,5 @@
-import React from 'react';
-import { Upload } from 'lucide-react';
+import React, { useState } from 'react';
+import { themes, themeCategories, ThemeType } from '../../hooks/useTheme';
 
 interface CompactSettingsMenuProps {
   isOpen: boolean
@@ -9,13 +9,19 @@ interface CompactSettingsMenuProps {
   soundscapes: any[]
   selectedSoundscape: string
   onSoundscapeChange: (soundscape: string) => void
-  customBackgroundImage: string | null
-  onSetCustomBackground: (image: string | null) => void
+  currentTheme: string
+  onThemeChange: (theme: string) => void
 }
 
-function AppearanceSettingsCard({ onClose }: { onClose: () => void }) {
+function BackgroundImageMenu({ onClose, currentTheme, onThemeChange }: { 
+  onClose: () => void
+  currentTheme: string
+  onThemeChange: (theme: string) => void
+}) {
+  const [selectedCategory, setSelectedCategory] = useState<keyof typeof themeCategories>('space');
+
   return (
-    <div className="max-w-xs p-4 bg-white rounded-2xl shadow-2xl border border-gray-200">
+    <div className="max-w-sm p-4 bg-white rounded-2xl shadow-2xl border border-gray-200">
       {/* Close button */}
       <div className="flex justify-end mb-3">
         <button
@@ -28,56 +34,70 @@ function AppearanceSettingsCard({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      <h2 className="text-lg font-bold mb-4 text-gray-900">Appearance Settings</h2>
+      <h2 className="text-lg font-bold mb-4 text-gray-900">Background Theme</h2>
       
+      {/* Category Selection */}
       <div className="mb-4">
-        <h3 className="text-base font-semibold text-gray-900 mb-2">Background Theme</h3>
-        
-        {/* Preview of the selected background */}
-        <div className="w-full h-20 rounded-lg mb-2 overflow-hidden relative">
-          <div 
-            className="w-full h-full bg-gradient-to-br from-orange-400 via-red-500 to-yellow-600 relative"
-            style={{
-              backgroundImage: `
-                radial-gradient(circle at 20% 80%, rgba(120, 53, 15, 0.8) 0%, transparent 50%),
-                radial-gradient(circle at 80% 20%, rgba(251, 191, 36, 0.6) 0%, transparent 50%),
-                radial-gradient(circle at 40% 40%, rgba(217, 119, 6, 0.7) 0%, transparent 50%)
-              `
-            }}
-          >
-            {/* Tree silhouettes */}
-            <div className="absolute bottom-0 left-0 w-full h-full">
-              <div className="absolute bottom-0 left-3 w-1.5 h-10 bg-amber-900 rounded-t-full opacity-80"></div>
-              <div className="absolute bottom-0 left-8 w-2 h-12 bg-amber-800 rounded-t-full opacity-70"></div>
-              <div className="absolute bottom-0 right-6 w-1.5 h-8 bg-amber-900 rounded-t-full opacity-75"></div>
-              <div className="absolute bottom-0 right-11 w-2.5 h-15 bg-amber-800 rounded-t-full opacity-65"></div>
-              
-              {/* Falling leaves effect */}
-              <div className="absolute top-2 left-5 w-0.5 h-0.5 bg-orange-400 rounded-full opacity-80 animate-pulse"></div>
-              <div className="absolute top-4 right-8 w-0.5 h-0.5 bg-red-400 rounded-full opacity-70 animate-pulse"></div>
-              <div className="absolute top-6 left-12 w-0.5 h-0.5 bg-yellow-500 rounded-full opacity-90 animate-pulse"></div>
-            </div>
-          </div>
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          {Object.entries(themeCategories).map(([key, category]) => (
+            <button
+              key={key}
+              onClick={() => setSelectedCategory(key as keyof typeof themeCategories)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                selectedCategory === key
+                  ? 'bg-blue-100 text-blue-700 border border-blue-200'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              <span>{category.icon}</span>
+              <span>{category.name}</span>
+            </button>
+          ))}
         </div>
-        
-        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-800 text-xs font-medium">
-          <span>🍂</span>
-          <span>Autumn Forest</span>
-        </div>
-        <p className="text-xs text-gray-500 mt-1.5">
-          Beautiful autumn forest scene for focused work
-        </p>
       </div>
-      
-      <div className="mb-1">
-        <h3 className="text-base font-semibold text-gray-900 mb-2">Custom Background</h3>
-        <button className="flex items-center gap-1.5 bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition text-xs">
-          <Upload className="w-3 h-3" />
-          Upload Image
-        </button>
-        <p className="text-xs text-gray-500 mt-1.5">
-          Upload a custom background image for your focus sessions
-        </p>
+
+      {/* Theme Grid */}
+      <div className="grid grid-cols-2 gap-3">
+        {themeCategories[selectedCategory].themes.map((themeKey) => {
+          const theme = themes[themeKey];
+          const isSelected = currentTheme === themeKey;
+          
+          return (
+            <button
+              key={themeKey}
+              onClick={() => onThemeChange(themeKey)}
+              className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
+                isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : 'hover:scale-105'
+              }`}
+            >
+              {/* Background Preview */}
+              <div 
+                className="w-full h-20 bg-cover bg-center relative"
+                style={{
+                  backgroundImage: theme.backgroundImage ? `url(${theme.backgroundImage})` : undefined,
+                  ...theme.customBackgroundStyle
+                }}
+              >
+                {/* Overlay for better text visibility */}
+                <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
+                
+                {/* Theme name */}
+                <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/70 to-transparent">
+                  <p className="text-white text-xs font-medium truncate">{theme.displayName}</p>
+                </div>
+              </div>
+              
+              {/* Selected indicator */}
+              {isSelected && (
+                <div className="absolute top-2 right-2 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
+                  <svg className="w-2.5 h-2.5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                </div>
+              )}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -86,12 +106,18 @@ function AppearanceSettingsCard({ onClose }: { onClose: () => void }) {
 export default function CompactSettingsMenu({
   isOpen,
   onClose,
+  currentTheme,
+  onThemeChange,
 }: CompactSettingsMenuProps) {
   if (!isOpen) return null
 
   return (
     <div className="fixed bottom-20 left-6 z-50">
-      <AppearanceSettingsCard onClose={onClose} />
+      <BackgroundImageMenu 
+        onClose={onClose} 
+        currentTheme={currentTheme}
+        onThemeChange={onThemeChange}
+      />
     </div>
   )
 }
