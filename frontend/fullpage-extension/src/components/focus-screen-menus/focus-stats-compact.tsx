@@ -228,15 +228,28 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
 
   const handleSaveGoal = async () => {
     try {
-      // TODO: Implement API call to save focus goal when backend supports it
+      setLoading(true);
+      
+      // Save goal by creating a special session with goal data
+      const goalData = {
+        duration: 1, // Minimum required duration
+        status: 'completed' as const,
+        timerSessionsStarted: 0,
+        sessionsResisted: 0,
+        focusGoal: focusGoal.minutes,
+        notes: `Daily focus goal updated to ${focusGoal.minutes} minutes. Days: ${focusGoal.days.join(', ')}. Enabled: ${focusGoal.enabled}`
+      };
+      
+      await focusStatsService.createSession(goalData);
       setShowGoalEditor(false);
-      console.log('Saving goal:', focusGoal);
       
       // Reload analytics to reflect new goal
       await loadAnalytics();
     } catch (err) {
       console.error('Error saving focus goal:', err);
       setError('Failed to save focus goal');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -509,27 +522,31 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
           </div>
           
           {/* Goal line - positioned accurately based on goalHours relative to maxHours */}
-          <div 
-            className="absolute left-4 right-0 h-px bg-emerald-500 z-10"
-            style={{ 
-              bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120}px` 
-            }}
-          >
-          </div>
-          
-          {/* Goal label positioned close to the goal line */}
-          <div 
-            className="absolute text-right z-10"
-            style={{ 
-              bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120 - 4}px`,
-              left: '-12px',
-              width: '10px'
-            }}
-          >
-            <span className="text-[7px] text-emerald-600 font-bold leading-none">
-              Goal
-            </span>
-          </div>
+          {focusGoal.enabled && (
+            <>
+              <div 
+                className="absolute left-4 right-0 h-px bg-emerald-500 z-10"
+                style={{ 
+                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120}px` 
+                }}
+              >
+              </div>
+              
+              {/* Goal label positioned close to the goal line */}
+              <div 
+                className="absolute text-right z-10"
+                style={{ 
+                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120 - 4}px`,
+                  left: '-12px',
+                  width: '10px'
+                }}
+              >
+                <span className="text-[7px] text-emerald-600 font-bold leading-none">
+                  Goal
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Chart bars - positioned to start exactly at the 0h grid line */}
           <div className="absolute left-4 right-0 bottom-4" style={{ height: `120px` }}>

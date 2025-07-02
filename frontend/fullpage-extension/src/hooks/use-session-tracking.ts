@@ -33,17 +33,38 @@ export interface UseSessionTrackingReturn {
 }
 
 export const useSessionTracking = (): UseSessionTrackingReturn => {
-  const [session, setSession] = useState<SessionState>({
-    type: null,
-    status: 'idle',
-    duration: 0,
-    startTime: null,
-    pausedTime: 0,
-    sessionId: null,
-    goal: 0,
-    timerSessionsStarted: 0,
-    sessionsResisted: 0
-  });
+  const STORAGE_KEY = 'conciously_session_state';
+  
+  // Load initial state from localStorage
+  const loadSessionFromStorage = (): SessionState => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        // Convert startTime back to Date object if it exists
+        if (parsed.startTime) {
+          parsed.startTime = new Date(parsed.startTime);
+        }
+        return parsed;
+      }
+    } catch (error) {
+      console.error('Failed to load session from storage:', error);
+    }
+    
+    return {
+      type: null,
+      status: 'idle',
+      duration: 0,
+      startTime: null,
+      pausedTime: 0,
+      sessionId: null,
+      goal: 0,
+      timerSessionsStarted: 0,
+      sessionsResisted: 0
+    };
+  };
+
+  const [session, setSession] = useState<SessionState>(loadSessionFromStorage);
 
   const [error, setError] = useState<string | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -51,6 +72,15 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
   
   const focusStatsService = FocusStatsService.getInstance();
   const breakStatsService = BreakStatsService.getInstance();
+
+  // Save session state to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } catch (error) {
+      console.error('Failed to save session to storage:', error);
+    }
+  }, [session]);
 
   // Timer effect
   useEffect(() => {
@@ -87,29 +117,43 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
     try {
       setError(null);
       const now = new Date();
+      const tempSessionId = `temp_${Date.now()}`;
       
-      // Create session in backend
-      const focusSession = await focusStatsService.createSession({
-        startTime: now.toISOString(),
-        duration: 0,
-        status: 'active',
-        timerSessionsStarted: 1,
-        sessionsResisted: 0,
-        focusGoal: goalMinutes,
-        taskId
-      });
-
+      // Set local session immediately for responsive UI
       setSession({
         type: 'focus',
         status: 'active',
         duration: 0,
         startTime: now,
         pausedTime: 0,
-        sessionId: focusSession.sessionId,
+        sessionId: tempSessionId,
         goal: goalMinutes,
         timerSessionsStarted: 1,
         sessionsResisted: 0
       });
+
+      // Try to create session in backend
+      try {
+        const focusSession = await focusStatsService.createSession({
+          startTime: now.toISOString(),
+          duration: 1, // Backend validation requires duration > 0
+          status: 'active',
+          timerSessionsStarted: 1,
+          sessionsResisted: 0,
+          focusGoal: goalMinutes,
+          taskId
+        });
+
+        // Update session with real backend ID
+        setSession(prev => ({
+          ...prev,
+          sessionId: focusSession.sessionId
+        }));
+      } catch (backendError) {
+        console.error('Backend session creation failed, continuing with local session:', backendError);
+        // Continue with local session - backend sync will be attempted later
+        setError('Backend sync failed - session running locally');
+      }
     } catch (err) {
       console.error('Error starting focus session:', err);
       setError('Failed to start focus session');
@@ -120,28 +164,42 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
     try {
       setError(null);
       const now = new Date();
+      const tempSessionId = `temp_break_${Date.now()}`;
       
-      // Create session in backend
-      const breakSession = await breakStatsService.createSession({
-        startTime: now.toISOString(),
-        duration: 0,
-        breakType,
-        status: 'active',
-        breakGoal: goalMinutes
-      });
-
+      // Set local session immediately for responsive UI
       setSession({
         type: 'break',
         status: 'active',
         duration: 0,
         startTime: now,
         pausedTime: 0,
-        sessionId: breakSession.sessionId,
+        sessionId: tempSessionId,
         goal: goalMinutes,
         timerSessionsStarted: 0,
         sessionsResisted: 0,
         breakType
       });
+
+      // Try to create session in backend
+      try {
+        const breakSession = await breakStatsService.createSession({
+          startTime: now.toISOString(),
+          duration: 1, // Backend validation requires duration > 0
+          breakType,
+          status: 'active',
+          breakGoal: goalMinutes
+        });
+
+        // Update session with real backend ID
+        setSession(prev => ({
+          ...prev,
+          sessionId: breakSession.sessionId
+        }));
+      } catch (backendError) {
+        console.error('Backend session creation failed, continuing with local session:', backendError);
+        // Continue with local session - backend sync will be attempted later
+        setError('Backend sync failed - session running locally');
+      }
     } catch (err) {
       console.error('Error starting break session:', err);
       setError('Failed to start break session');

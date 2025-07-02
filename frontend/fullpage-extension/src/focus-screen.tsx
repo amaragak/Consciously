@@ -302,17 +302,15 @@ function FocusScreenContent() {
     if (mode === "FOCUS") {
       if (!isTracking) {
         // Starting focus session
-        promptForEnergy("start", async (energy) => {
-          try {
-            const currentTask = getCurrentTask()
-            const goalMinutes = Math.round(time / 60)
-            await startFocusSession(goalMinutes, currentTask?.id)
-            setIsRunning(true)
-            setIsFocused(true)
-          } catch (err) {
-            console.error('Failed to start focus session:', err)
-          }
-        })
+        try {
+          const currentTask = getCurrentTask()
+          const goalMinutes = Math.round(time / 60)
+          await startFocusSession(goalMinutes, currentTask?.id)
+          setIsRunning(true)
+          setIsFocused(true)
+        } catch (err) {
+          console.error('Failed to start focus session:', err)
+        }
       } else if (session.status === 'active') {
         // Pausing focus session
         pauseSession()
@@ -335,7 +333,7 @@ function FocusScreenContent() {
           resumeSession()
           setIsRunning(true)
         } else {
-          promptForEnergy("start", startBreak)
+          startBreak(5) // Start with default energy level
         }
       }
     }
@@ -368,10 +366,8 @@ function FocusScreenContent() {
   }
 
   const handlePlayerPlay = () => {
-    // Show energy prompt when user clicks play in the player
-    promptForEnergy("start", (energy) => {
-      startBreak(energy)
-    })
+    // Start break directly without energy prompt
+    startBreak(5) // Default energy level
   }
 
   const handleMinimizeAudio = () => {
@@ -658,11 +654,11 @@ function FocusScreenContent() {
   // Helper function to get user display name
   const getUserDisplayName = () => {
     if (!user) return null;
-    if (user.user_metadata?.name) {
-      return user.user_metadata.name;
+    if ((user as any).user_metadata?.name) {
+      return (user as any).user_metadata.name;
     }
-    if (user.email) {
-      return user.email.split('@')[0];
+    if ((user as any).email) {
+      return (user as any).email.split('@')[0];
     }
     return 'User';
   }
@@ -912,13 +908,13 @@ function FocusScreenContent() {
                   <input
                     ref={intentionInputRef}
                     type="text"
-                    value={mode === "BREAK" && selectedBreak ? selectedBreak.title : intention}
+                    value={mode === "BREAK" && selectedBreak ? selectedBreak.title : (getCurrentTask()?.text || intention)}
                     onChange={(e) => {
                       if (mode === "FOCUS") {
                         setIntention(e.target.value)
                       }
                     }}
-                    placeholder={mode === "BREAK" ? "Select a break..." : "I will focus on..."}
+                    placeholder={mode === "BREAK" ? "Select a break..." : getCurrentTask()?.text || "I will focus on..."}
                     className="bg-transparent border-none outline-none text-white/90 text-2xl text-center w-80 placeholder:text-white/70 focus:border-b focus:border-white/30"
                     onBlur={() => setIsFocused(false)}
                     readOnly={mode === "BREAK"}
@@ -1062,6 +1058,12 @@ function FocusScreenContent() {
                           className="bg-blue-500/20 hover:bg-blue-500/30 text-white px-4 py-2 rounded-full text-sm transition-all duration-300 shadow-lg hover:shadow-xl"
                         >
                           New Timer
+                        </button>
+                        <button
+                          onClick={handleStop}
+                          className="bg-gray-500/20 hover:bg-gray-500/30 text-white px-4 py-2 rounded-full text-sm transition-all duration-300 shadow-lg hover:shadow-xl"
+                        >
+                          Stop
                         </button>
                       </div>
                     )}
@@ -1250,18 +1252,6 @@ function FocusScreenContent() {
         <SiteBlockerMenu
           isOpen={activeTopMenu === "siteBlocker"}
           onClose={closeAllTopMenus}
-          blockedGroups={blockedGroups}
-          onToggleBlockedGroup={toggleBlockedGroup}
-          showAddGroupPopup={showAddGroupPopup}
-          onShowAddGroupPopup={setShowAddGroupPopup}
-          newGroupName={newGroupName}
-          onSetNewGroupName={setNewGroupName}
-          newGroupUrls={newGroupUrls}
-          onAddUrlField={addUrlField}
-          onUpdateUrlField={updateUrlField}
-  
-          onRemoveUrlField={removeUrlField}
-          onSaveBlockedGroup={saveBlockedGroup}
         />
         <TabStashMenu isOpen={activeTopMenu === "tabStash"} onClose={closeAllTopMenus} />
         <CompactSettingsMenu
@@ -1273,7 +1263,7 @@ function FocusScreenContent() {
           selectedSoundscape={selectedSoundscape}
           onSoundscapeChange={setSelectedSoundscape}
           currentTheme={theme.currentTheme}
-          onThemeChange={theme.changeTheme}
+          onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
         />
         <TaskManager isOpen={showTaskManager} onClose={() => setShowTaskManager(false)} />
         <NotesOverlay isOpen={showNotesOverlay} onClose={() => setShowNotesOverlay(false)} />

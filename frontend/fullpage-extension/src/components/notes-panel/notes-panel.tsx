@@ -469,7 +469,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
             <input
               type="text"
               value={selectedNote.title}
-              onChange={(e) => updateNoteTitle(selectedNote.id, e.target.value)}
+              onChange={(e) => updateNoteTitle(selectedNote.noteId, e.target.value)}
               placeholder="Note title"
               className="text-2xl font-bold text-gray-900 mb-4 bg-transparent border-b border-gray-200 focus:outline-none focus:border-teal-400 pb-2"
             />

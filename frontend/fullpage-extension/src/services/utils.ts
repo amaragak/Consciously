@@ -2,10 +2,17 @@
 import { Auth } from 'aws-amplify';
 
 export class ServiceUtils {
-  private static apiUrl = import.meta.env.VITE_API_URL || 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod';
+  private static apiUrl = import.meta.env?.VITE_API_URL || 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod';
 
   static buildUrl(path: string): string {
+    // Ensure we have a valid API URL
+    if (!this.apiUrl || this.apiUrl === 'undefined' || this.apiUrl === 'null') {
+      this.apiUrl = 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod';
+    }
+    
+    // Remove trailing slash from base URL
     const baseUrl = this.apiUrl.endsWith('/') ? this.apiUrl.slice(0, -1) : this.apiUrl;
+    // Ensure path starts with /
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
     return `${baseUrl}${cleanPath}`;
   }

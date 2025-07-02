@@ -176,22 +176,8 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
     } catch (err) {
       console.error('Error loading tasks:', err)
       setError('Failed to load tasks')
-      // Fallback to default tasks for demo
-      setTasks([
-        {
-          id: 1,
-          title: "Optimise break ideas w/ skillups and assign video ideas to Aneta and Natty",
-          status: "todo",
-          priority: null,
-          date: "today",
-          category: null,
-          note: "",
-          showNote: false,
-          subtasks: [],
-          expanded: true,
-          completed: false,
-        }
-      ])
+      // Start with empty tasks if backend fails
+      setTasks([])
     } finally {
       setLoading(false)
     }
@@ -327,29 +313,49 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
   }
 
   // Task management functions
-  const handleNewTask = () => {
+  const handleNewTask = async () => {
     if (newTaskTitle.trim()) {
-      const newTask: Task = {
-        id: Date.now(),
-        title: newTaskTitle,
-        priority: newTaskPriority,
-        status: "todo",
-        date: newTaskDate || (currentView && currentView !== "all" ? currentView : null),
-        category: null,
-        note: "",
-        showNote: false,
-        subtasks: [],
-        expanded: false,
-        completed: false,
-      }
+      try {
+        setLoading(true)
+        
+        // Create task in backend
+        const taskData = {
+          text: newTaskTitle,
+          priority: (newTaskPriority === 1 ? 'high' : newTaskPriority === 2 ? 'medium' : newTaskPriority === 3 ? 'low' : 'medium') as 'low' | 'medium' | 'high',
+          completed: false,
+          date: mapDateToService(newTaskDate || (currentView && currentView !== "all" ? currentView : null))
+        }
+        
+        const createdTask = await tasksService.createTask(taskData)
+        
+        // Convert to local format and add to state
+        const newTask: Task = {
+          id: parseInt(createdTask.taskId) || Date.now(),
+          title: createdTask.text,
+          priority: newTaskPriority,
+          status: "todo",
+          date: newTaskDate || (currentView && currentView !== "all" ? currentView : null),
+          category: null,
+          note: "",
+          showNote: false,
+          subtasks: [],
+          expanded: false,
+          completed: false,
+        }
 
-      setTasks([...tasks, newTask])
-      setNewTaskTitle("")
-      setNewTaskPriority(null)
-      setNewTaskDate(null)
-      setAddingNewTask(false)
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur()
+        setTasks([...tasks, newTask])
+        setNewTaskTitle("")
+        setNewTaskPriority(null)
+        setNewTaskDate(null)
+        setAddingNewTask(false)
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur()
+        }
+      } catch (err) {
+        console.error('Error creating task:', err)
+        setError('Failed to create task')
+      } finally {
+        setLoading(false)
       }
     }
   }

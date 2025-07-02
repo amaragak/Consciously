@@ -14,12 +14,127 @@ export interface Note {
 
 export class NotesService {
   private static instance: NotesService;
+  private static STORAGE_KEY = 'conciously_notes';
+  private static SYNC_QUEUE_KEY = 'conciously_notes_sync_queue';
+  private debounceTimers: Map<string, NodeJS.Timeout> = new Map();
 
   public static getInstance(): NotesService {
     if (!NotesService.instance) {
       NotesService.instance = new NotesService();
     }
     return NotesService.instance;
+  }
+
+  // Local storage helpers
+  private saveToLocal(notes: Note[]): void {
+    try {
+      localStorage.setItem(NotesService.STORAGE_KEY, JSON.stringify(notes));
+    } catch (error) {
+      console.error('Failed to save notes to local storage:', error);
+    }
+  }
+
+  private loadFromLocal(): Note[] {
+    try {
+      const stored = localStorage.getItem(NotesService.STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch (error) {
+      console.error('Failed to load notes from local storage:', error);
+      return [];
+    }
+  }
+
+  private debouncedSync(noteId: string, action: string, data: any, delay: number = 2000): void {
+    // Clear existing timer for this note
+    const existingTimer = this.debounceTimers.get(noteId);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+    }
+
+    // Set new timer
+    const timer = setTimeout(() => {
+      this.addToSyncQueue(action, data);
+      this.debounceTimers.delete(noteId);
+    }, delay);
+
+    this.debounceTimers.set(noteId, timer);
+  }
+
+  private addToSyncQueue(action: string, data: any): void {
+    try {
+      const queue = this.getSyncQueue();
+      queue.push({
+        id: Date.now().toString(),
+        action,
+        data,
+        timestamp: new Date().toISOString(),
+        retryCount: 0
+      });
+      localStorage.setItem(NotesService.SYNC_QUEUE_KEY, JSON.stringify(queue));
+      this.processSyncQueue(); // Try to sync immediately
+    } catch (error) {
+      console.error('Failed to add to sync queue:', error);
+    }
+  }
+
+  private getSyncQueue(): any[] {
+    try {
+      const stored = localStorage.getItem(NotesService.SYNC_QUEUE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch (error) {
+      console.error('Failed to get sync queue:', error);
+      return [];
+    }
+  }
+
+  private async processSyncQueue(): Promise<void> {
+    const queue = this.getSyncQueue();
+    const processed: string[] = [];
+
+    for (const item of queue) {
+      try {
+        await this.syncItemToBackend(item);
+        processed.push(item.id);
+      } catch (error) {
+        console.error('Failed to sync item:', item, error);
+        item.retryCount = (item.retryCount || 0) + 1;
+        if (item.retryCount > 3) {
+          processed.push(item.id);
+        }
+      }
+    }
+
+    if (processed.length > 0) {
+      const remainingQueue = queue.filter(item => !processed.includes(item.id));
+      localStorage.setItem(NotesService.SYNC_QUEUE_KEY, JSON.stringify(remainingQueue));
+    }
+  }
+
+  private async syncItemToBackend(item: any): Promise<void> {
+    const headers = await this.getAuthHeaders();
+    
+    switch (item.action) {
+      case 'create':
+        await fetch(ServiceUtils.buildUrl('/notes'), {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(item.data)
+        });
+        break;
+      case 'update':
+        await fetch(ServiceUtils.buildUrl(`/notes/${item.data.noteId}`), {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(item.data)
+        });
+        break;
+      case 'delete':
+        await fetch(ServiceUtils.buildUrl(`/notes/${item.data.noteId}`), {
+          method: 'DELETE',
+          headers
+        });
+        break;
+    }
   }
 
   private async getAuthHeaders(): Promise<HeadersInit> {
@@ -57,6 +172,22 @@ export class NotesService {
   }
 
   async updateNote(noteId: string, updateData: Partial<Note>): Promise<Note> {
+    // Update local storage immediately
+    const localNotes = this.loadFromLocal();
+    const noteIndex = localNotes.findIndex(note => note.noteId === noteId);
+    
+    if (noteIndex >= 0) {
+      localNotes[noteIndex] = {
+        ...localNotes[noteIndex],
+        ...updateData,
+        updatedAt: new Date().toISOString()
+      };
+      this.saveToLocal(localNotes);
+    }
+
+    // Debounce backend sync for frequent updates (like typing)
+    this.debouncedSync(noteId, 'update', { noteId, ...updateData });
+    
     try {
       const headers = await this.getAuthHeaders();
       const response = await fetch(ServiceUtils.buildUrl(`/notes/${noteId}`), {
@@ -71,8 +202,9 @@ export class NotesService {
 
       return await response.json();
     } catch (error) {
-      console.error('Error updating note:', error);
-      throw error;
+      console.error('Error updating note (will retry via sync queue):', error);
+      // Return local version
+      return localNotes[noteIndex];
     }
   }
 
@@ -100,6 +232,33 @@ export class NotesService {
     archived?: boolean;
     search?: string;
   }): Promise<{ notes: Note[]; count: number }> {
+    // Return from local storage first
+    let localNotes = this.loadFromLocal();
+    
+    // Apply filters
+    if (params) {
+      if (params.archived !== undefined) {
+        localNotes = localNotes.filter(note => !!note.archived === params.archived);
+      }
+      if (params.search) {
+        const searchLower = params.search.toLowerCase();
+        localNotes = localNotes.filter(note => 
+          note.title.toLowerCase().includes(searchLower) ||
+          note.content.toLowerCase().includes(searchLower)
+        );
+      }
+      if (params.limit) {
+        localNotes = localNotes.slice(0, params.limit);
+      }
+    }
+
+    // Try to sync with backend in background
+    this.syncNotesFromBackend(params);
+    
+    return { notes: localNotes, count: localNotes.length };
+  }
+
+  private async syncNotesFromBackend(params?: any): Promise<void> {
     try {
       const headers = await this.getAuthHeaders();
       const queryParams = new URLSearchParams();
@@ -113,14 +272,29 @@ export class NotesService {
         headers
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to get notes: ${response.statusText}`);
+      if (response.ok) {
+        const result = await response.json();
+        const backendNotes: Note[] = result.notes || [];
+        
+        // Merge with local notes
+        const localNotes = this.loadFromLocal();
+        const backendNoteMap = new Map(backendNotes.map((note: Note) => [note.noteId, note]));
+        
+        const mergedNotes = localNotes.map(localNote => 
+          backendNoteMap.get(localNote.noteId) || localNote
+        );
+        
+        // Add new backend notes
+        backendNotes.forEach((backendNote: Note) => {
+          if (!localNotes.find(n => n.noteId === backendNote.noteId)) {
+            mergedNotes.push(backendNote);
+          }
+        });
+        
+        this.saveToLocal(mergedNotes);
       }
-
-      return await response.json();
     } catch (error) {
-      console.error('Error getting notes:', error);
-      throw error;
+      console.error('Background notes sync failed:', error);
     }
   }
 

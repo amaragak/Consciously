@@ -177,11 +177,11 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
   const totalRested = currentMonthData.rested;
   const monthYear = selectedRange;
 
-  // Calculate dynamic chart parameters based on goal - fixed for exact hour positioning
+  // Calculate dynamic chart parameters based on goal
   const goalHours = breakGoal.minutes / 60;
-  const maxHours = 4; // Fixed 4-hour scale (0h, 1h, 2h, 3h, 4h)
-  const chartHeight = 100; // Fixed height for consistent positioning
-  const yAxisLabels = [4, 3, 2, 1, 0]; // Exact hour labels from top to bottom
+  const maxHours = Math.max(4, Math.ceil(goalHours * 1.3));
+  const chartHeight = Math.min(maxHours * 14, 112);
+  const yAxisLabels = Array.from({ length: maxHours + 1 }, (_, i) => maxHours - i);
 
   const formatTime = (hours: number) => {
     if (hours === 0) return '0m';
@@ -227,15 +227,27 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
 
   const handleSaveGoal = async () => {
     try {
-      // TODO: Implement API call to save break goal when backend supports it
+      setLoading(true);
+      
+      // Save goal by creating a special session with goal data
+      const goalData = {
+        duration: 1, // Minimum required duration
+        status: 'completed' as const,
+        breakType: 'Mindfulness' as const,
+        goal: breakGoal.minutes,
+        notes: `Daily break goal updated to ${breakGoal.minutes} minutes. Days: ${breakGoal.days.join(', ')}. Enabled: ${breakGoal.enabled}`
+      };
+      
+      await breakStatsService.createSession(goalData);
       setShowGoalEditor(false);
-      console.log('Saving goal:', breakGoal);
       
       // Reload analytics to reflect new goal
       await loadAnalytics();
     } catch (err) {
       console.error('Error saving break goal:', err);
       setError('Failed to save break goal');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -513,29 +525,33 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
             ))}
           </div>
           
-          {/* Goal line - positioned exactly at goal hour mark */}
-                     <div 
-            className="absolute left-4 right-0 h-px z-10"
-            style={{ 
-              bottom: `${4 + ((4 - goalHours) / 4) * 120}px`,
-              backgroundColor: '#f97316'
-            }}
-          >
-          </div>
-          
-          {/* Goal label positioned at exact goal line */}
-                     <div 
-            className="absolute text-right z-10"
-            style={{ 
-              bottom: `${4 + ((4 - goalHours) / 4) * 120 - 6}px`,
-              left: '-12px',
-              width: '10px'
-            }}
-          >
-            <span className="text-[7px] font-bold leading-none" style={{ color: '#f97316' }}>
-              Goal
-            </span>
-          </div>
+          {/* Goal line - positioned accurately based on goalHours relative to maxHours */}
+          {breakGoal.enabled && (
+            <>
+              <div 
+                className="absolute left-4 right-0 h-px z-10"
+                style={{ 
+                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120}px`,
+                  backgroundColor: '#f97316'
+                }}
+              >
+              </div>
+              
+              {/* Goal label positioned at exact goal line */}
+              <div 
+                className="absolute text-right z-10"
+                style={{ 
+                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120 - 4}px`,
+                  left: '-12px',
+                  width: '10px'
+                }}
+              >
+                <span className="text-[7px] font-bold leading-none" style={{ color: '#f97316' }}>
+                  Goal
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Chart bars - positioned to start exactly at the 0h grid line */}
           <div className="absolute left-4 right-0 bottom-4" style={{ height: `120px` }}>
@@ -544,9 +560,9 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
                 <div key={index} className="flex flex-col items-center group relative flex-1">
                   {/* Completion indicator positioned above the bar */}
                   {data.completed && data.hours > 0 && (
-                                         <div 
+                    <div 
                       className="absolute left-1/2 transform -translate-x-1/2 z-20"
-                      style={{ bottom: `${(data.hours / 4) * 120 + 2}px` }}
+                      style={{ bottom: `${(data.hours / maxHours) * 120 + 2}px` }}
                     >
                       <div className="w-1.5 h-1.5 bg-white rounded-full flex items-center justify-center border" style={{ borderColor: '#f97316' }}>
                         <Check className="w-1 h-1" style={{ color: '#f97316' }} />
@@ -558,12 +574,13 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
                   <div
                     className={`w-2.5 rounded-t-sm transition-all duration-300 relative ${
                       data.hours > 0 
-                        ? 'bg-gray-200'
+                        ? data.completed 
+                          ? 'bg-orange-600' 
+                          : 'bg-orange-500'
                         : 'bg-gray-200'
                     }`}
                     style={{ 
-                      height: `${Math.max((data.hours / 4) * 120, data.hours > 0 ? 2 : 1)}px`,
-                      backgroundColor: data.hours > 0 ? '#f97316' : '#e5e7eb'
+                      height: `${Math.max((data.hours / maxHours) * 120, data.hours > 0 ? 2 : 1)}px`
                     }}
                   >
                     <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-[7px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
