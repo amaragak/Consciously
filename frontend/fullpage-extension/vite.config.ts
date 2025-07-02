@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
 import { fileURLToPath, URL } from 'node:url'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs'
 
 const supabaseUrl = 'https://jijdyimsifggifjeorep.supabase.co';
 const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppamR5aW1zaWZnZ2lmamVvcmVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDk4Nzc2MDMsImV4cCI6MjA2NTQ1MzYwM30.FKWhPiAjS8DR95sn8iGF9xLQmRrThStF3_lBGXthfa8';
@@ -58,30 +58,29 @@ function copyExtensionFiles() {
       // Find the built CSS file and inject it into newtab.html
       const distDir = resolve(__dirname, 'dist');
       
-      // Read the dist directory to find the CSS file
-      const distFiles = ['index-248ce08b.css', 'index-ff275041.css', 'index.css'];
+      // Read the dist directory to find the CSS file dynamically
+      const distFiles = readdirSync(distDir);
+      const cssFile = distFiles.find(file => file.endsWith('.css') && file.startsWith('index-'));
       
-      for (const cssFile of distFiles) {
-        const cssPath = resolve(distDir, cssFile);
-        if (existsSync(cssPath)) {
-          const newtabPath = resolve(distDir, 'newtab.html');
-          if (existsSync(newtabPath)) {
-            let newtabContent = readFileSync(newtabPath, 'utf8');
+      if (cssFile) {
+        const newtabPath = resolve(distDir, 'newtab.html');
+        if (existsSync(newtabPath)) {
+          let newtabContent = readFileSync(newtabPath, 'utf8');
+          
+          // Check if CSS is already injected
+          if (!newtabContent.includes('<link rel="stylesheet"')) {
+            // Add CSS link before the closing </head> tag
+            const cssLink = `  <link rel="stylesheet" href="./${cssFile}" />\n`;
+            newtabContent = newtabContent.replace('</head>', cssLink + '</head>');
             
-            // Check if CSS is already injected
-            if (!newtabContent.includes('<link rel="stylesheet"')) {
-              // Add CSS link before the closing </head> tag
-              const cssLink = `  <link rel="stylesheet" href="./${cssFile}" />\n`;
-              newtabContent = newtabContent.replace('</head>', cssLink + '</head>');
-              
-              writeFileSync(newtabPath, newtabContent);
-              console.log(`✅ Injected ${cssFile} into newtab.html`);
-            } else {
-              console.log(`✅ CSS already injected into newtab.html`);
-            }
-            break; // Only inject the first CSS file found
+            writeFileSync(newtabPath, newtabContent);
+            console.log(`✅ Injected ${cssFile} into newtab.html`);
+          } else {
+            console.log(`✅ CSS already injected into newtab.html`);
           }
         }
+      } else {
+        console.warn('⚠️  No CSS file found to inject');
       }
     }
   };
@@ -107,11 +106,13 @@ export default defineConfig(({ mode }) => {
           main: resolve(__dirname, 'index.html'),
           newtab: resolve(__dirname, 'newtab.tsx'),
           background: resolve(__dirname, 'src/background.ts'),
+          content: resolve(__dirname, 'src/content.ts'),
         },
         output: {
           entryFileNames: (chunkInfo) => {
             if (chunkInfo.name === 'background') return 'background.js';
             if (chunkInfo.name === 'newtab') return 'newtab.js';
+            if (chunkInfo.name === 'content') return 'src/content.js';
             return '[name]-[hash].js';
           },
           chunkFileNames: '[name]-[hash].js',

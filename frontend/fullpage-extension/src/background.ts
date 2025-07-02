@@ -429,12 +429,64 @@ chrome.action.onClicked.addListener(() => {
 // Detect when popup closes
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === 'popup') {
+    console.log('🔍 Popup connected - setting popup open');
+    isPopupOpen = true;
+    // Hide overlay when popup connects
+    hideOverlayOnAllTabs();
+    
     port.onDisconnect.addListener(() => {
       console.log('🔍 Popup disconnected - setting popup closed');
       isPopupOpen = false;
-      // Check if we should show overlay
-      checkAndShowOverlay();
+      // Show overlay when popup disconnects (after a small delay)
+      setTimeout(() => checkAndShowOverlay(), 500);
     });
+  }
+});
+
+// Listen for storage changes to handle popup sound updates
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === 'local' && changes.activeSound) {
+    console.log('🔍 Storage change detected for activeSound:', changes.activeSound);
+    
+    // If popup is not open and there's a new active sound, show overlay
+    if (!isPopupOpen && changes.activeSound.newValue) {
+      console.log('🎵 New active sound detected, showing overlay:', changes.activeSound.newValue);
+      setTimeout(() => showOverlayOnAllTabs(changes.activeSound.newValue, false), 100);
+    } else if (!isPopupOpen && !changes.activeSound.newValue) {
+      console.log('🎵 Active sound cleared, hiding overlay');
+      setTimeout(() => hideOverlayOnAllTabs(), 100);
+    }
+  }
+});
+
+// Listen for new tab creation to show overlay on new tabs
+chrome.tabs.onCreated.addListener(async (tab) => {
+  if (tab.id && tab.url && !tab.url.startsWith('chrome://') && !tab.url.startsWith('chrome-extension://') && !tab.url.startsWith('moz-extension://')) {
+    console.log('🆕 New tab created:', tab.id, tab.url);
+    
+    // Check if there's an active sound and popup is not open
+    if (!isPopupOpen) {
+      try {
+        const result = await chrome.storage.local.get(['activeSound', 'overlayEnabled']);
+        if (result.activeSound && result.overlayEnabled) {
+          console.log('🎵 Showing overlay on new tab for active sound:', result.activeSound);
+          // Wait a bit for the tab to fully load
+          setTimeout(async () => {
+            try {
+              await chrome.tabs.sendMessage(tab.id!, {
+                action: 'showSoundOverlay',
+                soundName: result.activeSound,
+                isMuted: false
+              });
+            } catch (error) {
+              // Tab might not have content script yet, ignore
+            }
+          }, 1000);
+        }
+      } catch (error) {
+        console.error('Error checking active sound for new tab:', error);
+      }
+    }
   }
 });
 

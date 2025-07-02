@@ -157,15 +157,19 @@ export const useUserData = () => {
       try {
         console.log('Attempting to play soundscape:', soundscapeUrl);
         console.log('Volume value:', volume, 'Volume as decimal:', volume / 100);
+        console.log('Full URL being sent to BackgroundAudioService:', soundscapeUrl);
         // Play the soundscape in background for persistent playback
         const result = await BackgroundAudioService.playBackgroundSoundscape(soundscapeUrl, volume / 100);
         
         console.log('BackgroundAudioService result:', result);
+        console.log('Result success:', result.success);
+        console.log('Result error:', result.error);
         
         // Don't also play through MediaPlayerService for soundscapes - only use BackgroundAudioService
         // This prevents duplicate audio playback between offscreen and popup
       } catch (error) {
         console.error('Error playing soundscape:', error);
+        console.error('Error details:', error);
         // Audio failed but keep UI state since it's saved
       }
     }
