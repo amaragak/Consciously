@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { X, ChevronLeft, ChevronRight, Volume2, Video } from "lucide-react"
-import { getAuthenticatedClient } from "../../lib/supabase"
+import { BreaksService, BreakActivity } from "../../services/BreaksService"
 
 export interface Break {
   id: string
@@ -42,45 +42,53 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE)
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
 
-  // Fetch breaks from Supabase with pagination
+  // Fetch breaks from AWS backend
   const fetchBreaks = async (breakType = 'All', page = 1) => {
     setLoading(true)
     
     try {
-      const authClient = await getAuthenticatedClient()
+      const result = await BreaksService.getAllBreaks();
       
-      if (!authClient) {
-        console.error('No authenticated session found')
-        return
+      if (result.success && result.data) {
+        let filteredBreaks = result.data;
+        
+        // Apply break type filter
+        if (breakType && breakType !== 'All') {
+          filteredBreaks = result.data.filter(breakItem => breakItem.breakType === breakType);
+        }
+        
+        // Apply pagination
+        const startIndex = (page - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        const paginatedBreaks = filteredBreaks.slice(startIndex, endIndex);
+        
+        // Convert BreakActivity to Break format
+        const convertedBreaks: Break[] = paginatedBreaks.map(breakActivity => ({
+          id: breakActivity.breakId,
+          title: breakActivity.title,
+          duration: breakActivity.duration, // Keep as minutes, will be converted in focus-screen
+          description: breakActivity.description,
+          break_type: breakActivity.breakType,
+          category: breakActivity.category,
+          audio_url: breakActivity.audioUrl,
+          video_url: breakActivity.videoUrl,
+          energy_goal: breakActivity.energyGoal,
+          mental_state: breakActivity.mentalState,
+          environment: breakActivity.environment,
+          sensory_preference: breakActivity.sensoryPreference
+        }));
+        
+        setBreaks(convertedBreaks);
+        setTotalCount(filteredBreaks.length);
+      } else {
+        console.error('Failed to fetch breaks:', result.error);
+        setBreaks([]);
+        setTotalCount(0);
       }
-
-      let query = authClient
-        .from('breaks')
-        .select('id, title, duration, description, short_description, break_type, category, tags, audio_url, video_url, media_type, energy_goal, mental_state, environment, sensory_preference, created_at, is_public', { count: 'exact' })
-        .eq('is_public', true)
-        .order('created_at', { ascending: false })
-
-      // Apply break type filter
-      if (breakType && breakType !== 'All') {
-        query = query.eq('break_type', breakType)
-      }
-
-      // Apply pagination
-      const from = (page - 1) * ITEMS_PER_PAGE
-      const to = from + ITEMS_PER_PAGE - 1
-      query = query.range(from, to)
-
-      const { data, error, count } = await query
-
-      if (error) {
-        console.error('Error fetching breaks:', error)
-        return
-      }
-
-      setBreaks(data || [])
-      setTotalCount(count || 0)
     } catch (err) {
       console.error('Error fetching breaks:', err)
+      setBreaks([]);
+      setTotalCount(0);
     } finally {
       setLoading(false)
     }
@@ -201,81 +209,34 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
                 ))}
               </div>
             )}
-            
-            {!loading && breaks.length === 0 && (
-              <div className="text-center py-8">
-                <div className="text-gray-500">No breaks found for {selectedFilter}</div>
-              </div>
-            )}
-          </div>
 
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-              <div className="text-sm text-gray-500">
-                Page {currentPage} of {totalPages} ({totalCount} total)
-              </div>
-              <div className="flex items-center gap-2">
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-200">
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className={`
-                    p-2 rounded-lg transition-colors
-                    ${currentPage === 1 
-                      ? 'text-gray-300 cursor-not-allowed' 
-                      : 'text-gray-600 hover:bg-gray-100'
-                    }
-                  `}
+                  className="flex items-center gap-1 px-3 py-1 text-sm text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed hover:text-gray-800"
                 >
                   <ChevronLeft className="w-4 h-4" />
+                  Previous
                 </button>
                 
-                {/* Page numbers */}
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  let pageNum;
-                  if (totalPages <= 5) {
-                    pageNum = i + 1;
-                  } else if (currentPage <= 3) {
-                    pageNum = i + 1;
-                  } else if (currentPage >= totalPages - 2) {
-                    pageNum = totalPages - 4 + i;
-                  } else {
-                    pageNum = currentPage - 2 + i;
-                  }
-                  
-                  return (
-                    <button
-                      key={pageNum}
-                      onClick={() => handlePageChange(pageNum)}
-                      className={`
-                        w-8 h-8 rounded-lg text-sm font-medium transition-colors
-                        ${currentPage === pageNum
-                          ? 'bg-blue-500 text-white'
-                          : 'text-gray-600 hover:bg-gray-100'
-                        }
-                      `}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
+                <span className="text-sm text-gray-600">
+                  Page {currentPage} of {totalPages}
+                </span>
                 
                 <button
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className={`
-                    p-2 rounded-lg transition-colors
-                    ${currentPage === totalPages 
-                      ? 'text-gray-300 cursor-not-allowed' 
-                      : 'text-gray-600 hover:bg-gray-100'
-                    }
-                  `}
+                  className="flex items-center gap-1 px-3 py-1 text-sm text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed hover:text-gray-800"
                 >
+                  Next
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

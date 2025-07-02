@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import { Play, Pause, Volume2, Square } from "lucide-react"
 import { Break } from "../break-library/break-library"
 
@@ -24,14 +24,26 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [volume, setVolume] = useState(75)
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
   const totalDurationSeconds = breakItem.duration * 60
   const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
   const remainingSeconds = Math.max(0, totalDurationSeconds - currentTimeSeconds)
 
-  // Update playing state when prop changes
+  // Update playing state when prop changes and handle video playback
   useEffect(() => {
     setIsPlaying(isActuallyPlaying)
+    
+    // Start or pause video based on the actual playing state
+    if (videoRef.current) {
+      if (isActuallyPlaying) {
+        videoRef.current.play().catch(error => {
+          console.error('Failed to play video:', error);
+        });
+      } else {
+        videoRef.current.pause();
+      }
+    }
   }, [isActuallyPlaying])
 
   const formatTime = (seconds: number) => {
@@ -44,10 +56,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const handlePlay = () => {
     if (!isPlaying) {
-      // Trigger the onPlay callback which will show energy prompt
+      // Only trigger the onPlay callback (energy prompt) - don't start video yet
       onPlay()
     } else {
       // Handle pause
+      if (videoRef.current) {
+        videoRef.current.pause();
+      }
       onPlaybackEvent?.('pause', currentPosition)
     }
   }
@@ -68,11 +83,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   }
 
   const handleStop = () => {
+    // Stop video playback
+    if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.currentTime = 0;
+    }
+    
+    // Always call onStop to stop the break timer
     if (onStop) {
       onStop()
-    } else {
-      onPlaybackEvent?.('stop', currentPosition)
     }
+    onPlaybackEvent?.('stop', currentPosition)
   }
 
   return (
@@ -102,17 +123,30 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
       {/* Video Player Area */}
       <div className="bg-gray-100 rounded-2xl aspect-video mb-6 flex items-center justify-center relative overflow-hidden">
-        {/* Play Button */}
-        <button 
-          onClick={handlePlay}
-          className="bg-white rounded-full w-16 h-16 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 group"
-        >
-          {isPlaying ? (
-            <Pause className="w-6 h-6 text-gray-700 group-hover:text-gray-900 transition-colors" fill="currentColor" />
-          ) : (
+        {isPlaying ? (
+          <video
+            ref={videoRef}
+            className="w-full h-full object-cover rounded-2xl"
+            loop
+            muted={false}
+            controls={false}
+            onLoadedData={() => {
+              if (videoRef.current) {
+                videoRef.current.volume = volume / 100;
+              }
+            }}
+          >
+            <source src={`${import.meta.env.VITE_MEDIA_URL}/video/rain.mp4`} type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
+        ) : (
+          <button 
+            onClick={handlePlay}
+            className="bg-white rounded-full w-16 h-16 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 group"
+          >
             <Play className="w-6 h-6 text-gray-700 ml-1 group-hover:text-gray-900 transition-colors" fill="currentColor" />
-          )}
-        </button>
+          </button>
+        )}
       </div>
       
       {/* Progress Bar with Time Labels */}
@@ -144,7 +178,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                   min="0"
                   max="100"
                   value={100 - volume}
-                  onChange={(e) => setVolume(100 - parseInt(e.target.value))}
+                  onChange={(e) => {
+                    const newVolume = 100 - parseInt(e.target.value);
+                    setVolume(newVolume);
+                    if (videoRef.current) {
+                      videoRef.current.volume = newVolume / 100;
+                    }
+                  }}
                   className="absolute w-full h-full opacity-0 cursor-pointer transform rotate-180"
                 />
               </div>

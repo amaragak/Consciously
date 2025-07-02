@@ -245,10 +245,20 @@ export const useSiteBlocker = () => {
     }));
   };
 
-  // Load data on mount
+  // Load data on mount and apply to existing tabs
   useEffect(() => {
     loadSitePreferences();
   }, []);
+
+  // Apply blocking rules to existing tabs whenever site groups, mode, or enabled sites change
+  useEffect(() => {
+    // Small delay to ensure state has been updated
+    const timer = setTimeout(() => {
+      notifyTabsOfBlockingChanges(siteGroups, blockerMode, enabledSites);
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [siteGroups, blockerMode, enabledSites]);
 
   return {
     // State

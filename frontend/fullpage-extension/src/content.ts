@@ -1,6 +1,31 @@
 // Content script for conciously Extension
 console.log('conciously Extension content script loaded');
 
+// Check blocking rules on page load
+window.addEventListener('load', () => {
+  // Get current blocking rules from storage and apply them
+  if (typeof chrome !== 'undefined' && chrome.storage) {
+    chrome.storage.sync.get(['siteGroups', 'blockerMode', 'enabledSites'], (result) => {
+      if (result.siteGroups || result.blockerMode || result.enabledSites) {
+        console.log('Applying blocking rules on page load:', result);
+        checkAndApplyBlocking(result.siteGroups, result.blockerMode, result.enabledSites);
+      }
+    });
+  }
+});
+
+// Also check on DOM content loaded for faster response
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof chrome !== 'undefined' && chrome.storage) {
+    chrome.storage.sync.get(['siteGroups', 'blockerMode', 'enabledSites'], (result) => {
+      if (result.siteGroups || result.blockerMode || result.enabledSites) {
+        console.log('Applying blocking rules on DOM ready:', result);
+        checkAndApplyBlocking(result.siteGroups, result.blockerMode, result.enabledSites);
+      }
+    });
+  }
+});
+
 let currentBlockingState = {
   shouldBlock: false,
   checkedAt: 0
@@ -342,8 +367,8 @@ function checkAndApplyBlocking(siteGroups?: any, blockerMode?: string, enabledSi
         }
       });
     }
-  } else if (blockerMode === 'allow-only') {
-    // Allow-only mode - block everything except enabled sites
+  } else if (blockerMode === 'enabler') {
+    // Enabler mode - block everything except enabled sites
     shouldBlock = true;
     if (enabledSites) {
       enabledSites.forEach((site: string) => {

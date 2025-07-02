@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import { Play, Pause, Volume2, Square } from "lucide-react"
 import { Break } from "../break-library/break-library"
-import { BackgroundAudioService } from "../../services/BackgroundAudioService"
 
 export interface AudioPlayerProps {
   breakItem: Break
@@ -26,14 +25,26 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const [volume, setVolume] = useState(60)
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
   const [animationFrame, setAnimationFrame] = useState(0)
+  const audioRef = useRef<HTMLAudioElement>(null)
 
   const totalDurationSeconds = breakItem.duration * 60
   const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
   const remainingSeconds = Math.max(0, totalDurationSeconds - currentTimeSeconds)
 
-  // Update playing state when prop changes
+  // Update playing state when prop changes and handle audio playback
   useEffect(() => {
     setIsPlaying(isActuallyPlaying)
+    
+    // Start or pause audio based on the actual playing state
+    if (audioRef.current) {
+      if (isActuallyPlaying) {
+        audioRef.current.play().catch(error => {
+          console.error('Failed to play audio:', error);
+        });
+      } else {
+        audioRef.current.pause();
+      }
+    }
   }, [isActuallyPlaying])
 
   // Animation loop for dynamic waveform
@@ -57,10 +68,13 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   const handlePlay = () => {
     if (!isPlaying) {
-      // Trigger the onPlay callback which will show energy prompt
+      // Only trigger the onPlay callback (energy prompt) - don't start audio yet
       onPlay()
     } else {
       // Handle pause
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
       onPlaybackEvent?.('pause', currentPosition)
     }
   }
@@ -81,21 +95,25 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   }
 
   const handleStop = () => {
+    // Stop audio playback
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    
+    // Always call onStop to stop the break timer
     if (onStop) {
       onStop()
-    } else {
-      onPlaybackEvent?.('stop', currentPosition)
     }
+    onPlaybackEvent?.('stop', currentPosition)
   }
 
-  // Handle volume change - connect to BackgroundAudioService
-  const handleVolumeChange = async (newVolume: number) => {
+  // Handle volume change
+  const handleVolumeChange = (newVolume: number) => {
     setVolume(newVolume)
-    // Update the background audio volume
-    try {
-      await BackgroundAudioService.setBackgroundSoundscapeVolume(newVolume / 100)
-    } catch (error) {
-      console.error('Error setting background audio volume:', error)
+    // Update the audio volume if playing
+    if (audioRef.current) {
+      audioRef.current.volume = newVolume / 100;
     }
   }
 
@@ -109,6 +127,20 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   return (
     <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8 relative">
+      {/* Hidden audio element */}
+      <audio
+        ref={audioRef}
+        src={`${import.meta.env.VITE_MEDIA_URL}/audio/paradise.mp3`}
+        loop
+        onLoadedData={() => {
+          if (audioRef.current) {
+            audioRef.current.volume = volume / 100;
+          }
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+      />
+      
       {/* Minimize button */}
       {onMinimize && (
         <button

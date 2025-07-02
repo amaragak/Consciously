@@ -18,9 +18,9 @@ import FocusStatsCompact from "./components/focus-screen-menus/focus-stats-compa
 import BreakStatsCompact from "./components/focus-screen-menus/break-stats-compact"
 import Calendar from "./components/calendar/calendar"
 import { useAuth } from "./context/auth-context"
-import { getAuthenticatedClient } from "./lib/supabase"
 import { useTheme } from "./hooks/useTheme"
 import { useUserData } from "./hooks/useUserData"
+import { MediaPlayerService } from "./services/MediaPlayerService"
 
 type FocusMode = "FOCUS" | "BREAK"
 
@@ -29,83 +29,14 @@ const defaultBackgroundImage = "/1.png"
 let currentSessionIdRef: string | null = null;
 
 async function updateUserBreak(userId: string, breakId: string, updates: Record<string, any>) {
-    const supabase = await getAuthenticatedClient()
-    if (!supabase) return null;
-
-    // Check for existing in-progress break session
-    const { data: existing } = await supabase
-        .from("user_breaks")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("break_id", breakId)
-        .is("ended_at", null)
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .single();
-
-    if (existing) {
-        // Update existing session
-        const updateData = {
-            ...updates,
-            last_activity_at: new Date().toISOString(),
-            current_position: updates.current_position || 0
-        }
-        const { data, error } = await supabase
-            .from("user_breaks")
-            .update(updateData)
-            .eq("id", existing.id)
-            .select()
-            .single();
-        if (error) console.error("Error updating user break:", error);
-        return data;
-    } else {
-        // Create new session
-        const insertData = { 
-            user_id: userId, 
-            break_id: breakId,
-            total_duration_seconds: updates.total_duration_seconds || 0,
-            playback_events: [],
-            ...updates 
-        }
-        const { data, error } = await supabase
-            .from("user_breaks")
-            .insert([insertData])
-            .select()
-            .single();
-        if (error) console.error("Error inserting user break:", error);
-        if (data) currentSessionIdRef = data.id;
-        return data;
-    }
+    // TODO: Implement with AWS backend when user break tracking is needed
+    console.log('User break update:', { userId, breakId, updates });
+    return null;
 }
 
 async function logPlaybackEvent(sessionId: string, event: string, position: number) {
-    const supabase = await getAuthenticatedClient()
-    if (!supabase || !sessionId) return;
-
-    const eventData = {
-        type: event,
-        position: position,
-        timestamp: new Date().toISOString()
-    };
-
-    // Get current events and append new one
-    const { data: session } = await supabase
-        .from("user_breaks")
-        .select("playback_events")
-        .eq("id", sessionId)
-        .single();
-
-    const currentEvents = session?.playback_events || [];
-    const updatedEvents = [...currentEvents, eventData];
-
-    await supabase
-        .from("user_breaks")
-        .update({ 
-            playback_events: updatedEvents,
-            current_position: position,
-            last_activity_at: new Date().toISOString()
-        })
-        .eq("id", sessionId);
+    // TODO: Implement with AWS backend when playback tracking is needed
+    console.log('Playback event:', { sessionId, event, position });
 }
 
 const soundscapes = [
@@ -249,7 +180,7 @@ function FocusScreenContent() {
           
           // Update position in database every 5 seconds
           if (newElapsed % 5 === 0 && user && selectedBreak && currentSessionIdRef) {
-            updateUserBreak(user.id, selectedBreak.id, { 
+            updateUserBreak(user.attributes.sub, selectedBreak.id, { 
               current_position: newElapsed,
               last_activity_at: new Date().toISOString()
             })
@@ -277,7 +208,7 @@ function FocusScreenContent() {
       
       promptForEnergy("end", (energy) => {
         if (user && selectedBreak) {
-          updateUserBreak(user.id, selectedBreak.id, {
+          updateUserBreak(user.attributes.sub, selectedBreak.id, {
             status: "completed",
             ended_at: new Date().toISOString(),
             energy_after: energy,
@@ -306,7 +237,7 @@ function FocusScreenContent() {
   const startBreak = async (energy: number) => {
     if (user && selectedBreak) {
       const breakDurationSeconds = selectedBreak.duration * 60;
-      updateUserBreak(user.id, selectedBreak.id, {
+      updateUserBreak(user.attributes.sub, selectedBreak.id, {
         energy_before: energy,
         status: "in_progress",
         started_at: new Date().toISOString(),
@@ -317,24 +248,8 @@ function FocusScreenContent() {
       });
     }
     
-    // Start the actual audio/video playback
-    if (selectedBreak) {
-      try {
-        if (selectedMediaType === 'video') {
-          // Video will be handled by the VideoPlayer component
-          console.log('Starting video playback for:', selectedBreak.title);
-        } else {
-          // Start audio playback via MediaPlayerService
-          console.log('Starting audio playback for:', selectedBreak.title);
-          const result = await MediaPlayerService.playAudio(selectedBreak);
-          if (!result.success) {
-            console.error('Failed to start audio playback:', result.error);
-          }
-        }
-      } catch (error) {
-        console.error('Error starting media playback:', error);
-      }
-    }
+    // Media playback will be handled by the AudioPlayer/VideoPlayer components
+    console.log('Starting break session with media type:', selectedMediaType);
     
     setMode("BREAK")
     setIsRunning(true)
@@ -352,7 +267,7 @@ function FocusScreenContent() {
     if (isRunning) {
       setIsRunning(false)
       if (user && selectedBreak) {
-        updateUserBreak(user.id, selectedBreak.id, { status: "paused" })
+        updateUserBreak(user.attributes.sub, selectedBreak.id, { status: "paused" })
       }
     } else {
       if (mode === "BREAK") {
@@ -401,7 +316,7 @@ function FocusScreenContent() {
     setShowAudioPlayer(false)
     if (user && selectedBreak && currentSessionIdRef) {
       logPlaybackEvent(currentSessionIdRef, 'minimize', elapsedTime);
-      updateUserBreak(user.id, selectedBreak.id, { 
+      updateUserBreak(user.attributes.sub, selectedBreak.id, { 
         is_minimized: true,
         current_position: elapsedTime
       })
@@ -413,7 +328,7 @@ function FocusScreenContent() {
     setShowVideoPlayer(false)
     if (user && selectedBreak && currentSessionIdRef) {
       logPlaybackEvent(currentSessionIdRef, 'minimize', elapsedTime);
-      updateUserBreak(user.id, selectedBreak.id, { 
+      updateUserBreak(user.attributes.sub, selectedBreak.id, { 
         is_minimized: true,
         current_position: elapsedTime
       })
@@ -425,7 +340,7 @@ function FocusScreenContent() {
     setShowAudioPlayer(true)
     if (user && selectedBreak && currentSessionIdRef) {
       logPlaybackEvent(currentSessionIdRef, 'maximize', elapsedTime);
-      updateUserBreak(user.id, selectedBreak.id, { 
+      updateUserBreak(user.attributes.sub, selectedBreak.id, { 
         is_minimized: false,
         current_position: elapsedTime
       })
@@ -437,7 +352,7 @@ function FocusScreenContent() {
     setShowVideoPlayer(true)
     if (user && selectedBreak && currentSessionIdRef) {
       logPlaybackEvent(currentSessionIdRef, 'maximize', elapsedTime);
-      updateUserBreak(user.id, selectedBreak.id, { 
+      updateUserBreak(user.attributes.sub, selectedBreak.id, { 
         is_minimized: false,
         current_position: elapsedTime
       })
@@ -453,7 +368,7 @@ function FocusScreenContent() {
     
     if (user && selectedBreak && currentSessionIdRef) {
       logPlaybackEvent(currentSessionIdRef, 'stop', breakDuration);
-      updateUserBreak(user.id, selectedBreak.id, { 
+      updateUserBreak(user.attributes.sub, selectedBreak.id, { 
         status: "cancelled", 
         ended_at: new Date().toISOString(),
         current_position: breakDuration
@@ -462,7 +377,7 @@ function FocusScreenContent() {
       // Show energy prompt only if break ran for more than 60 seconds
       if (breakDuration >= 60) {
         setEnergyCallback(() => (energy: number) => {
-          updateUserBreak(user.id, selectedBreak.id, { 
+          updateUserBreak(user.attributes.sub, selectedBreak.id, { 
             energy_after: energy,
             status: "completed"
           })
@@ -485,7 +400,7 @@ function FocusScreenContent() {
     
     if (user && selectedBreak && currentSessionIdRef) {
       logPlaybackEvent(currentSessionIdRef, 'snooze', breakDuration);
-      updateUserBreak(user.id, selectedBreak.id, { 
+      updateUserBreak(user.attributes.sub, selectedBreak.id, { 
         snoozed: true,
         snooze_time: 2, // Track that 2 minutes were added (can be cumulative in database)
         current_position: breakDuration,
@@ -507,7 +422,7 @@ function FocusScreenContent() {
     
     if (user && selectedBreak && currentSessionIdRef) {
       logPlaybackEvent(currentSessionIdRef, 'player_stop', breakDuration);
-      updateUserBreak(user.id, selectedBreak.id, { 
+      updateUserBreak(user.attributes.sub, selectedBreak.id, { 
         status: "cancelled", 
         ended_at: new Date().toISOString(),
         current_position: breakDuration
@@ -516,7 +431,7 @@ function FocusScreenContent() {
       // Show energy prompt only if break ran for more than 60 seconds
       if (breakDuration >= 60) {
         setEnergyCallback(() => (energy: number) => {
-          updateUserBreak(user.id, selectedBreak.id, { 
+          updateUserBreak(user.attributes.sub, selectedBreak.id, { 
             energy_after: energy,
             status: "completed"
           })
@@ -578,17 +493,14 @@ function FocusScreenContent() {
 
   const handleBreakSelect = (breakItem: any) => {
     setSelectedBreak(breakItem)
-    setTime(breakItem.duration * 60)
+    // Convert minutes to seconds for the timer
+    const breakDurationSeconds = breakItem.duration * 60
+    setTime(breakDurationSeconds)
     setShowBreakLibrary(false)
     
-    // Show media type selection if both audio and video are available
-    if (breakItem.audio_url && breakItem.video_url) {
-      setShowMediaTypeSelection(true)
-    } else if (breakItem.video_url || breakItem.media_type === 'video') {
-      setSelectedMediaType('video')
-    } else {
-      setSelectedMediaType('audio')
-    }
+    // Don't show popup - let user choose from audio/video buttons directly
+    setShowMediaTypeSelection(false)
+    setSelectedMediaType(null) // Reset selection so buttons appear
   }
 
   const toggleBreakLibrary = () => {

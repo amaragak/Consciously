@@ -7,8 +7,7 @@ export async function debugAuthState() {
   
   // Check environment variables
   console.log('Environment Variables:', {
-    VITE_SUPABASE_URL: (import.meta as any).env?.VITE_SUPABASE_URL,
-    VITE_SUPABASE_ANON_KEY: (import.meta as any).env?.VITE_SUPABASE_ANON_KEY ? 'SET' : 'NOT SET',
+    
     NODE_ENV: (import.meta as any).env?.NODE_ENV,
     MODE: (import.meta as any).env?.MODE
   })

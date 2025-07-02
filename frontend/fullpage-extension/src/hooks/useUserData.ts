@@ -23,6 +23,9 @@ export const useUserData = () => {
   const [passiveStashing, setPassiveStashing] = useState<boolean>(false);
   const [expandedGroups, setExpandedGroups] = useState<{ [key: string]: boolean }>({});
 
+  // Simple audio player state
+  const [audioPlayer, setAudioPlayer] = useState<HTMLAudioElement | null>(null);
+
   const loadInitialData = async () => {
     setIsLoading(true);
     
@@ -90,8 +93,13 @@ export const useUserData = () => {
     if (activeSound === soundName) {
       // Turn off if same sound is clicked
       setActiveSound('');
-      MediaPlayerService.stop();
-      await BackgroundAudioService.stopBackgroundSoundscape();
+      
+      // Stop current audio
+      if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.currentTime = 0;
+        setAudioPlayer(null);
+      }
       
       // Clear from chrome storage
       await chrome.storage.local.remove(['activeSound']);
@@ -105,9 +113,9 @@ export const useUserData = () => {
     } else {
       // Turn on new sound (turns off previous)
       // First, stop any currently playing sound
-      if (activeSound) {
-        MediaPlayerService.stop();
-        await BackgroundAudioService.stopBackgroundSoundscape();
+      if (audioPlayer) {
+        audioPlayer.pause();
+        audioPlayer.currentTime = 0;
       }
       
       setActiveSound(soundName);
@@ -127,49 +135,57 @@ export const useUserData = () => {
         // Continue anyway - chrome storage is the primary source
       }
       
-      // Create a mock break activity for the soundscape
-      const soundscapeBreak: BreakActivity = {
-        breakId: `soundscape-${soundName.toLowerCase()}`,
-        title: `${soundName} Soundscape`,
-        description: `Ambient ${soundName.toLowerCase()} sounds`,
-        duration: 30,
-        type: 'audio',
-        breakType: 'Mindfulness',
-        category: 'Ambient',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-      
-      // Use provided URL or generate the soundscape URL
-      let soundscapeUrl: string;
+      // Determine the audio URL
+      let audioUrl: string;
       if (soundUrl) {
         // Use the provided custom URL
-        soundscapeUrl = soundUrl;
-        console.log('Using custom URL:', soundscapeUrl);
+        audioUrl = soundUrl;
+        console.log('🎵 Using custom URL:', audioUrl);
       } else {
         // Generate the soundscape URL using the original logic
         const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
         const soundscapeType = determineSoundscapeType(soundName);
-        soundscapeUrl = `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
-        console.log('Generated original URL:', soundscapeUrl, 'for sound:', soundName, 'type:', soundscapeType);
+        audioUrl = `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
+        console.log('🎵 Generated URL:', audioUrl, 'for sound:', soundName, 'type:', soundscapeType);
       }
       
       try {
-        console.log('Attempting to play soundscape:', soundscapeUrl);
-        console.log('Volume value:', volume, 'Volume as decimal:', volume / 100);
-        console.log('Full URL being sent to BackgroundAudioService:', soundscapeUrl);
-        // Play the soundscape in background for persistent playback
-        const result = await BackgroundAudioService.playBackgroundSoundscape(soundscapeUrl, volume / 100);
+        console.log('🎵 Creating new audio player for:', audioUrl);
         
-        console.log('BackgroundAudioService result:', result);
-        console.log('Result success:', result.success);
-        console.log('Result error:', result.error);
+        // Create new audio element
+        const newAudio = new Audio(audioUrl);
+        newAudio.loop = true;
+        newAudio.volume = volume / 100;
         
-        // Don't also play through MediaPlayerService for soundscapes - only use BackgroundAudioService
-        // This prevents duplicate audio playback between offscreen and popup
+        // Set up event listeners
+        newAudio.addEventListener('play', () => {
+          console.log('🎵 Audio started playing');
+        });
+        
+        newAudio.addEventListener('error', (e) => {
+          console.error('🎵 Audio error:', e);
+          console.error('🎵 Failed to load audio from:', audioUrl);
+        });
+        
+        newAudio.addEventListener('loadstart', () => {
+          console.log('🎵 Audio load started');
+        });
+        
+        newAudio.addEventListener('canplay', () => {
+          console.log('🎵 Audio can play');
+        });
+        
+        // Start playback
+        console.log('🎵 Starting audio playback...');
+        await newAudio.play();
+        console.log('🎵 Audio playback started successfully');
+        
+        // Store the audio player
+        setAudioPlayer(newAudio);
+        
       } catch (error) {
-        console.error('Error playing soundscape:', error);
-        console.error('Error details:', error);
+        console.error('🎵 Error playing audio:', error);
+        console.error('🎵 Audio URL that failed:', audioUrl);
         // Audio failed but keep UI state since it's saved
       }
     }
@@ -194,12 +210,12 @@ export const useUserData = () => {
   const toggleSoundMute = (): void => {
     setSoundMuted(prev => {
       const newMuted = !prev;
-      if (newMuted) {
-        MediaPlayerService.pause();
-        BackgroundAudioService.pauseBackgroundSoundscape();
-      } else {
-        MediaPlayerService.resume();
-        BackgroundAudioService.resumeBackgroundSoundscape();
+      if (audioPlayer) {
+        if (newMuted) {
+          audioPlayer.pause();
+        } else {
+          audioPlayer.play().catch(console.error);
+        }
       }
       return newMuted;
     });
@@ -207,8 +223,13 @@ export const useUserData = () => {
 
   const clearActiveSound = async (): Promise<void> => {
     setActiveSound('');
-    MediaPlayerService.stop();
-    await BackgroundAudioService.stopBackgroundSoundscape();
+    
+    // Stop current audio
+    if (audioPlayer) {
+      audioPlayer.pause();
+      audioPlayer.currentTime = 0;
+      setAudioPlayer(null);
+    }
     
     // Clear from chrome storage
     await chrome.storage.local.remove(['activeSound']);
@@ -225,8 +246,10 @@ export const useUserData = () => {
     const newVolume = Number(event.target.value);
     setVolume(newVolume);
     
-    // Update background audio volume
-    await BackgroundAudioService.setBackgroundSoundscapeVolume(newVolume / 100);
+    // Update audio player volume
+    if (audioPlayer) {
+      audioPlayer.volume = newVolume / 100;
+    }
     
     // Save to backend
     await UserPreferencesService.updateSoundPreferences({

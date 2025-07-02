@@ -4,9 +4,6 @@ import { resolve } from 'path'
 import { fileURLToPath, URL } from 'node:url'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs'
 
-const supabaseUrl = 'https://jijdyimsifggifjeorep.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppamR5aW1zaWZnZ2lmamVvcmVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDk4Nzc2MDMsImV4cCI6MjA2NTQ1MzYwM30.FKWhPiAjS8DR95sn8iGF9xLQmRrThStF3_lBGXthfa8';
-
 // Plugin to copy extension files
 function copyExtensionFiles() {
   return {
@@ -95,11 +92,10 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-    define: {
-      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
-      'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
-      'process.env': JSON.stringify(process.env)
-    },
+          define: {
+        'import.meta.env.VITE_MEDIA_URL': JSON.stringify(process.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net'),
+        'process.env': JSON.stringify(process.env)
+      },
     build: {
       rollupOptions: {
         input: {

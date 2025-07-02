@@ -2,7 +2,7 @@
  * Session synchronization utilities for the web app
  */
 
-import { User } from '@supabase/supabase-js';
+// Session sync for cross-app authentication
 import { getStorage } from './web-storage';
 
 export interface SessionData {
@@ -21,7 +21,7 @@ export interface ExtensionSession {
 }
 
 export interface MainAppSession {
-  user: User;
+  user: any;
   access_token: string;
   refresh_token: string;
 }
