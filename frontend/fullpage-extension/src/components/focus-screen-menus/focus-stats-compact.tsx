@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, BarChart3, CheckCircle, Timer, Shield, ArrowRight, Check } from 'lucide-react';
+import { FocusStatsService, FocusAnalytics, DailyFocusStats } from '../../services/FocusStatsService';
 
 interface FocusStatsCompactProps {
   isOpen: boolean
@@ -19,6 +20,50 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] 
   });
 
+  // Real analytics data state
+  const [analytics, setAnalytics] = useState<FocusAnalytics | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const focusStatsService = FocusStatsService.getInstance();
+
+  // Load analytics data when component opens or range changes
+  useEffect(() => {
+    if (isOpen) {
+      loadAnalytics();
+    }
+  }, [isOpen, selectedRange]);
+
+  const loadAnalytics = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Map UI range to API timeRange
+      const timeRangeMap: Record<string, 'last7days' | 'last14days' | 'last30days'> = {
+        'Last 7 days': 'last7days',
+        'Last 14 days': 'last14days',
+        'Last 30 days': 'last30days',
+        'This week': 'last7days',
+        'This month': 'last30days'
+      };
+      
+      const timeRange = timeRangeMap[selectedRange] || 'last7days';
+      const data = await focusStatsService.getAnalytics(timeRange);
+      setAnalytics(data);
+      
+      // Update focus goal from analytics if available
+      if (data.summary.dailyFocusGoal) {
+        setFocusGoal(prev => ({ ...prev, minutes: data.summary.dailyFocusGoal }));
+      }
+    } catch (err) {
+      console.error('Error loading focus analytics:', err);
+      setError('Failed to load focus stats');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   const rangeOptions = [
@@ -29,117 +74,109 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
     'This month'
   ];
 
-  // Generate data based on selected range
-  const generateChartData = (range: string) => {
-    const today = new Date();
+  // Generate chart data from real analytics
+  const generateChartData = () => {
+    if (!analytics) return [];
+    
     const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     const fullDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     
-    switch (range) {
-      case 'Last 7 days':
-        return Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(today);
-          date.setDate(today.getDate() - (6 - i));
-          const dayIndex = date.getDay();
-          return {
-            day: dayNames[dayIndex],
-            hours: Math.random() * 4,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      case 'Last 14 days':
-        return Array.from({ length: 14 }, (_, i) => {
-          const date = new Date(today);
-          date.setDate(today.getDate() - (13 - i));
-          return {
-            day: `${date.getDate()}`,
-            hours: Math.random() * 4,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      case 'Last 30 days':
-        // Show 14 bars representing 30 days (grouped)
-        return Array.from({ length: 14 }, (_, i) => {
-          const startDate = new Date(today);
-          startDate.setDate(today.getDate() - 29 + (i * 2));
-          const endDate = new Date(startDate);
-          endDate.setDate(startDate.getDate() + 1);
-          return {
-            day: `${startDate.getDate()}-${endDate.getDate()}`,
-            hours: Math.random() * 6,
-            completed: Math.random() > 0.3
-          };
-        });
-        
-      case 'This week':
-        const startOfWeek = new Date(today);
-        startOfWeek.setDate(today.getDate() - today.getDay() + 1); // Monday
-        return Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(startOfWeek);
-          date.setDate(startOfWeek.getDate() + i);
-          return {
-            day: fullDayNames[(i + 1) % 7].slice(0, 3), // Mon, Tue, etc
-            hours: Math.random() * 4,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      case 'This month':
-        return Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(today);
-          date.setDate(today.getDate() - (6 - i));
-          const dayIndex = date.getDay();
-          return {
-            day: dayNames[dayIndex],
-            hours: Math.random() * 4,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      default:
-        return [];
+         return analytics.dailyStats.map((stat: DailyFocusStats) => {
+       const date = new Date(stat.date);
+       const dayIndex = date.getDay();
+       const hours = stat.totalDuration / 60; // Convert minutes to hours
+       const goalMet = focusGoal.enabled ? stat.totalDuration >= focusGoal.minutes : false;
+      
+      let dayLabel = '';
+      switch (selectedRange) {
+        case 'Last 7 days':
+        case 'This week':
+        case 'This month':
+          dayLabel = dayNames[dayIndex];
+          break;
+        case 'Last 14 days':
+          dayLabel = `${date.getDate()}`;
+          break;
+        case 'Last 30 days':
+          dayLabel = `${date.getDate()}`;
+          break;
+        default:
+          dayLabel = dayNames[dayIndex];
+      }
+      
+      return {
+        day: dayLabel,
+        hours: hours,
+        completed: goalMet
+      };
+    });
+  };
+
+  const weekData = generateChartData();
+
+  // Generate history data from real analytics
+  const generateHistoryData = () => {
+    if (!analytics) return [];
+    
+    return analytics.dailyStats.map((stat: DailyFocusStats) => {
+      const date = new Date(stat.date);
+      const formattedDate = date.toLocaleDateString('en-US', { 
+        weekday: 'short', 
+        month: 'short', 
+        day: 'numeric' 
+      });
+      
+      const formatTime = (minutes: number) => {
+        if (minutes === 0) return '—';
+        const hours = Math.floor(minutes / 60);
+        const mins = minutes % 60;
+        if (hours === 0) return `${mins}m`;
+        if (mins === 0) return `${hours}h`;
+        return `${hours}h ${mins}m`;
+      };
+      
+      return {
+        date: formattedDate,
+        time: formatTime(stat.totalDuration),
+        completed: stat.goalMet,
+        tasks: 0 // TODO: Link with task data when available
+      };
+    }).reverse(); // Show most recent first
+  };
+
+  const historyData = generateHistoryData();
+
+  // Generate summary stats from real analytics
+  const generateSummaryStats = () => {
+    if (!analytics) {
+      return {
+        focused: '0m focused',
+        tasks: 0,
+        timers: 0,
+        resisted: 0
+      };
     }
+
+    const formatTime = (minutes: number) => {
+      if (minutes === 0) return '0m';
+      const hours = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      if (hours === 0) return `${mins}m`;
+      if (mins === 0) return `${hours}h`;
+      return `${hours}h ${mins}m`;
+    };
+
+    return {
+      focused: `${formatTime(analytics.summary.totalFocusTime)} focused`,
+      tasks: 0, // TODO: Link with task data when available
+      timers: analytics.summary.totalTimerSessions,
+      resisted: analytics.summary.totalSessionsResisted
+    };
   };
 
-  const weekData = generateChartData(selectedRange);
-
-  const historyDataByMonth = {
-    'Jun 2025': [
-      { date: 'Fri Jun 6', time: '4m', completed: false, tasks: 0 },
-      { date: 'Thu Jun 5', time: '25m', completed: false, tasks: 0 },
-      { date: 'Wed Jun 4', time: '—', completed: false, tasks: 0 },
-      { date: 'Tue Jun 3', time: '3h 19m', completed: true, tasks: 0 },
-      { date: 'Mon Jun 2', time: '4h 19m', completed: true, tasks: 3 },
-      { date: 'Sun Jun 1', time: '1h 47m', completed: false, tasks: 5 }
-    ],
-    'May 2025': [
-      { date: 'Sat May 31', time: '45m', completed: false, tasks: 0 },
-      { date: 'Fri May 30', time: '31m', completed: false, tasks: 0 },
-      { date: 'Thu May 29', time: '—', completed: false, tasks: 0 },
-      { date: 'Wed May 28', time: '—', completed: false, tasks: 0 },
-      { date: 'Tue May 27', time: '—', completed: false, tasks: 0 },
-      { date: 'Mon May 26', time: '—', completed: false, tasks: 0 },
-      { date: 'Sun May 25', time: '—', completed: false, tasks: 0 },
-      { date: 'Sat May 24', time: '—', completed: false, tasks: 0 },
-      { date: 'Fri May 23', time: '—', completed: false, tasks: 0 },
-      { date: 'Thu May 22', time: '—', completed: false, tasks: 0 },
-      { date: 'Wed May 21', time: '—', completed: false, tasks: 0 }
-    ]
-  };
-
-  const currentMonthKey = `${currentMonth.month} ${currentMonth.year}`;
-  const historyData = historyDataByMonth[currentMonthKey] || historyDataByMonth['Jun 2025'];
-
-  const monthlyTotals = {
-    'Jun 2025': { focused: '9h 54m focused', tasks: 8, timers: 26, resisted: 4 },
-    'May 2025': { focused: '1h 16m focused', tasks: 0, timers: 3, resisted: 5 }
-  };
-
-  const currentMonthData = monthlyTotals[currentMonthKey] || monthlyTotals['Jun 2025'];
-  const totalFocused = currentView === 'stats' ? '9h 55m focused' : currentMonthData.focused;
-  const monthYear = currentMonthKey;
+  const currentMonthData = generateSummaryStats();
+  const totalFocused = currentMonthData.focused;
+  const monthYear = selectedRange;
 
   // Calculate dynamic chart parameters based on goal
   const goalHours = focusGoal.minutes / 60;
@@ -189,9 +226,18 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
     setShowMenu(false);
   };
 
-  const handleSaveGoal = () => {
-    setShowGoalEditor(false);
-    console.log('Saving goal:', focusGoal);
+  const handleSaveGoal = async () => {
+    try {
+      // TODO: Implement API call to save focus goal when backend supports it
+      setShowGoalEditor(false);
+      console.log('Saving goal:', focusGoal);
+      
+      // Reload analytics to reflect new goal
+      await loadAnalytics();
+    } catch (err) {
+      console.error('Error saving focus goal:', err);
+      setError('Failed to save focus goal');
+    }
   };
 
   const toggleDay = (dayIndex: number) => {
@@ -433,7 +479,18 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
 
       <div className="text-base font-bold text-gray-900 mb-2 font-['Poppins']">{totalFocused}</div>
 
-      <div className="mb-4">
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-2 mb-3">
+          <p className="text-red-700 text-xs font-medium">{error}</p>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="mb-4 flex items-center justify-center h-[140px]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
+        </div>
+      ) : (
+        <div className="mb-4">
         <div className="flex items-end justify-between relative px-2" style={{ height: `140px` }}>
           {/* Y-axis labels positioned inside */}
           <div className="absolute left-0 top-0 bottom-4 w-4 flex flex-col justify-between text-right py-1">
@@ -519,10 +576,11 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
           </div>
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-3 gap-1.5 mb-3">
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">9</div>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.tasks}</div>
           <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
             <CheckCircle className="w-2 h-2" />
             Tasks
@@ -530,7 +588,7 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
         </div>
         
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">30</div>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.timers}</div>
           <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
             <Timer className="w-2 h-2" />
             Timers
@@ -538,7 +596,7 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
         </div>
         
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">6</div>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.resisted}</div>
           <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
             <Shield className="w-2 h-2" />
             Resisted

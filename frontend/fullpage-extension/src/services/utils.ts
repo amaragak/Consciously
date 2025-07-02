@@ -2,7 +2,7 @@
 import { Auth } from 'aws-amplify';
 
 export class ServiceUtils {
-  private static apiUrl = import.meta.env.VITE_API_URL || 'https://your-api-gateway-url.amazonaws.com/prod';
+  private static apiUrl = import.meta.env.VITE_API_URL || 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod';
 
   static buildUrl(path: string): string {
     const baseUrl = this.apiUrl.endsWith('/') ? this.apiUrl.slice(0, -1) : this.apiUrl;

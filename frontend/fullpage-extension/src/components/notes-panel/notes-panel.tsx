@@ -21,6 +21,7 @@ import {
 } from "lucide-react"
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
+import { NotesService, Note } from '../../services/NotesService'
 
 // Declare global interfaces for Web Speech API
 declare global {
@@ -47,13 +48,7 @@ interface SpeechRecognitionErrorEvent {
   error: string
 }
 
-interface Note {
-  id: string
-  title: string
-  content: string
-  createdAt: number
-  updatedAt: number
-}
+
 
 export interface NotesPanelRef {
   addNote: (title?: string) => void
@@ -69,11 +64,14 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
   const [recognition, setRecognition] = useState<any>(null)
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [showFontPicker, setShowFontPicker] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   
   const quillRef = useRef<ReactQuill>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
+  const notesService = NotesService.getInstance()
 
-  const selectedNote = notes.find((note) => note.id === selectedNoteId)
+  const selectedNote = notes.find((note) => note.noteId === selectedNoteId)
 
   // Font options
   const fontOptions = [
@@ -149,19 +147,71 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     }
   }, [selectedNoteId])
 
+  // Load notes from backend on mount
+  useEffect(() => {
+    loadNotes()
+  }, [])
+
+  const loadNotes = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const result = await notesService.getNotes({ limit: 100, archived: false })
+      setNotes(result.notes)
+    } catch (err) {
+      console.error('Error loading notes:', err)
+      setError('Failed to load notes')
+      // Fallback to localStorage for offline mode
+      const savedNotes = localStorage.getItem("v0-notes")
+      if (savedNotes) {
+        const localNotes = JSON.parse(savedNotes)
+        // Convert local format to service format
+        const convertedNotes: Note[] = localNotes.map((note: any) => ({
+          userId: 'local-user',
+          noteId: note.id,
+          title: note.title,
+          content: note.content,
+          createdAt: new Date(note.createdAt).toISOString(),
+          updatedAt: new Date(note.updatedAt).toISOString(),
+          tags: [],
+          archived: false
+        }))
+        setNotes(convertedNotes)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
   // Expose addNote and focusNewNoteInput via ref
   useImperativeHandle(ref, () => ({
-    addNote: (title = "") => {
-      const newId = Date.now().toString()
-      const newNote: Note = {
-        id: newId,
-        title: title.trim() || "New Note",
-        content: "",
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
+    addNote: async (title = "") => {
+      try {
+        const newNote = await notesService.createNote({
+          title: title.trim() || "New Note",
+          content: "",
+          tags: []
+        })
+        setNotes((prevNotes) => [newNote, ...prevNotes])
+        setSelectedNoteId(newNote.noteId)
+      } catch (err) {
+        console.error('Error creating note:', err)
+        setError('Failed to create note')
+        // Fallback to local creation
+        const newId = Date.now().toString()
+        const localNote: Note = {
+          userId: 'local-user',
+          noteId: newId,
+          title: title.trim() || "New Note",
+          content: "",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          tags: [],
+          archived: false
+        }
+        setNotes((prevNotes) => [localNote, ...prevNotes])
+        setSelectedNoteId(newId)
       }
-      setNotes((prevNotes) => [newNote, ...prevNotes])
-      setSelectedNoteId(newId)
     },
     focusNewNoteInput: () => {
       if (quillRef.current) {
@@ -170,17 +220,19 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     },
   }))
 
-  // Load notes from localStorage on mount
+  // Save notes to localStorage as backup whenever they change
   useEffect(() => {
-    const savedNotes = localStorage.getItem("v0-notes")
-    if (savedNotes) {
-      setNotes(JSON.parse(savedNotes))
+    if (notes.length > 0) {
+      // Convert to local format for localStorage backup
+      const localNotes = notes.map(note => ({
+        id: note.noteId,
+        title: note.title,
+        content: note.content,
+        createdAt: new Date(note.createdAt).getTime(),
+        updatedAt: new Date(note.updatedAt).getTime()
+      }))
+      localStorage.setItem("v0-notes", JSON.stringify(localNotes))
     }
-  }, [])
-
-  // Save notes to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem("v0-notes", JSON.stringify(notes))
   }, [notes])
 
   // Focus editor when a note is selected and set default black color
@@ -197,26 +249,44 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     }
   }, [selectedNoteId])
 
-  const deleteNote = (id: string) => {
-    setNotes((prevNotes) => prevNotes.filter((note) => note.id !== id))
-    if (selectedNoteId === id) {
-      setSelectedNoteId(null)
+  const deleteNote = async (noteId: string) => {
+    try {
+      await notesService.deleteNote(noteId)
+      setNotes((prevNotes) => prevNotes.filter((note) => note.noteId !== noteId))
+      if (selectedNoteId === noteId) {
+        setSelectedNoteId(null)
+      }
+    } catch (err) {
+      console.error('Error deleting note:', err)
+      setError('Failed to delete note')
     }
   }
 
-  const updateNoteTitle = (id: string, newTitle: string) => {
-    setNotes((prevNotes) =>
-      prevNotes.map((note) => (note.id === id ? { ...note, title: newTitle, updatedAt: Date.now() } : note)),
-    )
+  const updateNoteTitle = async (noteId: string, newTitle: string) => {
+    try {
+      const updatedNote = await notesService.updateNote(noteId, { title: newTitle })
+      setNotes((prevNotes) =>
+        prevNotes.map((note) => (note.noteId === noteId ? updatedNote : note)),
+      )
+    } catch (err) {
+      console.error('Error updating note title:', err)
+      setError('Failed to update note title')
+    }
   }
 
-  const handleContentChange = (content: string) => {
+  const handleContentChange = async (content: string) => {
     if (selectedNoteId) {
-      setNotes((prevNotes) =>
-        prevNotes.map((note) =>
-          note.id === selectedNoteId ? { ...note, content: content, updatedAt: Date.now() } : note,
-        ),
-      )
+      try {
+        const updatedNote = await notesService.updateNote(selectedNoteId, { content })
+        setNotes((prevNotes) =>
+          prevNotes.map((note) =>
+            note.noteId === selectedNoteId ? updatedNote : note,
+          ),
+        )
+      } catch (err) {
+        console.error('Error updating note content:', err)
+        setError('Failed to update note content')
+      }
     }
   }
 
@@ -363,10 +433,10 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
           ) : (
             filteredNotes.map((note) => (
               <div
-                key={note.id}
-                onClick={() => setSelectedNoteId(note.id)}
+                key={note.noteId}
+                onClick={() => setSelectedNoteId(note.noteId)}
                 className={`p-3 rounded-lg cursor-pointer transition-colors flex justify-between items-center group ${
-                  selectedNoteId === note.id ? "bg-teal-100 text-teal-800" : "bg-white hover:bg-gray-100 text-gray-900"
+                  selectedNoteId === note.noteId ? "bg-teal-100 text-teal-800" : "bg-white hover:bg-gray-100 text-gray-900"
                 }`}
               >
                 <div className="flex-1 min-w-0">
@@ -376,10 +446,10 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
                 <button
                   onClick={(e) => {
                     e.stopPropagation()
-                    deleteNote(note.id)
+                    deleteNote(note.noteId)
                   }}
                   className={`ml-2 p-1 rounded-full text-gray-400 hover:bg-red-100 hover:text-red-600 ${
-                    selectedNoteId === note.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                    selectedNoteId === note.noteId ? "opacity-100" : "opacity-0 group-hover:opacity-100"
                   } transition-opacity`}
                   title="Delete note"
                 >

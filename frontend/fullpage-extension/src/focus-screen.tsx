@@ -21,6 +21,7 @@ import { useAuth } from "./context/auth-context"
 import { useTheme } from "./hooks/useTheme"
 import { useUserData } from "./hooks/useUserData"
 import { MediaPlayerService } from "./services/MediaPlayerService"
+import { useSessionTracking } from "./hooks/use-session-tracking"
 
 type FocusMode = "FOCUS" | "BREAK"
 
@@ -94,6 +95,21 @@ function FocusScreenContent() {
   const userData = useUserData()
   const [imageLoaded, setImageLoaded] = useState(false)
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS")
+  
+  // Real-time session tracking integration
+  const {
+    session,
+    startFocusSession,
+    startBreakSession,
+    pauseSession,
+    resumeSession,
+    completeSession,
+    interruptSession,
+    resistSession,
+    addTimerSession,
+    isTracking,
+    error: sessionError
+  } = useSessionTracking()
 
   // Handle image loading for theme background
   useEffect(() => {
@@ -235,45 +251,92 @@ function FocusScreenContent() {
   }
 
   const startBreak = async (energy: number) => {
-    if (user && selectedBreak) {
-      const breakDurationSeconds = selectedBreak.duration * 60;
-      updateUserBreak(user.attributes.sub, selectedBreak.id, {
-        energy_before: energy,
-        status: "in_progress",
-        started_at: new Date().toISOString(),
-        break_type: selectedMediaType || 'audio',
-        total_duration_seconds: breakDurationSeconds,
-        current_position: 0,
-        is_minimized: false
-      });
+    try {
+      if (selectedBreak) {
+        const goalMinutes = Math.round(time / 60)
+        const breakTypeMap: Record<string, any> = {
+          'mindfulness': 'Mindfulness',
+          'creative': 'Creative', 
+          'reset': 'Reset',
+          'stillness': 'Stillness',
+          'movement': 'Movement',
+          'social': 'Social'
+        }
+        const breakType = breakTypeMap[selectedBreak.category?.toLowerCase() || ''] || 'Other'
+        
+        await startBreakSession(goalMinutes, breakType)
+        
+        if (user && selectedBreak) {
+          const breakDurationSeconds = selectedBreak.duration * 60;
+          updateUserBreak(user.attributes.sub, selectedBreak.id, {
+            energy_before: energy,
+            status: "in_progress",
+            started_at: new Date().toISOString(),
+            break_type: selectedMediaType || 'audio',
+            total_duration_seconds: breakDurationSeconds,
+            current_position: 0,
+            is_minimized: false
+          });
+        }
+        
+        // Media playback will be handled by the AudioPlayer/VideoPlayer components
+        console.log('Starting break session with media type:', selectedMediaType);
+        
+        setMode("BREAK")
+        setIsRunning(true)
+        setBreakStartTime(Date.now())
+        setElapsedTime(0)
+        setPlaybackPosition(0)
+      }
+    } catch (err) {
+      console.error('Failed to start break session:', err)
     }
-    
-    // Media playback will be handled by the AudioPlayer/VideoPlayer components
-    console.log('Starting break session with media type:', selectedMediaType);
-    
-    setMode("BREAK")
-    setIsRunning(true)
-    setBreakStartTime(Date.now())
-    setElapsedTime(0)
-    setPlaybackPosition(0)
   }
 
-  const handlePlayPauseClick = () => {
+  const handlePlayPauseClick = async () => {
     if (!selectedBreak && mode === "BREAK") {
         setShowBreakLibrary(true)
         return
     }
 
-    if (isRunning) {
-      setIsRunning(false)
-      if (user && selectedBreak) {
-        updateUserBreak(user.attributes.sub, selectedBreak.id, { status: "paused" })
+    if (mode === "FOCUS") {
+      if (!isTracking) {
+        // Starting focus session
+        promptForEnergy("start", async (energy) => {
+          try {
+            const currentTask = getCurrentTask()
+            const goalMinutes = Math.round(time / 60)
+            await startFocusSession(goalMinutes, currentTask?.id)
+            setIsRunning(true)
+            setIsFocused(true)
+          } catch (err) {
+            console.error('Failed to start focus session:', err)
+          }
+        })
+      } else if (session.status === 'active') {
+        // Pausing focus session
+        pauseSession()
+        setIsRunning(false)
+      } else if (session.status === 'paused') {
+        // Resuming focus session
+        resumeSession()
+        setIsRunning(true)
       }
     } else {
-      if (mode === "BREAK") {
-        promptForEnergy("start", startBreak)
+      // BREAK mode
+      if (isRunning) {
+        pauseSession()
+        setIsRunning(false)
+        if (user && selectedBreak) {
+          updateUserBreak(user.attributes.sub, selectedBreak.id, { status: "paused" })
+        }
       } else {
-        setIsRunning(true)
+        if (isTracking && session.status === 'paused') {
+          resumeSession()
+          setIsRunning(true)
+        } else {
+          promptForEnergy("start", startBreak)
+        }
       }
     }
   }
@@ -359,8 +422,24 @@ function FocusScreenContent() {
     }
   }
 
-  const handleStop = () => {
+  const handleStop = async () => {
     const breakDuration = elapsedTime
+    
+    // Complete or interrupt the session based on mode
+    if (mode === "FOCUS" && isTracking) {
+      if (breakDuration >= 60) {
+        await completeSession()
+      } else {
+        await interruptSession()
+      }
+    } else if (mode === "BREAK" && isTracking) {
+      if (breakDuration >= 60) {
+        await completeSession()
+      } else {
+        await interruptSession()
+      }
+    }
+    
     setIsRunning(false)
     setBreakStartTime(null)
     setElapsedTime(0)
@@ -795,6 +874,38 @@ function FocusScreenContent() {
                 <div className="text-8xl font-bold tracking-wider text-white drop-shadow-2xl text-center px-4 py-2 rounded-lg">
                   {formatTime(time)}
                 </div>
+                
+                {/* Session Status Indicator */}
+                {isTracking && (
+                  <div className="mt-4 px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
+                    <div className="text-white/90 text-sm">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${
+                          session.status === 'active' ? 'bg-green-400' : 
+                          session.status === 'paused' ? 'bg-yellow-400' : 'bg-gray-400'
+                        }`} />
+                        <span className="capitalize">{session.status}</span>
+                        {session.type === 'focus' && (
+                          <span className="text-white/70">
+                            • Goal: {session.goal}min
+                            {session.timerSessionsStarted > 1 && ` • Sessions: ${session.timerSessionsStarted}`}
+                            {session.sessionsResisted > 0 && ` • Resisted: ${session.sessionsResisted}`}
+                          </span>
+                        )}
+                        {session.type === 'break' && session.breakType && (
+                          <span className="text-white/70">
+                            • {session.breakType} Break • Goal: {session.goal}min
+                          </span>
+                        )}
+                      </div>
+                      {sessionError && (
+                        <div className="text-red-300 text-xs mt-1 text-center">
+                          Error: {sessionError}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="absolute top-[320px] left-1/2 transform -translate-x-1/2">
                 <div className="relative cursor-text" onClick={focusOnIntention}>
@@ -929,12 +1040,32 @@ function FocusScreenContent() {
                 )}
 
                 {(mode === "FOCUS" || (mode === "BREAK" && selectedBreak && !isAudioMinimized && !isVideoMinimized)) && (
-                  <button
-                    onClick={handlePlayPauseClick}
-                    className="bg-white/20 hover:bg-white/30 text-white rounded-full w-20 h-20 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
-                  >
-                    {isRunning ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8" />}
-                  </button>
+                  <div className="flex flex-col items-center gap-4">
+                    <button
+                      onClick={handlePlayPauseClick}
+                      className="bg-white/20 hover:bg-white/30 text-white rounded-full w-20 h-20 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
+                    >
+                      {isRunning ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8" />}
+                    </button>
+                    
+                    {/* Focus mode controls */}
+                    {mode === "FOCUS" && isTracking && session.status === 'active' && (
+                      <div className="flex gap-3">
+                        <button
+                          onClick={resistSession}
+                          className="bg-red-500/20 hover:bg-red-500/30 text-white px-4 py-2 rounded-full text-sm transition-all duration-300 shadow-lg hover:shadow-xl"
+                        >
+                          Resist Distraction
+                        </button>
+                        <button
+                          onClick={addTimerSession}
+                          className="bg-blue-500/20 hover:bg-blue-500/30 text-white px-4 py-2 rounded-full text-sm transition-all duration-300 shadow-lg hover:shadow-xl"
+                        >
+                          New Timer
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
                  {isRunning && mode === 'BREAK' && (
                   <div className="mt-6 flex items-center justify-center space-x-4">

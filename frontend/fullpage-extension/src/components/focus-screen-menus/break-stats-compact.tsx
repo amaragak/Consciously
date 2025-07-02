@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, BarChart3, CheckCircle, Timer, Shield, ArrowRight, Check } from 'lucide-react';
+import { BreakStatsService, BreakAnalytics, DailyBreakStats } from '../../services/BreakStatsService';
 
 interface BreakStatsCompactProps {
   isOpen: boolean
@@ -19,6 +20,50 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] 
   });
 
+  // Real analytics data state
+  const [analytics, setAnalytics] = useState<BreakAnalytics | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const breakStatsService = BreakStatsService.getInstance();
+
+  // Load analytics data when component opens or range changes
+  useEffect(() => {
+    if (isOpen) {
+      loadAnalytics();
+    }
+  }, [isOpen, selectedRange]);
+
+  const loadAnalytics = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Map UI range to API timeRange
+      const timeRangeMap: Record<string, 'last7days' | 'last14days' | 'last30days'> = {
+        'Last 7 days': 'last7days',
+        'Last 14 days': 'last14days',
+        'Last 30 days': 'last30days',
+        'This week': 'last7days',
+        'This month': 'last30days'
+      };
+      
+      const timeRange = timeRangeMap[selectedRange] || 'last7days';
+      const data = await breakStatsService.getAnalytics(timeRange);
+      setAnalytics(data);
+      
+      // Update break goal from analytics if available
+      if (data.summary.dailyBreakGoal) {
+        setBreakGoal(prev => ({ ...prev, minutes: data.summary.dailyBreakGoal }));
+      }
+    } catch (err) {
+      console.error('Error loading break analytics:', err);
+      setError('Failed to load break stats');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   const rangeOptions = [
@@ -29,117 +74,108 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
     'This month'
   ];
 
-  // Generate data based on selected range
-  const generateChartData = (range: string) => {
-    const today = new Date();
-    const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    const fullDayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  // Generate chart data from real analytics
+  const generateChartData = () => {
+    if (!analytics) return [];
     
-    switch (range) {
-      case 'Last 7 days':
-        return Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(today);
-          date.setDate(today.getDate() - (6 - i));
-          const dayIndex = date.getDay();
-          return {
-            day: dayNames[dayIndex],
-            hours: Math.random() * 3,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      case 'Last 14 days':
-        return Array.from({ length: 14 }, (_, i) => {
-          const date = new Date(today);
-          date.setDate(today.getDate() - (13 - i));
-          return {
-            day: `${date.getDate()}`,
-            hours: Math.random() * 3,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      case 'Last 30 days':
-        // Show 14 bars representing 30 days (grouped)
-        return Array.from({ length: 14 }, (_, i) => {
-          const startDate = new Date(today);
-          startDate.setDate(today.getDate() - 29 + (i * 2));
-          const endDate = new Date(startDate);
-          endDate.setDate(startDate.getDate() + 1);
-          return {
-            day: `${startDate.getDate()}-${endDate.getDate()}`,
-            hours: Math.random() * 4,
-            completed: Math.random() > 0.3
-          };
-        });
-        
-      case 'This week':
-        const startOfWeek = new Date(today);
-        startOfWeek.setDate(today.getDate() - today.getDay() + 1); // Monday
-        return Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(startOfWeek);
-          date.setDate(startOfWeek.getDate() + i);
-          return {
-            day: fullDayNames[(i + 1) % 7].slice(0, 3), // Mon, Tue, etc
-            hours: Math.random() * 3,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      case 'This month':
-        return Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(today);
-          date.setDate(today.getDate() - (6 - i));
-          const dayIndex = date.getDay();
-          return {
-            day: dayNames[dayIndex],
-            hours: Math.random() * 3,
-            completed: Math.random() > 0.4
-          };
-        });
-        
-      default:
-        return [];
+    const dayNames = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    
+    return analytics.dailyStats.map((stat: DailyBreakStats) => {
+      const date = new Date(stat.date);
+      const dayIndex = date.getDay();
+      const hours = stat.totalDuration / 60; // Convert minutes to hours
+      const goalMet = breakGoal.enabled ? stat.totalDuration >= breakGoal.minutes : false;
+      
+      let dayLabel = '';
+      switch (selectedRange) {
+        case 'Last 7 days':
+        case 'This week':
+        case 'This month':
+          dayLabel = dayNames[dayIndex];
+          break;
+        case 'Last 14 days':
+          dayLabel = `${date.getDate()}`;
+          break;
+        case 'Last 30 days':
+          dayLabel = `${date.getDate()}`;
+          break;
+        default:
+          dayLabel = dayNames[dayIndex];
+      }
+      
+      return {
+        day: dayLabel,
+        hours: hours,
+        completed: goalMet
+      };
+    });
+  };
+
+  const weekData = generateChartData();
+
+  // Generate history data from real analytics
+  const generateHistoryData = () => {
+    if (!analytics) return [];
+    
+    return analytics.dailyStats.map((stat: DailyBreakStats) => {
+      const date = new Date(stat.date);
+      const formattedDate = date.toLocaleDateString('en-US', { 
+        weekday: 'short', 
+        month: 'short', 
+        day: 'numeric' 
+      });
+      
+      const formatTime = (minutes: number) => {
+        if (minutes === 0) return '—';
+        const hours = Math.floor(minutes / 60);
+        const mins = minutes % 60;
+        if (hours === 0) return `${mins}m`;
+        if (mins === 0) return `${hours}h`;
+        return `${hours}h ${mins}m`;
+      };
+      
+             return {
+         date: formattedDate,
+         time: formatTime(stat.totalDuration),
+         completed: stat.goalMet,
+         breaks: stat.breaksTaken
+       };
+    }).reverse(); // Show most recent first
+  };
+
+  const historyData = generateHistoryData();
+
+  // Generate summary stats from real analytics
+  const generateSummaryStats = () => {
+    if (!analytics) {
+      return {
+        rested: '0m rested',
+        breaksTaken: 0,
+        avgDuration: '0m',
+        topType: 'None'
+      };
     }
+
+    const formatTime = (minutes: number) => {
+      if (minutes === 0) return '0m';
+      const hours = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      if (hours === 0) return `${mins}m`;
+      if (mins === 0) return `${hours}h`;
+      return `${hours}h ${mins}m`;
+    };
+
+         return {
+       rested: `${formatTime(analytics.summary.totalBreakTime)} rested`,
+       breaksTaken: analytics.summary.totalBreaksTaken,
+       avgDuration: formatTime(Math.round(analytics.summary.totalBreakTime / analytics.summary.totalBreaksTaken) || 0),
+       topType: analytics.summary.mostUsedBreakType || 'None'
+     };
   };
 
-  const weekData = generateChartData(selectedRange);
-
-  const historyDataByMonth = {
-    'Jun 2025': [
-      { date: 'Fri Jun 6', time: '12m', completed: false, breaks: 2 },
-      { date: 'Thu Jun 5', time: '45m', completed: false, breaks: 3 },
-      { date: 'Wed Jun 4', time: '—', completed: false, breaks: 0 },
-      { date: 'Tue Jun 3', time: '1h 48m', completed: true, breaks: 6 },
-      { date: 'Mon Jun 2', time: '2h 12m', completed: true, breaks: 8 },
-      { date: 'Sun Jun 1', time: '1h 30m', completed: true, breaks: 5 }
-    ],
-    'May 2025': [
-      { date: 'Sat May 31', time: '25m', completed: false, breaks: 2 },
-      { date: 'Fri May 30', time: '18m', completed: false, breaks: 1 },
-      { date: 'Thu May 29', time: '—', completed: false, breaks: 0 },
-      { date: 'Wed May 28', time: '—', completed: false, breaks: 0 },
-      { date: 'Tue May 27', time: '—', completed: false, breaks: 0 },
-      { date: 'Mon May 26', time: '—', completed: false, breaks: 0 },
-      { date: 'Sun May 25', time: '—', completed: false, breaks: 0 },
-      { date: 'Sat May 24', time: '—', completed: false, breaks: 0 },
-      { date: 'Fri May 23', time: '—', completed: false, breaks: 0 },
-      { date: 'Thu May 22', time: '—', completed: false, breaks: 0 },
-      { date: 'Wed May 21', time: '—', completed: false, breaks: 0 }
-    ]
-  };
-
-  const currentMonthKey = `${currentMonth.month} ${currentMonth.year}`;
-  const historyData = historyDataByMonth[currentMonthKey as keyof typeof historyDataByMonth] || historyDataByMonth['Jun 2025'];
-
-  const monthlyTotals = {
-    'Jun 2025': { rested: '7h 27m rested', breaksTaken: 24, avgDuration: '12m', topType: 'Creative' },
-    'May 2025': { rested: '43m rested', breaksTaken: 3, avgDuration: '14m', topType: 'Reset' }
-  };
-
-  const currentMonthData = monthlyTotals[currentMonthKey as keyof typeof monthlyTotals] || monthlyTotals['Jun 2025'];
-  const totalRested = currentView === 'stats' ? '7h 30m rested' : currentMonthData.rested;
-  const monthYear = currentMonthKey;
+  const currentMonthData = generateSummaryStats();
+  const totalRested = currentMonthData.rested;
+  const monthYear = selectedRange;
 
   // Calculate dynamic chart parameters based on goal - fixed for exact hour positioning
   const goalHours = breakGoal.minutes / 60;
@@ -189,9 +225,18 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
     setShowMenu(false);
   };
 
-  const handleSaveGoal = () => {
-    setShowGoalEditor(false);
-    console.log('Saving goal:', breakGoal);
+  const handleSaveGoal = async () => {
+    try {
+      // TODO: Implement API call to save break goal when backend supports it
+      setShowGoalEditor(false);
+      console.log('Saving goal:', breakGoal);
+      
+      // Reload analytics to reflect new goal
+      await loadAnalytics();
+    } catch (err) {
+      console.error('Error saving break goal:', err);
+      setError('Failed to save break goal');
+    }
   };
 
   const toggleDay = (dayIndex: number) => {
@@ -439,7 +484,18 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
 
       <div className="text-base font-bold text-gray-900 mb-2 font-['Poppins']">{totalRested}</div>
 
-      <div className="mb-4">
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-2 mb-3">
+          <p className="text-red-700 text-xs font-medium">{error}</p>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="mb-4 flex items-center justify-center h-[140px]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+        </div>
+      ) : (
+        <div className="mb-4">
         <div className="flex items-end justify-between relative px-2" style={{ height: `140px` }}>
           {/* Y-axis labels positioned inside */}
           <div className="absolute left-0 top-0 bottom-4 w-4 flex flex-col justify-between text-right py-1">
@@ -525,10 +581,11 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
           </div>
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-3 gap-1.5 mb-3">
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#fff7ed' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">12</div>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.breaksTaken}</div>
           <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
             <span style={{ fontSize: '8px' }}>🛋️</span>
             Breaks Taken
@@ -536,7 +593,7 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
         </div>
         
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#fff7ed' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">Creative</div>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.topType}</div>
           <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
             <span style={{ fontSize: '8px' }}>🎨</span>
             Top Break Type
@@ -544,7 +601,7 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
         </div>
         
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#fff7ed' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">3-Day</div>
+          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{analytics?.summary.breakStreak || 0}-Day</div>
           <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
             <span style={{ fontSize: '8px' }}>🔁</span>
             Streak

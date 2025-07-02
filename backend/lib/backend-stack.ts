@@ -245,6 +245,70 @@ export class BackendStack extends cdk.Stack {
       },
     });
 
+    // FOCUSSTATS TABLE - Enhanced analytics for focus sessions
+    crudTableSetup(this, {
+      api,
+      name: 'focusstats',
+      pk: 'userId',
+      sk: 'sessionId',
+      pathParam: 'sessionId',
+      shouldSeed: false,
+      authorizer,
+      gsi: {
+        name: 'userId-date-index',
+        partitionKey: 'userId',
+        sortKey: 'date',
+      },
+    });
+
+    // BREAKSTATS TABLE - Enhanced analytics for break sessions
+    crudTableSetup(this, {
+      api,
+      name: 'breakstats',
+      pk: 'userId',
+      sk: 'sessionId',
+      pathParam: 'sessionId',
+      shouldSeed: false,
+      authorizer,
+      gsi: {
+        name: 'userId-date-index',
+        partitionKey: 'userId',
+        sortKey: 'date',
+      },
+    });
+
+    // NOTES TABLE - Rich text notes with date tracking
+    crudTableSetup(this, {
+      api,
+      name: 'notes',
+      pk: 'userId',
+      sk: 'noteId',
+      pathParam: 'noteId',
+      shouldSeed: false,
+      authorizer,
+      gsi: {
+        name: 'userId-createdAt-index',
+        partitionKey: 'userId',
+        sortKey: 'createdAt',
+      },
+    });
+
+    // TASKS TABLE - Task management for Level 2 integration
+    crudTableSetup(this, {
+      api,
+      name: 'tasks',
+      pk: 'userId',
+      sk: 'taskId',
+      pathParam: 'taskId',
+      shouldSeed: false,
+      authorizer,
+      gsi: {
+        name: 'userId-createdAt-index',
+        partitionKey: 'userId',
+        sortKey: 'createdAt',
+      },
+    });
+
     const webAppFrontend = new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
       nextjsPath: path.join(__dirname, '../../frontend/webapp'),
       environment: {

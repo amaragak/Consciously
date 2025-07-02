@@ -13,6 +13,7 @@ import {
   List,
   CheckCircle,
 } from "lucide-react"
+import { TasksService, Task as ServiceTask, Subtask as ServiceSubtask } from '../../services/TasksService'
 
 // Type definitions
 interface Subtask {
@@ -110,49 +111,113 @@ interface TaskManagerProps {
 }
 
 const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
-  const [tasks, setTasks] = useState<Task[]>([
-    {
-      id: 1,
-      title: "Optimise break ideas w/ skillups and assign video ideas to Aneta and Natty",
-      status: "todo",
-      priority: null,
-      date: "today",
-      category: null,
-      note: "",
-      showNote: false,
-      subtasks: [],
-      expanded: true,
-      completed: false,
-    },
-    {
-      id: 2,
-      title: "Optimize skillup x breaks library",
-      status: "todo",
-      priority: null,
-      date: "today",
-      category: null,
-      note: "",
-      showNote: false,
-      subtasks: [],
-      expanded: false,
-      completed: false,
-    },
-    {
-      id: 3,
-      title: "Summarize all the components and features we have in the app so backend can create the features for it",
-      status: "todo",
-      priority: null,
-      date: "today",
-      category: null,
-      note: "",
-      showNote: false,
-      subtasks: [],
-      expanded: false,
-      completed: false,
-    },
-  ])
-
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [currentView, setCurrentView] = useState<string | null>("today") // Default to 'today'
+  const tasksService = TasksService.getInstance()
+
+  // Load tasks when component opens
+  useEffect(() => {
+    if (isOpen) {
+      loadTasks()
+    }
+  }, [isOpen, currentView])
+
+  const loadTasks = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      
+      let result
+      if (currentView === 'today') {
+        result = await tasksService.getTasksForToday()
+      } else if (currentView === 'all') {
+        result = await tasksService.getTasks({ limit: 100 })
+      } else {
+        // Map date values to actual dates
+        const dateMap: Record<string, string> = {
+          'today': new Date().toISOString().split('T')[0],
+          'tomorrow': new Date(Date.now() + 86400000).toISOString().split('T')[0],
+          'later': '' // Handle later separately
+        }
+        
+        if (currentView && dateMap[currentView]) {
+          result = await tasksService.getTasks({ date: dateMap[currentView], limit: 100 })
+        } else {
+          result = await tasksService.getTasks({ limit: 100 })
+        }
+      }
+      
+      // Convert service tasks to local task format
+      const convertedTasks: Task[] = result.tasks.map((serviceTask, index) => ({
+        id: parseInt(serviceTask.taskId) || index + 1,
+        title: serviceTask.text,
+        status: serviceTask.completed ? 'done' : 'todo',
+        priority: serviceTask.priority === 'high' ? 1 : serviceTask.priority === 'medium' ? 2 : serviceTask.priority === 'low' ? 3 : null,
+        date: mapDateFromService(serviceTask.date),
+        category: serviceTask.category || null,
+        note: '',
+        showNote: false,
+        subtasks: (serviceTask.subtasks || []).map((sub, subIndex) => ({
+          id: parseInt(sub.id) || subIndex + 1,
+          title: sub.text,
+          completed: sub.completed,
+          priority: null,
+          category: null,
+          status: sub.completed ? 'done' : 'todo',
+          date: null
+        })),
+        expanded: false,
+        completed: serviceTask.completed
+      }))
+      
+      setTasks(convertedTasks)
+    } catch (err) {
+      console.error('Error loading tasks:', err)
+      setError('Failed to load tasks')
+      // Fallback to default tasks for demo
+      setTasks([
+        {
+          id: 1,
+          title: "Optimise break ideas w/ skillups and assign video ideas to Aneta and Natty",
+          status: "todo",
+          priority: null,
+          date: "today",
+          category: null,
+          note: "",
+          showNote: false,
+          subtasks: [],
+          expanded: true,
+          completed: false,
+        }
+      ])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const mapDateFromService = (serviceDate: string): string => {
+    const today = new Date().toISOString().split('T')[0]
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
+    
+    if (serviceDate === today) return 'today'
+    if (serviceDate === tomorrow) return 'tomorrow'
+    return 'later'
+  }
+
+  const mapDateToService = (localDate: string | null): string => {
+    if (!localDate) return new Date().toISOString().split('T')[0]
+    
+    const dateMap: Record<string, string> = {
+      'today': new Date().toISOString().split('T')[0],
+      'tomorrow': new Date(Date.now() + 86400000).toISOString().split('T')[0],
+      'later': new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0] // 1 week from now
+    }
+    
+    return dateMap[localDate] || new Date().toISOString().split('T')[0]
+  }
+
   const [addingNewTask, setAddingNewTask] = useState(false)
   const [newTaskTitle, setNewTaskTitle] = useState("")
   const [newTaskPriority, setNewTaskPriority] = useState<number | null>(null)
