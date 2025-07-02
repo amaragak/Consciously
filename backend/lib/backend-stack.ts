@@ -309,18 +309,18 @@ export class BackendStack extends cdk.Stack {
       },
     });
 
-    const webAppFrontend = new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
-      nextjsPath: path.join(__dirname, '../../frontend/webapp'),
-      environment: {
-        NEXT_PUBLIC_API_URL: `https://${api.url}`,
-        // NEXT_PUBLIC_AUTH_API_URL: `https://${authStack.authApi.url}`,
-        NEXT_PUBLIC_REGION: this.region, // region
-        NEXT_PUBLIC_USER_POOL_ID: userPool.userPoolId, // Cognito User Pool ID
-        NEXT_PUBLIC_USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId, // Cognito Client ID
-        NEXT_PUBLIC_MANDATORY_SIGN_IN: 'false', // Use true or false depending on the setup
-      },
-      buildCommand: 'npm install && npx @opennextjs/aws@latest build'
-    });
+    // const webAppFrontend = new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
+    //   nextjsPath: path.join(__dirname, '../../frontend/webapp'),
+    //   environment: {
+    //     NEXT_PUBLIC_API_URL: `https://${api.url}`,
+    //     // NEXT_PUBLIC_AUTH_API_URL: `https://${authStack.authApi.url}`,
+    //     NEXT_PUBLIC_REGION: this.region, // region
+    //     NEXT_PUBLIC_USER_POOL_ID: userPool.userPoolId, // Cognito User Pool ID
+    //     NEXT_PUBLIC_USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId, // Cognito Client ID
+    //     NEXT_PUBLIC_MANDATORY_SIGN_IN: 'false', // Use true or false depending on the setup
+    //   },
+    //   buildCommand: 'npm install && npx @opennextjs/aws@latest build'
+    // });
 
     const { mediaBucket, mediaDistribution } = createMediaStack(this, {
       environment,
@@ -348,19 +348,19 @@ export class BackendStack extends cdk.Stack {
     });
 
     new cdk.CfnOutput(this, `${appName}WebAppUrl${environment}`, {
-      value: webAppFrontend.distribution.distributionDomain,
+      value: 'test', //webAppFrontend.distribution.distributionDomain,
       description: 'Web App URL',
       exportName: `${appName}WebAppUrl${environment}`,
     });
 
     new cdk.CfnOutput(this, `${appName}DistributionId${environment}`, {
-      value: webAppFrontend.distribution.distributionId,
+      value: 'test', //webAppFrontend.distribution.distributionId,
       description: 'Web App Distribution ID',
       exportName: `${appName}DistributionId${environment}`,
     });
 
     new cdk.CfnOutput(this, `${appName}WebAppBucketName${environment}`, {
-      value: webAppFrontend.bucket.bucketName,
+      value: 'test', //webAppFrontend.bucket.bucketName,
       description: 'Web App Bucket Name',
       exportName: `${appName}WebAppBucketName${environment}`,
     });
