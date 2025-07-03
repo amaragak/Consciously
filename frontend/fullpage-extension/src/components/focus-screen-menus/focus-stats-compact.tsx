@@ -84,7 +84,7 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
          return analytics.dailyStats.map((stat: DailyFocusStats) => {
        const date = new Date(stat.date);
        const dayIndex = date.getDay();
-       const hours = stat.totalDuration / 60; // Convert minutes to hours
+       const minutes = stat.totalDuration; // Keep as minutes
        const goalMet = focusGoal.enabled ? stat.totalDuration >= focusGoal.minutes : false;
       
       let dayLabel = '';
@@ -106,7 +106,7 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
       
       return {
         day: dayLabel,
-        hours: hours,
+        minutes: minutes,
         completed: goalMet
       };
     });
@@ -178,18 +178,20 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
   const totalFocused = currentMonthData.focused;
   const monthYear = selectedRange;
 
-  // Calculate dynamic chart parameters based on goal and actual data
-  const goalHours = focusGoal.minutes / 60;
-  const maxDataHours = weekData.reduce((m, d: any) => Math.max(m, d.hours), 0);
-  const rawMax = Math.max(goalHours, maxDataHours);
-  const maxHours = Math.max(1, Math.ceil(rawMax * 1.3));
-  const chartHeight = Math.min(maxHours * 14, 112);
-  const yAxisLabels = Array.from({ length: maxHours + 1 }, (_, i) => maxHours - i);
+  // Fixed chart parameters - always use 240 minutes as the reference scale
+  const fixedMaxMinutes = 240;
+  const chartHeight = 112; // Fixed chart height
+  const yAxisLabels = Array.from({ length: 5 }, (_, i) => (4 - i) * 60); // 240, 180, 120, 60, 0 minutes (top to bottom)
+  const goalMinutes = focusGoal.minutes;
+  
+  // Fixed scale for all positioning - bars, goals, and indicators
+  // This converts minutes to pixels from the bottom of the chart (0 minutes = 0px from bottom)
+  const toPxFixed = (minutes: number) => (minutes / fixedMaxMinutes) * chartHeight;
 
-  const formatTime = (hours: number) => {
-    if (hours === 0) return '0m';
-    const h = Math.floor(hours);
-    const m = Math.round((hours - h) * 60);
+  const formatTime = (minutes: number) => {
+    if (minutes === 0) return '0m';
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
     if (h === 0) return `${m}m`;
     if (m === 0) return `${h}h`;
     return `${h}h ${m}m`;
@@ -512,60 +514,72 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
         </div>
       ) : (
         <div className="mb-4">
-        <div className="flex items-end justify-between relative px-2" style={{ height: `140px` }}>
-          {/* Y-axis labels positioned inside */}
-          <div className="absolute left-0 top-0 bottom-4 w-4 flex flex-col justify-between text-right py-1">
-            {yAxisLabels.map((hour) => (
-              <span key={hour} className="text-[7px] text-gray-400 leading-none">
-                {hour}h
+        <div className="flex items-end justify-between relative px-2" style={{ height: `${chartHeight + 20}px` }}>
+          {/* Y-axis labels positioned at exact grid positions */}
+          <div className="absolute left-0 top-0 bottom-4 w-4 text-right">
+            {yAxisLabels.map((minutes) => (
+              <span 
+                key={minutes} 
+                className="text-[7px] text-gray-400 leading-none absolute"
+                style={{
+                  bottom: `${toPxFixed(minutes)}px`
+                }}
+              >
+                {minutes}m
               </span>
             ))}
           </div>
           
-          {/* Grid lines start after y-axis */}
-          <div className="absolute left-4 right-0 top-0 bottom-4 flex flex-col justify-between py-1">
-            {yAxisLabels.map((hour) => (
-              <div key={hour} className="h-px bg-gray-200"></div>
+          {/* Grid lines and goal line positioned in same coordinate system */}
+          <div className="absolute left-4 right-0 top-0 bottom-4">
+            {yAxisLabels.map((minutes) => (
+              <div 
+                key={minutes} 
+                className="h-px bg-gray-200 absolute left-0 right-0"
+                style={{
+                  bottom: `${toPxFixed(minutes)}px`
+                }}
+              ></div>
             ))}
+            
+            {/* Goal line positioned in same container as grid lines */}
+            {focusGoal.enabled && goalMinutes > 0 && (
+              <>
+                <div 
+                  className="h-px bg-emerald-500 absolute left-0 right-0 z-10"
+                  style={{
+                    bottom: `${toPxFixed(goalMinutes)}px`
+                  }}
+                >
+                </div>
+                
+                {/* Goal label positioned relative to goal line */}
+                <div 
+                  className="absolute text-right z-10"
+                  style={{
+                    bottom: `${toPxFixed(goalMinutes) - 4}px`,
+                    left: '-16px',
+                    width: '14px'
+                  }}
+                >
+                  <span className="text-[7px] text-emerald-600 font-bold leading-none">
+                    Goal
+                  </span>
+                </div>
+              </>
+            )}
           </div>
-          
-          {/* Goal line - positioned accurately based on goalHours relative to maxHours */}
-          {focusGoal.enabled && (
-            <>
-              <div 
-                className="absolute left-4 right-0 h-px bg-emerald-500 z-10"
-                style={{
-                  bottom: `${4 + (goalHours / maxHours) * 120}px`
-                }}
-              >
-              </div>
-              
-              {/* Goal label positioned close to the goal line */}
-              <div 
-                className="absolute text-right z-10"
-                style={{
-                  bottom: `${4 + (goalHours / maxHours) * 120 - 4}px`,
-                  left: '-12px',
-                  width: '10px'
-                }}
-              >
-                <span className="text-[7px] text-emerald-600 font-bold leading-none">
-                  Goal
-                </span>
-              </div>
-            </>
-          )}
 
-          {/* Chart bars - positioned to start exactly at the 0h grid line */}
-          <div className="absolute left-4 right-0 bottom-4" style={{ height: `120px` }}>
+          {/* Chart bars - positioned to start exactly at the 0m grid line */}
+          <div className="absolute left-4 right-0 bottom-4" style={{ height: `${chartHeight}px` }}>
             <div className="flex items-end justify-between h-full">
               {weekData.map((data, index) => (
                 <div key={index} className="flex flex-col items-center group relative flex-1">
                   {/* Completion indicator positioned above the bar */}
-                  {data.completed && data.hours > 0 && (
+                  {data.completed && data.minutes > 0 && (
                     <div 
                       className="absolute left-1/2 transform -translate-x-1/2 z-20"
-                      style={{ bottom: `${(data.hours / maxHours) * 120 + 2}px` }}
+                      style={{ bottom: `${toPxFixed(data.minutes) + 2}px` }}
                     >
                       <div className="w-1.5 h-1.5 bg-white rounded-full flex items-center justify-center border border-emerald-600">
                         <Check className="w-1 h-1 text-emerald-600" />
@@ -573,21 +587,21 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
                     </div>
                   )}
                   
-                  {/* Bar that grows upward from 0h baseline */}
+                  {/* Bar that grows upward from 0m baseline */}
                   <div
                     className={`w-2.5 rounded-t-sm transition-all duration-300 relative ${
-                      data.hours > 0 
+                      data.minutes > 0 
                         ? data.completed 
                           ? 'bg-emerald-600' 
                           : 'bg-emerald-500'
                         : 'bg-gray-200'
                     }`}
                     style={{ 
-                      height: `${Math.max((data.hours / maxHours) * 120, data.hours > 0 ? 2 : 1)}px`
+                      height: `${Math.max(toPxFixed(data.minutes), data.minutes > 0 ? 2 : 1)}px`
                     }}
                   >
                     <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-[7px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">
-                      {formatTime(data.hours)}
+                      {formatTime(data.minutes)}
                     </div>
                   </div>
                   
