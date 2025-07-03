@@ -22,6 +22,7 @@ import {
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 import { NotesService, Note } from '../../services/NotesService'
+import { useNotes } from '../../context/notes-context'
 
 // Declare global interfaces for Web Speech API
 declare global {
@@ -48,15 +49,13 @@ interface SpeechRecognitionErrorEvent {
   error: string
 }
 
-
-
 export interface NotesPanelRef {
   addNote: (title?: string) => void
   focusNewNoteInput: () => void
 }
 
 const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
-  const [notes, setNotes] = useState<Note[]>([])
+  const { notes, loading, error, addNote: addNoteToContext, updateNote: updateNoteInContext, deleteNote: deleteNoteFromContext } = useNotes()
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null)
   const [newNoteTitle, setNewNoteTitle] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
@@ -64,8 +63,11 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
   const [recognition, setRecognition] = useState<any>(null)
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [showFontPicker, setShowFontPicker] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  
+  // Client-side state for the currently edited note
+  const [currentNoteContent, setCurrentNoteContent] = useState("")
+  const [currentNoteTitle, setCurrentNoteTitle] = useState("")
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   
   const quillRef = useRef<ReactQuill>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
@@ -121,16 +123,9 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
           const newContent = currentContent + ' ' + finalTranscript
           quill.setText(newContent)
           
-          // Update the note content
-          if (selectedNoteId) {
-            setNotes((prevNotes) =>
-              prevNotes.map((note) =>
-                note.id === selectedNoteId 
-                  ? { ...note, content: quill.root.innerHTML, updatedAt: Date.now() } 
-                  : note
-              )
-            )
-          }
+          // Update client-side state
+          setCurrentNoteContent(quill.root.innerHTML)
+          setHasUnsavedChanges(true)
         }
       }
       
@@ -145,58 +140,83 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
       
       setRecognition(recognitionInstance)
     }
-  }, [selectedNoteId])
-
-  // Load notes from backend on mount
-  useEffect(() => {
-    loadNotes()
   }, [])
 
-  const loadNotes = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const result = await notesService.getNotes({ limit: 100, archived: false })
-      setNotes(result.notes)
-    } catch (err) {
-      console.error('Error loading notes:', err)
-      setError('Failed to load notes')
-      // Fallback to localStorage for offline mode
-      const savedNotes = localStorage.getItem("v0-notes")
-      if (savedNotes) {
-        const localNotes = JSON.parse(savedNotes)
-        // Convert local format to service format
-        const convertedNotes: Note[] = localNotes.map((note: any) => ({
-          userId: 'local-user',
-          noteId: note.id,
-          title: note.title,
-          content: note.content,
-          createdAt: new Date(note.createdAt).toISOString(),
-          updatedAt: new Date(note.updatedAt).toISOString(),
-          tags: [],
-          archived: false
-        }))
-        setNotes(convertedNotes)
+  // Save current note to server when navigating away
+  const saveCurrentNote = useCallback(async () => {
+    if (selectedNoteId && hasUnsavedChanges) {
+      try {
+        await notesService.updateNote(selectedNoteId, { 
+          content: currentNoteContent,
+          title: currentNoteTitle 
+        })
+        setHasUnsavedChanges(false)
+        
+        // Don't update context here since it's already been updated during editing
+        // The server response will be merged when the context reloads
+      } catch (err) {
+        console.error('Error saving note:', err)
+        // Note: error is now managed by the context
       }
-    } finally {
-      setLoading(false)
     }
-  }
+  }, [selectedNoteId, hasUnsavedChanges, currentNoteContent, currentNoteTitle, notesService])
+
+  // Save note when component unmounts or when navigating away
+  useEffect(() => {
+    return () => {
+      saveCurrentNote()
+    }
+  }, [saveCurrentNote])
+
+
+
+  // Handle note selection - save current note and load new one
+  const handleNoteSelection = useCallback(async (noteId: string) => {
+    // Save current note if there are unsaved changes
+    if (selectedNoteId && hasUnsavedChanges) {
+      await saveCurrentNote()
+    }
+    
+    // Load the new note into client state
+    const newSelectedNote = notes.find(note => note.noteId === noteId)
+    if (newSelectedNote) {
+      setSelectedNoteId(noteId)
+      setCurrentNoteContent(newSelectedNote.content)
+      setCurrentNoteTitle(newSelectedNote.title)
+      setHasUnsavedChanges(false)
+    }
+  }, [selectedNoteId, hasUnsavedChanges, notes, saveCurrentNote])
 
   // Expose addNote and focusNewNoteInput via ref
   useImperativeHandle(ref, () => ({
     addNote: async (title = "") => {
+      console.log('NotesPanel: Creating new note with title:', title)
+      // Save current note if there are unsaved changes
+      if (selectedNoteId && hasUnsavedChanges) {
+        await saveCurrentNote()
+      }
+
       try {
+        console.log('NotesPanel: Calling notesService.createNote...')
         const newNote = await notesService.createNote({
           title: title.trim() || "New Note",
           content: "",
           tags: []
         })
-        setNotes((prevNotes) => [newNote, ...prevNotes])
+        console.log('NotesPanel: Note created successfully:', newNote)
+        
+        // Add the new note to the context immediately
+        addNoteToContext(newNote)
+        console.log('NotesPanel: Note added to context')
+        
+        // Set the new note as selected and load into client state
         setSelectedNoteId(newNote.noteId)
+        setCurrentNoteContent(newNote.content)
+        setCurrentNoteTitle(newNote.title)
+        setHasUnsavedChanges(false)
+        console.log('NotesPanel: Note selected and ready for editing')
       } catch (err) {
         console.error('Error creating note:', err)
-        setError('Failed to create note')
         // Fallback to local creation
         const newId = Date.now().toString()
         const localNote: Note = {
@@ -209,8 +229,12 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
           tags: [],
           archived: false
         }
-        setNotes((prevNotes) => [localNote, ...prevNotes])
+        console.log('NotesPanel: Creating local fallback note:', localNote)
+        addNoteToContext(localNote)
         setSelectedNoteId(newId)
+        setCurrentNoteContent(localNote.content)
+        setCurrentNoteTitle(localNote.title)
+        setHasUnsavedChanges(false)
       }
     },
     focusNewNoteInput: () => {
@@ -220,20 +244,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     },
   }))
 
-  // Save notes to localStorage as backup whenever they change
-  useEffect(() => {
-    if (notes.length > 0) {
-      // Convert to local format for localStorage backup
-      const localNotes = notes.map(note => ({
-        id: note.noteId,
-        title: note.title,
-        content: note.content,
-        createdAt: new Date(note.createdAt).getTime(),
-        updatedAt: new Date(note.updatedAt).getTime()
-      }))
-      localStorage.setItem("v0-notes", JSON.stringify(localNotes))
-    }
-  }, [notes])
+
 
   // Focus editor when a note is selected and set default black color
   useEffect(() => {
@@ -250,43 +261,44 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
   }, [selectedNoteId])
 
   const deleteNote = async (noteId: string) => {
+    // Save current note if it's the one being deleted and has changes
+    if (selectedNoteId === noteId && hasUnsavedChanges) {
+      await saveCurrentNote()
+    }
+
     try {
       await notesService.deleteNote(noteId)
-      setNotes((prevNotes) => prevNotes.filter((note) => note.noteId !== noteId))
+      deleteNoteFromContext(noteId)
       if (selectedNoteId === noteId) {
         setSelectedNoteId(null)
+        setCurrentNoteContent("")
+        setCurrentNoteTitle("")
+        setHasUnsavedChanges(false)
       }
     } catch (err) {
       console.error('Error deleting note:', err)
-      setError('Failed to delete note')
+      // Note: error is now managed by the context
     }
   }
 
-  const updateNoteTitle = async (noteId: string, newTitle: string) => {
-    try {
-      const updatedNote = await notesService.updateNote(noteId, { title: newTitle })
-      setNotes((prevNotes) =>
-        prevNotes.map((note) => (note.noteId === noteId ? updatedNote : note)),
-      )
-    } catch (err) {
-      console.error('Error updating note title:', err)
-      setError('Failed to update note title')
-    }
-  }
-
-  const handleContentChange = async (content: string) => {
+  const updateNoteTitle = async (newTitle: string) => {
+    setCurrentNoteTitle(newTitle)
+    setHasUnsavedChanges(true)
+    
+    // Update the note in the context immediately for real-time UI updates
     if (selectedNoteId) {
-      try {
-        const updatedNote = await notesService.updateNote(selectedNoteId, { content })
-        setNotes((prevNotes) =>
-          prevNotes.map((note) =>
-            note.noteId === selectedNoteId ? updatedNote : note,
-          ),
-        )
-      } catch (err) {
-        console.error('Error updating note content:', err)
-        setError('Failed to update note content')
-      }
+      updateNoteInContext(selectedNoteId, { title: newTitle })
+    }
+  }
+
+  const handleContentChange = (content: string) => {
+    setCurrentNoteContent(content)
+    setHasUnsavedChanges(true)
+    
+    // Update the note in the context immediately for real-time UI updates
+    // Only update if the content actually changed to avoid conflicts
+    if (selectedNoteId && selectedNote?.content !== content) {
+      updateNoteInContext(selectedNoteId, { content })
     }
   }
 
@@ -434,13 +446,15 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
             filteredNotes.map((note) => (
               <div
                 key={note.noteId}
-                onClick={() => setSelectedNoteId(note.noteId)}
+                onClick={() => handleNoteSelection(note.noteId)}
                 className={`p-3 rounded-lg cursor-pointer transition-colors flex justify-between items-center group ${
                   selectedNoteId === note.noteId ? "bg-teal-100 text-teal-800" : "bg-white hover:bg-gray-100 text-gray-900"
                 }`}
               >
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{note.title || "Untitled Note"}</div>
+                  <div className="font-medium truncate">
+                    {selectedNoteId === note.noteId ? (currentNoteTitle || "Untitled Note") : (note.title || "Untitled Note")}
+                  </div>
                   <div className="text-xs text-gray-500">{new Date(note.updatedAt).toLocaleDateString()}</div>
                 </div>
                 <button
@@ -468,11 +482,13 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
             {/* Title Input */}
             <input
               type="text"
-              value={selectedNote.title}
-              onChange={(e) => updateNoteTitle(selectedNote.noteId, e.target.value)}
+              value={currentNoteTitle}
+              onChange={(e) => updateNoteTitle(e.target.value)}
               placeholder="Note title"
               className="text-2xl font-bold text-gray-900 mb-4 bg-transparent border-b border-gray-200 focus:outline-none focus:border-teal-400 pb-2"
             />
+
+
 
             {/* Custom Toolbar */}
             <div className="flex flex-wrap gap-2 mb-4 p-2 bg-gray-100 rounded-lg relative">
@@ -647,7 +663,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
               <ReactQuill
                 ref={quillRef}
                 theme="snow"
-                value={selectedNote.content}
+                value={currentNoteContent}
                 onChange={handleContentChange}
                 modules={modules}
                 formats={formats}

@@ -2,6 +2,7 @@ import React from 'react';
 import FocusScreen from './focus-screen';
 import { ThemeProvider } from './components/theme-provider';
 import { TaskProvider } from './context/task-context';
+import { NotesProvider } from './context/notes-context';
 import FullscreenAuth from './components/auth/fullscreen-auth';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { Amplify } from 'aws-amplify';
@@ -45,7 +46,9 @@ function AppContent() {
   return (
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
       <TaskProvider>
-        <FocusScreen />
+        <NotesProvider>
+          <FocusScreen />
+        </NotesProvider>
       </TaskProvider>
     </ThemeProvider>
   );

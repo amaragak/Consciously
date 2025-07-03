@@ -28,18 +28,31 @@ export class NotesService {
   // Local storage helpers
   private saveToLocal(notes: Note[]): void {
     try {
-      localStorage.setItem(NotesService.STORAGE_KEY, JSON.stringify(notes));
+      // Try Chrome storage first, fallback to localStorage
+      if (typeof chrome !== 'undefined' && chrome.storage) {
+        chrome.storage.local.set({ [NotesService.STORAGE_KEY]: JSON.stringify(notes) });
+      } else {
+        localStorage.setItem(NotesService.STORAGE_KEY, JSON.stringify(notes));
+      }
     } catch (error) {
-      console.error('Failed to save notes to local storage:', error);
+      console.error('Failed to save notes to storage:', error);
+      // Fallback to localStorage
+      try {
+        localStorage.setItem(NotesService.STORAGE_KEY, JSON.stringify(notes));
+      } catch (fallbackError) {
+        console.error('Failed to save notes to localStorage fallback:', fallbackError);
+      }
     }
   }
 
   private loadFromLocal(): Note[] {
     try {
+      // For now, use localStorage to avoid async complexity
+      // Chrome storage sync will be handled in the context
       const stored = localStorage.getItem(NotesService.STORAGE_KEY);
       return stored ? JSON.parse(stored) : [];
     } catch (error) {
-      console.error('Failed to load notes from local storage:', error);
+      console.error('Failed to load notes from storage:', error);
       return [];
     }
   }
@@ -232,30 +245,58 @@ export class NotesService {
     archived?: boolean;
     search?: string;
   }): Promise<{ notes: Note[]; count: number }> {
-    // Return from local storage first
-    let localNotes = this.loadFromLocal();
-    
-    // Apply filters
-    if (params) {
-      if (params.archived !== undefined) {
-        localNotes = localNotes.filter(note => !!note.archived === params.archived);
-      }
-      if (params.search) {
-        const searchLower = params.search.toLowerCase();
-        localNotes = localNotes.filter(note => 
-          note.title.toLowerCase().includes(searchLower) ||
-          note.content.toLowerCase().includes(searchLower)
-        );
-      }
-      if (params.limit) {
-        localNotes = localNotes.slice(0, params.limit);
-      }
-    }
+    try {
+      // Fetch from server first
+      const headers = await this.getAuthHeaders();
+      const queryParams = new URLSearchParams();
+      
+      if (params?.limit) queryParams.append('limit', params.limit.toString());
+      if (params?.archived !== undefined) queryParams.append('archived', params.archived.toString());
+      if (params?.search) queryParams.append('search', params.search);
 
-    // Try to sync with backend in background
-    this.syncNotesFromBackend(params);
-    
-    return { notes: localNotes, count: localNotes.length };
+      const response = await fetch(ServiceUtils.buildUrl(`/notes?${queryParams}`), {
+        method: 'GET',
+        headers
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        const serverNotes: Note[] = result.notes || [];
+        console.log('NotesService: Server returned notes:', serverNotes.length);
+        
+        // Save server notes to local storage for offline access
+        this.saveToLocal(serverNotes);
+        
+        return { notes: serverNotes, count: serverNotes.length };
+      } else {
+        console.error('NotesService: Server request failed:', response.status, response.statusText);
+        throw new Error(`Failed to fetch notes: ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('NotesService: Error fetching notes from server:', error);
+      
+      // Fallback to local storage
+      let localNotes = this.loadFromLocal();
+      
+      // Apply filters
+      if (params) {
+        if (params.archived !== undefined) {
+          localNotes = localNotes.filter(note => !!note.archived === params.archived);
+        }
+        if (params.search) {
+          const searchLower = params.search.toLowerCase();
+          localNotes = localNotes.filter(note => 
+            note.title.toLowerCase().includes(searchLower) ||
+            note.content.toLowerCase().includes(searchLower)
+          );
+        }
+        if (params.limit) {
+          localNotes = localNotes.slice(0, params.limit);
+        }
+      }
+      
+      return { notes: localNotes, count: localNotes.length };
+    }
   }
 
   private async syncNotesFromBackend(params?: any): Promise<void> {
