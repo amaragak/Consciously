@@ -9,13 +9,50 @@ const docClient = DynamoDBDocumentClient.from(client);
 
 const TASKS_TABLE = process.env.TABLE_NAME!;
 
+/**
+ * Convert an incoming date or schedule value into both an ISO date string (YYYY-MM-DD)
+ * and a schedule bucket (today | tomorrow | later).
+ */
+function normaliseSchedule(input?: string): { date: string; schedule: 'today' | 'tomorrow' | 'later' } {
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0];
+  const tomorrow = new Date(today.getTime() + 86400000);
+  const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+  // If client already provided schedule keyword
+  if (input === 'today' || input === 'tomorrow' || input === 'later') {
+    if (input === 'today') return { date: todayStr, schedule: 'today' };
+    if (input === 'tomorrow') return { date: tomorrowStr, schedule: 'tomorrow' };
+    // later defaults to one week ahead
+    const later = new Date(today.getTime() + 7 * 86400000);
+    return { date: later.toISOString().split('T')[0], schedule: 'later' };
+  }
+
+  // Treat as explicit date string
+  const provided = input || todayStr;
+  const providedTime = new Date(provided).getTime();
+  const todayTime = new Date(todayStr).getTime();
+  const tomorrowTime = new Date(tomorrowStr).getTime();
+
+  if (providedTime === todayTime) return { date: provided, schedule: 'today' };
+  if (providedTime === tomorrowTime) return { date: provided, schedule: 'tomorrow' };
+  return { date: provided, schedule: 'later' };
+}
+
 interface Task {
   userId: string;
   taskId: string;
   text: string;
   completed: boolean;
-  priority: 'low' | 'medium' | 'high';
+  status: 'todo' | 'in-progress' | 'completed';
+  priority: 'high' | 'medium' | 'low' | 'none';
   date: string; // YYYY-MM-DD format
+  /**
+   * Convenience field so the frontend can query by human-friendly buckets
+   * instead of exact calendar dates. Must be one of "today" | "tomorrow" | "later".
+   * It is automatically derived from the `date` field if not provided.
+   */
+  schedule: 'today' | 'tomorrow' | 'later';
   category?: string;
   estimatedTime?: number; // in minutes
   actualTime?: number; // in minutes (tracked during focus sessions)
@@ -86,52 +123,51 @@ async function getTasks(userId: string, queryParams: any): Promise<APIGatewayPro
     const limit = parseInt(queryParams?.limit || '50');
     const completed = queryParams?.completed;
     const date = queryParams?.date;
+    const schedule = queryParams?.schedule;
     const category = queryParams?.category;
     const priority = queryParams?.priority;
 
-    let command;
-    
-    if (date) {
-      // Query by specific date
-      command = new QueryCommand({
-        TableName: TASKS_TABLE,
-        KeyConditionExpression: 'userId = :userId',
-        FilterExpression: '#date = :date' + 
-          (completed !== undefined ? ' AND completed = :completed' : '') +
-          (category ? ' AND category = :category' : '') +
-          (priority ? ' AND priority = :priority' : ''),
-        ExpressionAttributeNames: {
-          '#date': 'date'
-        },
-        ExpressionAttributeValues: {
-          ':userId': userId,
-          ':date': date,
-          ...(completed !== undefined && { ':completed': completed === 'true' }),
-          ...(category && { ':category': category }),
-          ...(priority && { ':priority': priority })
-        },
-        Limit: limit
-      });
-    } else {
-      // Query all tasks using GSI for date ordering
-      command = new QueryCommand({
-        TableName: TASKS_TABLE,
-        IndexName: 'userId-createdAt-index',
-        KeyConditionExpression: 'userId = :userId',
-        FilterExpression: 
-          (completed !== undefined ? 'completed = :completed' : '') +
-          (category ? (completed !== undefined ? ' AND ' : '') + 'category = :category' : '') +
-          (priority ? ((completed !== undefined || category) ? ' AND ' : '') + 'priority = :priority' : ''),
-        ExpressionAttributeValues: {
-          ':userId': userId,
-          ...(completed !== undefined && { ':completed': completed === 'true' }),
-          ...(category && { ':category': category }),
-          ...(priority && { ':priority': priority })
-        },
-        Limit: limit,
-        ScanIndexForward: false // Most recent first
-      });
+    const buildFilter = () => {
+      const parts: string[] = [];
+      if (date) parts.push('#date = :date');
+      if (schedule) parts.push('#schedule = :schedule');
+      if (completed !== undefined) parts.push('completed = :completed');
+      if (category) parts.push('category = :category');
+      if (priority) parts.push('priority = :priority');
+      return parts.join(' AND ');
+    };
+
+    const baseParams: any = {
+      TableName: TASKS_TABLE,
+      KeyConditionExpression: 'userId = :userId',
+      ExpressionAttributeValues: {
+        ':userId': userId,
+      },
+      Limit: limit
+    };
+
+    // Expression attribute names
+    const attrNames: Record<string,string> = {};
+    if (date) attrNames['#date'] = 'date';
+    if (schedule) attrNames['#schedule'] = 'schedule';
+
+    // Add optional values
+    if (date) baseParams.ExpressionAttributeValues[':date'] = date;
+    if (schedule) baseParams.ExpressionAttributeValues[':schedule'] = schedule;
+    if (completed !== undefined) baseParams.ExpressionAttributeValues[':completed'] = completed === 'true';
+    if (category) baseParams.ExpressionAttributeValues[':category'] = category;
+    if (priority) baseParams.ExpressionAttributeValues[':priority'] = priority;
+
+    const filterExpr = buildFilter();
+    if (filterExpr) baseParams.FilterExpression = filterExpr;
+    if (Object.keys(attrNames).length) baseParams.ExpressionAttributeNames = attrNames;
+
+    if (!date && !schedule) {
+      baseParams.IndexName = 'userId-createdAt-index';
+      baseParams.ScanIndexForward = false;
     }
+
+    const command = new QueryCommand(baseParams);
 
     const result = await docClient.send(command);
     
@@ -173,15 +209,18 @@ async function createTask(userId: string, taskData: any): Promise<APIGatewayProx
   try {
     const taskId = uuidv4();
     const now = new Date().toISOString();
-    const today = new Date().toISOString().split('T')[0];
+    
+    const { date: finalDate, schedule: finalSchedule } = normaliseSchedule(taskData.date);
     
     const task: Task = {
       userId,
       taskId,
       text: taskData.text,
       completed: taskData.completed || false,
-      priority: taskData.priority || 'medium',
-      date: taskData.date || today,
+      status: taskData.status || 'todo',
+      priority: taskData.priority || 'none',
+      date: finalDate,
+      schedule: taskData.schedule || finalSchedule,
       category: taskData.category,
       estimatedTime: taskData.estimatedTime,
       actualTime: taskData.actualTime,
@@ -192,8 +231,10 @@ async function createTask(userId: string, taskData: any): Promise<APIGatewayProx
       dueDate: taskData.dueDate
     };
 
-    // Set completedAt if task is completed
-    if (task.completed) {
+    // Sync completed status with status field
+    if (taskData.status === 'completed' || taskData.completed) {
+      task.completed = true;
+      task.status = 'completed';
       task.completedAt = now;
     }
 
@@ -245,6 +286,36 @@ async function updateTask(userId: string, taskId: string, updateData: Partial<Ta
       updatedTask.completedAt = now;
     } else if (updateData.completed === false) {
       delete updatedTask.completedAt;
+    }
+
+    // Sync status with completed field
+    if (updateData.status === 'completed' || updateData.completed === true) {
+      updatedTask.completed = true;
+      updatedTask.status = 'completed';
+      if (!existingTask.Item.completed) {
+        updatedTask.completedAt = now;
+      }
+    } else if (updateData.status === 'todo' || updateData.status === 'in-progress') {
+      updatedTask.completed = false;
+      delete updatedTask.completedAt;
+    } else if (updateData.completed === false) {
+      updatedTask.completed = false;
+      updatedTask.status = 'todo';
+      delete updatedTask.completedAt;
+    }
+
+    // If client provided new date or schedule, keep them in sync
+    if (updateData.date || updateData.schedule) {
+      const { date: syncedDate, schedule: syncedSchedule } = (() => {
+        // Prefer explicit schedule from updateData
+        if (updateData.schedule) {
+          return normaliseSchedule(updateData.schedule);
+        }
+        return normaliseSchedule(updateData.date as string);
+      })();
+
+      updatedTask.date = syncedDate;
+      updatedTask.schedule = syncedSchedule;
     }
 
     const putCommand = new PutCommand({

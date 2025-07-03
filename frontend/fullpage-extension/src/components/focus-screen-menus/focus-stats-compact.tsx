@@ -178,9 +178,11 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
   const totalFocused = currentMonthData.focused;
   const monthYear = selectedRange;
 
-  // Calculate dynamic chart parameters based on goal
+  // Calculate dynamic chart parameters based on goal and actual data
   const goalHours = focusGoal.minutes / 60;
-  const maxHours = Math.max(4, Math.ceil(goalHours * 1.3));
+  const maxDataHours = weekData.reduce((m, d: any) => Math.max(m, d.hours), 0);
+  const rawMax = Math.max(goalHours, maxDataHours);
+  const maxHours = Math.max(1, Math.ceil(rawMax * 1.3));
   const chartHeight = Math.min(maxHours * 14, 112);
   const yAxisLabels = Array.from({ length: maxHours + 1 }, (_, i) => maxHours - i);
 
@@ -243,7 +245,13 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
       await focusStatsService.createSession(goalData);
       setShowGoalEditor(false);
       
-      // Reload analytics to reflect new goal
+      // Optimistically update chart immediately
+      setFocusGoal(prev => ({ ...prev, minutes: focusGoal.minutes }));
+
+      // Wait a moment for the new session to appear in the GSI (eventual consistency)
+      await new Promise(res => setTimeout(res, 1000));
+
+      // Reload analytics to reflect new goal once Dynamo has caught up
       await loadAnalytics();
     } catch (err) {
       console.error('Error saving focus goal:', err);
@@ -526,8 +534,8 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
             <>
               <div 
                 className="absolute left-4 right-0 h-px bg-emerald-500 z-10"
-                style={{ 
-                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120}px` 
+                style={{
+                  bottom: `${4 + (goalHours / maxHours) * 120}px`
                 }}
               >
               </div>
@@ -535,8 +543,8 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
               {/* Goal label positioned close to the goal line */}
               <div 
                 className="absolute text-right z-10"
-                style={{ 
-                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120 - 4}px`,
+                style={{
+                  bottom: `${4 + (goalHours / maxHours) * 120 - 4}px`,
                   left: '-12px',
                   width: '10px'
                 }}

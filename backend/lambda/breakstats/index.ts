@@ -171,10 +171,93 @@ async function getAnalytics(userId: string, queryParams: any): Promise<APIGatewa
     const result = await docClient.send(command);
     const sessions = result.Items as BreakStatsSession[] || [];
 
-    // Calculate analytics
-    const analytics = calculateBreakAnalytics(sessions, startDate, endDate);
+    // Filter out sessions that are goal updates (isGoalUpdate flag or notes)
+    const filtered = sessions.filter(s => !(s as any).isGoalUpdate);
 
-    return createResponse(200, analytics);
+    // Group sessions by date for analytics
+    const sessionsByDate: Record<string, BreakStatsSession[]> = {};
+    const dateRange = getDateArray(startDate, endDate);
+    
+    // Initialize all dates with empty arrays
+    dateRange.forEach(date => {
+      sessionsByDate[date] = [];
+    });
+    
+    // Group actual sessions by date
+    filtered.forEach(session => {
+      if (sessionsByDate[session.date]) {
+        sessionsByDate[session.date].push(session);
+      }
+    });
+
+    // Get user's break goal (from most recent session)
+    const latestSession = sessions
+      .filter(s => s.breakGoal !== undefined && s.breakGoal !== null)
+      .sort((a, b) => {
+        const aTime = new Date((a as any).createdAt || a.startTime || a.date).getTime();
+        const bTime = new Date((b as any).createdAt || b.startTime || b.date).getTime();
+        return bTime - aTime;
+      })[0];
+
+    const dailyBreakGoal = latestSession?.breakGoal ?? 45; // Default 45 minutes
+
+    // Calculate daily stats
+    const dailyStats: DailyBreakStats[] = dateRange.map(date => {
+      const daySessions = sessionsByDate[date];
+      const totalDuration = daySessions.reduce((sum, session) => sum + session.duration, 0);
+      const breaksTaken = daySessions.length;
+      const averageDuration = breaksTaken > 0 ? Math.round(totalDuration / 60 / breaksTaken) : 0;
+      const breakTypes = [...new Set(daySessions.map(s => s.breakType))];
+      const totalDurationMinutes = Math.round(totalDuration / 60);
+      
+      return {
+        date,
+        totalDuration: totalDurationMinutes,
+        breaksTaken,
+        averageDuration,
+        breakTypes,
+        goalMet: totalDurationMinutes >= dailyBreakGoal
+      };
+    });
+
+    // Calculate totals and summary
+    const totalBreakTime = dailyStats.reduce((sum, day) => sum + day.totalDuration, 0);
+    const totalBreaksTaken = dailyStats.reduce((sum, day) => sum + day.breaksTaken, 0);
+    
+    // Find most used break type
+    const breakTypeCounts: Record<string, number> = {};
+    filtered.forEach(session => {
+      breakTypeCounts[session.breakType] = (breakTypeCounts[session.breakType] || 0) + 1;
+    });
+    const mostUsedBreakType = Object.entries(breakTypeCounts)
+      .sort(([,a], [,b]) => b - a)[0]?.[0] || 'None';
+
+    // Calculate break streak (consecutive days with at least 1 break)
+    let breakStreak = 0;
+    for (let i = dailyStats.length - 1; i >= 0; i--) {
+      if (dailyStats[i].breaksTaken > 0) {
+        breakStreak++;
+      } else {
+        break;
+      }
+    }
+
+    const summary: BreakSummary = {
+      totalBreakTime,
+      totalBreaksTaken,
+      mostUsedBreakType,
+      breakStreak,
+      dailyBreakGoal,
+      daysGoalMet: dailyStats.filter(day => day.goalMet).length,
+      totalDays: dailyStats.length,
+      averageDailyBreaks: Math.round(totalBreaksTaken / dailyStats.length * 10) / 10
+    };
+
+    return createResponse(200, {
+      timeRange: `${startDate} to ${endDate}`,
+      dailyStats,
+      summary
+    });
   } catch (error) {
     console.error('Error getting break analytics:', error);
     return createResponse(500, { error: 'Failed to get break analytics' });
@@ -300,86 +383,6 @@ function getDateRange(timeRange: string): { startDate: string; endDate: string }
     .toISOString().split('T')[0];
   
   return { startDate, endDate };
-}
-
-function calculateBreakAnalytics(sessions: BreakStatsSession[], startDate: string, endDate: string): BreakAnalytics {
-  // Group sessions by date
-  const sessionsByDate: Record<string, BreakStatsSession[]> = {};
-  const dateRange = getDateArray(startDate, endDate);
-  
-  // Initialize all dates with empty arrays
-  dateRange.forEach(date => {
-    sessionsByDate[date] = [];
-  });
-  
-  // Group actual sessions by date
-  sessions.forEach(session => {
-    if (sessionsByDate[session.date]) {
-      sessionsByDate[session.date].push(session);
-    }
-  });
-
-  // Get user's break goal (from most recent session)
-  const latestSession = sessions.find(s => s.breakGoal);
-  const dailyBreakGoal = latestSession?.breakGoal || 45; // Default 45 minutes
-
-  // Calculate daily stats
-  const dailyStats: DailyBreakStats[] = dateRange.map(date => {
-    const daySessions = sessionsByDate[date];
-    const totalDuration = daySessions.reduce((sum, session) => sum + session.duration, 0);
-    const breaksTaken = daySessions.length;
-    const averageDuration = breaksTaken > 0 ? Math.round(totalDuration / 60 / breaksTaken) : 0;
-    const breakTypes = [...new Set(daySessions.map(s => s.breakType))];
-    const totalDurationMinutes = Math.round(totalDuration / 60);
-    
-    return {
-      date,
-      totalDuration: totalDurationMinutes,
-      breaksTaken,
-      averageDuration,
-      breakTypes,
-      goalMet: totalDurationMinutes >= dailyBreakGoal
-    };
-  });
-
-  // Calculate totals and summary
-  const totalBreakTime = dailyStats.reduce((sum, day) => sum + day.totalDuration, 0);
-  const totalBreaksTaken = dailyStats.reduce((sum, day) => sum + day.breaksTaken, 0);
-  
-  // Find most used break type
-  const breakTypeCounts: Record<string, number> = {};
-  sessions.forEach(session => {
-    breakTypeCounts[session.breakType] = (breakTypeCounts[session.breakType] || 0) + 1;
-  });
-  const mostUsedBreakType = Object.entries(breakTypeCounts)
-    .sort(([,a], [,b]) => b - a)[0]?.[0] || 'None';
-
-  // Calculate break streak (consecutive days with at least 1 break)
-  let breakStreak = 0;
-  for (let i = dailyStats.length - 1; i >= 0; i--) {
-    if (dailyStats[i].breaksTaken > 0) {
-      breakStreak++;
-    } else {
-      break;
-    }
-  }
-
-  const summary: BreakSummary = {
-    totalBreakTime,
-    totalBreaksTaken,
-    mostUsedBreakType,
-    breakStreak,
-    dailyBreakGoal,
-    daysGoalMet: dailyStats.filter(day => day.goalMet).length,
-    totalDays: dailyStats.length,
-    averageDailyBreaks: Math.round(totalBreaksTaken / dailyStats.length * 10) / 10
-  };
-
-  return {
-    timeRange: `${startDate} to ${endDate}`,
-    dailyStats,
-    summary
-  };
 }
 
 function getDateArray(startDate: string, endDate: string): string[] {

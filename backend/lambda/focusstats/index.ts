@@ -327,8 +327,15 @@ function calculateAnalytics(sessions: FocusStatsSession[], startDate: string, en
   const totalSessionsResisted = dailyStats.reduce((sum, day) => sum + day.sessionsResisted, 0);
   
   // Get user's focus goal (from most recent session)
-  const latestSession = sessions.find(s => s.focusGoal);
-  const dailyFocusGoal = latestSession?.focusGoal || 60; // Default 60 minutes
+  const latestSession = sessions
+    .filter(s => s.focusGoal !== undefined && s.focusGoal !== null)
+    .sort((a, b) => {
+      const aTime = new Date((a as any).createdAt || a.startTime || a.date).getTime();
+      const bTime = new Date((b as any).createdAt || b.startTime || b.date).getTime();
+      return bTime - aTime;
+    })[0];
+
+  const dailyFocusGoal = latestSession?.focusGoal ?? 60; // Default 60 minutes
 
   // Update goal met status
   dailyStats.forEach(day => {

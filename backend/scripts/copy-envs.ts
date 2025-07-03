@@ -21,8 +21,13 @@ export function copyEnvs() {
     }
   }
   const stackId = `ConciouslyExtensionStack-${environment}`;
+  let profile = 'default';
   const profileIndex = process.argv.findIndex(arg => arg === '--profile');
-  const profile = profileIndex !== -1 ? process.argv[profileIndex + 1] : 'default';
+  if (profileIndex !== -1 && process.argv[profileIndex + 1] && !process.argv[profileIndex + 1].startsWith('--')) {
+    profile = process.argv[profileIndex + 1];
+  } else if (process.env.AWS_PROFILE) {
+    profile = process.env.AWS_PROFILE;
+  }
   const frontDir = path.resolve(__dirname, '../../frontend');
 
   const stackOutputsRaw = execSync(

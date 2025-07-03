@@ -1,5 +1,5 @@
 import type React from "react"
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useMemo } from "react"
 import {
   ChevronDown,
   ChevronRight,
@@ -38,6 +38,8 @@ interface Task {
   subtasks: Subtask[]
   expanded: boolean
   completed: boolean
+  serviceTaskId: string
+  completedAt?: string
 }
 
 // Constants
@@ -65,6 +67,99 @@ const dateOptions = [
   { value: "tomorrow", label: "Tomorrow", emoji: "📆" },
   { value: "later", label: "Later", emoji: "📋" },
 ]
+
+// Mapping functions
+const mapStatusFromService = (serviceStatus: string, completed: boolean): string => {
+  if (completed || serviceStatus === 'completed') return 'done'
+  if (serviceStatus === 'in-progress') return 'in-progress'
+  return 'todo'
+}
+
+const mapPriorityFromService = (servicePriority: string): number | null => {
+  switch (servicePriority) {
+    case 'high': return 1
+    case 'medium': return 2
+    case 'low': return 3
+    default: return null
+  }
+}
+
+const mapPriorityToService = (localPriority: number | null): string => {
+  switch (localPriority) {
+    case 1: return 'high'
+    case 2: return 'medium'
+    case 3: return 'low'
+    default: return 'none'
+  }
+}
+
+const mapDateFromService = (serviceDate: string): string => {
+  if (!serviceDate) return 'today' // Default to today if no date
+  
+  const today = new Date().toISOString().split('T')[0]
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
+  
+  console.log(`Mapping date: serviceDate="${serviceDate}", today="${today}", tomorrow="${tomorrow}"`)
+  
+  // Handle different date formats
+  let normalizedDate = serviceDate
+  
+  // If it's already in YYYY-MM-DD format, use it directly
+  if (serviceDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+    normalizedDate = serviceDate
+  }
+  // If it's an ISO string, extract the date part
+  else if (serviceDate.includes('T')) {
+    normalizedDate = serviceDate.split('T')[0]
+  }
+  // If it's one of our keywords, handle it
+  else if (['today', 'tomorrow', 'later'].includes(serviceDate)) {
+    return serviceDate
+  }
+  
+  console.log(`Normalized date: "${normalizedDate}"`)
+  
+  if (normalizedDate === today) return 'today'
+  if (normalizedDate === tomorrow) return 'tomorrow'
+  
+  // Check if it's a future date beyond tomorrow
+  const serviceTimestamp = new Date(normalizedDate).getTime()
+  const tomorrowTimestamp = new Date(tomorrow).getTime()
+  const todayTimestamp = new Date(today).getTime()
+  
+  if (serviceTimestamp > tomorrowTimestamp) {
+    return 'later'
+  }
+  
+  // If it's a past date, default to today
+  if (serviceTimestamp < todayTimestamp) {
+    return 'today'
+  }
+  
+  // Default fallback
+  return 'today'
+}
+
+const mapDateToService = (localDate: string | null): string => {
+  if (!localDate) return new Date().toISOString().split('T')[0]
+  
+  const today = new Date()
+  const tomorrow = new Date(today)
+  tomorrow.setDate(today.getDate() + 1)
+  const later = new Date(today)
+  later.setDate(today.getDate() + 7) // 1 week from now
+  
+  const dateMap: Record<string, string> = {
+    'today': today.toISOString().split('T')[0],
+    'tomorrow': tomorrow.toISOString().split('T')[0],
+    'later': later.toISOString().split('T')[0]
+  }
+  
+  const mappedDate = dateMap[localDate] || today.toISOString().split('T')[0]
+  console.log(`Mapping to service: localDate="${localDate}" -> serviceDate="${mappedDate}"`)
+  
+  return mappedDate
+}
 
 // Helper function to save and restore caret position
 const saveCaretPosition = (element: HTMLElement): number | null => {
@@ -111,98 +206,84 @@ interface TaskManagerProps {
 }
 
 const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
-  const [tasks, setTasks] = useState<Task[]>([])
+  const [allTasks, setAllTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [currentView, setCurrentView] = useState<string | null>("today") // Default to 'today'
+  const [currentView, setCurrentView] = useState<string | null>("today")
   const tasksService = TasksService.getInstance()
 
-  // Load tasks when component opens
+  // Fetch tasks each time panel is opened
   useEffect(() => {
     if (isOpen) {
-      loadTasks()
+      loadAllTasksOnce();
     }
-  }, [isOpen, currentView])
+  }, [isOpen])
 
-  const loadTasks = async () => {
+  const loadAllTasksOnce = async () => {
     try {
       setLoading(true)
       setError(null)
       
-      let result
-      if (currentView === 'today') {
-        result = await tasksService.getTasksForToday()
-      } else if (currentView === 'all') {
-        result = await tasksService.getTasks({ limit: 100 })
-      } else {
-        // Map date values to actual dates
-        const dateMap: Record<string, string> = {
-          'today': new Date().toISOString().split('T')[0],
-          'tomorrow': new Date(Date.now() + 86400000).toISOString().split('T')[0],
-          'later': '' // Handle later separately
-        }
-        
-        if (currentView && dateMap[currentView]) {
-          result = await tasksService.getTasks({ date: dateMap[currentView], limit: 100 })
-        } else {
-          result = await tasksService.getTasks({ limit: 100 })
-        }
+      // 1. Load cached tasks for instant render
+      const cached = tasksService.getLocalTasks();
+      if (cached.length) {
+        const convertedCached = cached.map(convertServiceTask);
+        setAllTasks(convertedCached);
       }
-      
-      // Convert service tasks to local task format
-      const convertedTasks: Task[] = result.tasks.map((serviceTask, index) => ({
-        id: parseInt(serviceTask.taskId) || index + 1,
-        title: serviceTask.text,
-        status: serviceTask.completed ? 'done' : 'todo',
-        priority: serviceTask.priority === 'high' ? 1 : serviceTask.priority === 'medium' ? 2 : serviceTask.priority === 'low' ? 3 : null,
-        date: mapDateFromService(serviceTask.date),
-        category: serviceTask.category || null,
-        note: '',
-        showNote: false,
-        subtasks: (serviceTask.subtasks || []).map((sub, subIndex) => ({
-          id: parseInt(sub.id) || subIndex + 1,
-          title: sub.text,
-          completed: sub.completed,
-          priority: null,
-          category: null,
-          status: sub.completed ? 'done' : 'todo',
-          date: null
-        })),
-        expanded: false,
-        completed: serviceTask.completed
-      }))
-      
-      setTasks(convertedTasks)
+
+      // 2. Fetch fresh list from backend and overwrite
+      console.log('Fetching tasks from backend...');
+      const backendTasks = await tasksService.fetchTasksFromBackend({ limit: 1000 });
+      console.log('Fresh tasks:', backendTasks);
+
+      const convertedTasks: Task[] = backendTasks.map(convertServiceTask);
+      setAllTasks(convertedTasks);
     } catch (err) {
       console.error('Error loading tasks:', err)
       setError('Failed to load tasks')
-      // Start with empty tasks if backend fails
-      setTasks([])
+      // keep whatever is already in state (cached)
     } finally {
       setLoading(false)
     }
   }
 
-  const mapDateFromService = (serviceDate: string): string => {
-    const today = new Date().toISOString().split('T')[0]
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]
-    
-    if (serviceDate === today) return 'today'
-    if (serviceDate === tomorrow) return 'tomorrow'
-    return 'later'
+  // Debug function to refresh tasks
+  const refreshTasks = async () => {
+    console.log('Manually refreshing tasks...')
+    setAllTasks([])
   }
 
-  const mapDateToService = (localDate: string | null): string => {
-    if (!localDate) return new Date().toISOString().split('T')[0]
+  // Memoize filtered tasks to prevent infinite re-renders
+  const filteredTasks = useMemo(() => {
+    let filtered: Task[] = []
     
-    const dateMap: Record<string, string> = {
-      'today': new Date().toISOString().split('T')[0],
-      'tomorrow': new Date(Date.now() + 86400000).toISOString().split('T')[0],
-      'later': new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0] // 1 week from now
+    switch (currentView) {
+      case 'today':
+        filtered = allTasks.filter(task => task.date === 'today' && !task.completed)
+        break
+      case 'tomorrow':
+        filtered = allTasks.filter(task => task.date === 'tomorrow' && !task.completed)
+        break
+      case 'later':
+        filtered = allTasks.filter(task => task.date === 'later' && !task.completed)
+        break
+      case null: // All tasks
+        filtered = allTasks.filter(task => !task.completed).sort((a, b) => {
+          const priorityOrder = { 1: 1, 2: 2, 3: 3, null: 4 }
+          const priorityA = priorityOrder[a.priority as keyof typeof priorityOrder] || 4
+          const priorityB = priorityOrder[b.priority as keyof typeof priorityOrder] || 4
+          return priorityA - priorityB
+        })
+        break
+      default:
+        filtered = []
     }
     
-    return dateMap[localDate] || new Date().toISOString().split('T')[0]
-  }
+    return filtered
+  }, [allTasks, currentView])
+
+  const activeTasks = useMemo(() => filteredTasks.filter(t => !t.completed), [filteredTasks])
+  const completedTasks = useMemo(() => filteredTasks.filter(t => t.completed), [filteredTasks])
 
   const [addingNewTask, setAddingNewTask] = useState(false)
   const [newTaskTitle, setNewTaskTitle] = useState("")
@@ -226,14 +307,6 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
   const panelRef = useRef<HTMLDivElement>(null)
   const caretPositionRef = useRef<number | null>(null)
 
-  // Filter tasks
-  const activeTasks = tasks.filter(
-    (t) => !t.completed && (currentView && currentView !== "all" ? t.date === currentView : true),
-  )
-  const completedTasks = tasks.filter(
-    (t) => t.completed && (currentView && currentView !== "all" ? t.date === currentView : true),
-  )
-
   // Effects
   useEffect(() => {
     if (addingNewTask && newTaskRef.current) {
@@ -252,16 +325,16 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
       editInputRef.current.focus()
       // Set cursor to the end of the text
       const range = document.createRange()
-      const sel = window.getSelection()
+      const selection = window.getSelection()
       if (editInputRef.current.childNodes.length > 0) {
         range.selectNodeContents(editInputRef.current.childNodes[0])
       } else {
         range.selectNodeContents(editInputRef.current)
       }
       range.collapse(false) // false to collapse to end
-      if (sel) {
-        sel.removeAllRanges()
-        sel.addRange(range)
+      if (selection) {
+        selection.removeAllRanges()
+        selection.addRange(range)
       }
     }
   }, [editingTaskId, editingSubtaskId, editValue]) // Added editValue to re-run effect if content changes externally
@@ -314,84 +387,134 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
 
   // Task management functions
   const handleNewTask = async () => {
-    if (newTaskTitle.trim()) {
-      try {
-        setLoading(true)
-        
-        // Create task in backend
-        const taskData = {
-          text: newTaskTitle,
-          priority: (newTaskPriority === 1 ? 'high' : newTaskPriority === 2 ? 'medium' : newTaskPriority === 3 ? 'low' : 'medium') as 'low' | 'medium' | 'high',
-          completed: false,
-          date: mapDateToService(newTaskDate || (currentView && currentView !== "all" ? currentView : null))
-        }
-        
-        const createdTask = await tasksService.createTask(taskData)
-        
-        // Convert to local format and add to state
-        const newTask: Task = {
-          id: parseInt(createdTask.taskId) || Date.now(),
-          title: createdTask.text,
-          priority: newTaskPriority,
-          status: "todo",
-          date: newTaskDate || (currentView && currentView !== "all" ? currentView : null),
-          category: null,
-          note: "",
-          showNote: false,
-          subtasks: [],
-          expanded: false,
-          completed: false,
-        }
+    if (!newTaskTitle.trim()) return
 
-        setTasks([...tasks, newTask])
-        setNewTaskTitle("")
-        setNewTaskPriority(null)
-        setNewTaskDate(null)
-        setAddingNewTask(false)
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur()
-        }
-      } catch (err) {
-        console.error('Error creating task:', err)
-        setError('Failed to create task')
-      } finally {
-        setLoading(false)
-      }
+    const tempId = Date.now()
+    // Use the current view as the default date if no date is explicitly set
+    const taskDate = newTaskDate || currentView || 'today'
+    const serviceDate = mapDateToService(taskDate)
+    
+    console.log(`Creating new task: "${newTaskTitle.trim()}"`)
+    console.log(`Task date: newTaskDate="${newTaskDate}", currentView="${currentView}", resolved="${taskDate}"`)
+    console.log(`Service date: "${serviceDate}"`)
+    
+    const taskData: Partial<ServiceTask> = {
+      text: newTaskTitle.trim(),
+      priority: mapPriorityToService(newTaskPriority) as 'high' | 'medium' | 'low' | 'none',
+      date: serviceDate,
+      status: 'todo' as const,
+      completed: false,
+    }
+
+    // Create optimistic local task
+    const optimisticTask: Task = {
+      id: tempId,
+      title: newTaskTitle.trim(),
+      status: 'todo',
+      priority: newTaskPriority,
+      date: taskDate,
+      category: null,
+      note: '',
+      showNote: false,
+      subtasks: [],
+      expanded: false,
+      completed: false,
+      serviceTaskId: '', // Will be updated after backend response
+    }
+
+    console.log('Optimistic task:', optimisticTask)
+
+    // Add to local state immediately (optimistic update)
+    setAllTasks(prevTasks => [...prevTasks, optimisticTask])
+
+    // Reset form
+    setAddingNewTask(false)
+    setNewTaskTitle("")
+    setNewTaskPriority(null)
+    setNewTaskDate(null)
+
+    // Sync with backend
+    try {
+      const createdTask = await tasksService.createTask(taskData)
+      console.log('Created task from backend:', createdTask)
+      
+      // Update the optimistic task with the real backend ID
+      setAllTasks(prevTasks => 
+        prevTasks.map(t => 
+          t.id === tempId 
+            ? { ...t, serviceTaskId: createdTask.taskId, id: parseInt(createdTask.taskId) || tempId }
+            : t
+        )
+      )
+    } catch (error) {
+      console.error('Failed to create task:', error)
+      // Remove optimistic task on error
+      setAllTasks(prevTasks => prevTasks.filter(t => t.id !== tempId))
+      setError('Failed to create task')
     }
   }
 
-  const handleNewSubtask = (parentId: number) => {
-    if (newSubtaskTitle.trim()) {
-      const newSubtask: Subtask = {
-        id: Date.now(),
-        title: newSubtaskTitle,
-        status: "todo",
-        priority: newSubtaskPriority,
-        completed: false,
-        date: newSubtaskDate,
-        category: null,
-      }
+  const handleNewSubtask = async (parentId: number) => {
+    if (!newSubtaskTitle.trim()) return
 
-      setTasks(
-        tasks.map((task) => {
+    const parentTask = allTasks.find(t => t.id === parentId)
+    if (!parentTask) return
+
+    const newSubtask: Subtask = {
+      id: Date.now(),
+      title: newSubtaskTitle.trim(),
+      completed: false,
+      priority: newSubtaskPriority,
+      category: null,
+      status: 'todo',
+      date: newSubtaskDate,
+    }
+
+    // Update local state immediately
+    setAllTasks(
+      allTasks.map((task) => {
+        if (task.id === parentId) {
+          return {
+            ...task,
+            subtasks: [...task.subtasks, newSubtask],
+            expanded: true,
+          }
+        }
+        return task
+      }),
+    )
+
+    // Reset form
+    setAddingSubtaskTo(null)
+    setNewSubtaskTitle("")
+    setNewSubtaskPriority(null)
+    setNewSubtaskDate(null)
+
+    // Sync with backend
+    try {
+      const updatedSubtasks = [...parentTask.subtasks, newSubtask]
+      await tasksService.updateTask(parentTask.serviceTaskId, {
+        subtasks: updatedSubtasks.map(sub => ({
+          id: sub.id.toString(),
+          text: sub.title,
+          completed: sub.completed,
+          createdAt: new Date().toISOString()
+        }))
+      })
+    } catch (error) {
+      console.error('Failed to add subtask:', error)
+      // Revert local state on error
+      setAllTasks(
+        allTasks.map((task) => {
           if (task.id === parentId) {
             return {
               ...task,
-              subtasks: [...task.subtasks, newSubtask],
-              expanded: true,
+              subtasks: parentTask.subtasks, // Restore original subtasks
             }
           }
           return task
         }),
       )
-
-      setNewSubtaskTitle("")
-      setNewSubtaskPriority(null)
-      setNewSubtaskDate(null)
-      setAddingSubtaskTo(null)
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur()
-      }
     }
   }
 
@@ -405,11 +528,26 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
     setEditValue(currentTitle)
   }
 
-  const saveTaskEdit = () => {
+  const saveTaskEdit = async () => {
     if (editingTaskId) {
-      // Allow saving empty title
-      setTasks(tasks.map((task) => (task.id === editingTaskId ? { ...task, title: editValue } : task)))
+      const task = allTasks.find(t => t.id === editingTaskId)
+      if (!task) return
+
+      const oldTitle = task.title
+      
+      // Update local state immediately
+      setAllTasks(allTasks.map((t) => (t.id === editingTaskId ? { ...t, title: editValue } : t)))
+      
+      // Sync with backend
+      try {
+        await tasksService.updateTask(task.serviceTaskId, { text: editValue })
+      } catch (error) {
+        console.error('Failed to update task title:', error)
+        // Revert local state on error
+        setAllTasks(allTasks.map((t) => (t.id === editingTaskId ? { ...t, title: oldTitle } : t)))
+      }
     }
+    
     setEditingTaskId(null)
     setEditValue("")
     setTimeout(() => {
@@ -419,24 +557,57 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
     }, 0)
   }
 
-  const saveSubtaskEdit = () => {
+  const saveSubtaskEdit = async () => {
     if (editingSubtaskId) {
-      // Allow saving empty title
       const [parentId, subtaskId] = editingSubtaskId.split("-").map(Number)
-      setTasks(
-        tasks.map((task) => {
+      const parentTask = allTasks.find(t => t.id === parentId)
+      if (!parentTask) return
+
+      const originalSubtasks = parentTask.subtasks
+      const updatedSubtasks = parentTask.subtasks.map((subtask) =>
+        subtask.id === subtaskId ? { ...subtask, title: editValue } : subtask
+      )
+
+      // Update local state immediately
+      setAllTasks(
+        allTasks.map((task) => {
           if (task.id === parentId) {
             return {
               ...task,
-              subtasks: task.subtasks.map((subtask) =>
-                subtask.id === subtaskId ? { ...subtask, title: editValue } : subtask,
-              ),
+              subtasks: updatedSubtasks,
             }
           }
           return task
         }),
       )
+
+      // Sync with backend
+      try {
+        await tasksService.updateTask(parentTask.serviceTaskId, {
+          subtasks: updatedSubtasks.map(sub => ({
+            id: sub.id.toString(),
+            text: sub.title,
+            completed: sub.completed,
+            createdAt: new Date().toISOString()
+          }))
+        })
+      } catch (error) {
+        console.error('Failed to update subtask title:', error)
+        // Revert local state on error
+        setAllTasks(
+          allTasks.map((task) => {
+            if (task.id === parentId) {
+              return {
+                ...task,
+                subtasks: originalSubtasks,
+              }
+            }
+            return task
+          }),
+        )
+      }
     }
+    
     setEditingSubtaskId(null)
     setEditValue("")
     setTimeout(() => {
@@ -457,113 +628,241 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
     }, 0)
   }
 
-  const toggleTaskStatus = (id: number) => {
-    setTasks(
-      tasks.map((task) => {
-        if (task.id === id) {
-          let newStatus = "todo"
-          if (task.status === "todo") newStatus = "in-progress"
-          else if (task.status === "in-progress") newStatus = "done"
+  const toggleTaskStatus = async (id: number) => {
+    const task = allTasks.find(t => t.id === id)
+    if (!task) return
 
-          const isCompleting = newStatus === "done"
+    let newStatus = "todo"
+    if (task.status === "todo") newStatus = "in-progress"
+    else if (task.status === "in-progress") newStatus = "done"
+
+    const isCompleting = newStatus === "done"
+    
+    // Update local state immediately
+    setAllTasks(
+      allTasks.map((t) => {
+        if (t.id === id) {
           return {
-            ...task,
+            ...t,
             completed: isCompleting,
             status: newStatus,
-            subtasks: task.subtasks.map((sub) => ({
+            subtasks: t.subtasks.map((sub) => ({
               ...sub,
               completed: isCompleting,
               status: isCompleting ? "done" : sub.status,
             })),
           }
         }
-        return task
+        return t
       }),
     )
+
+    // Sync with backend
+    try {
+      await tasksService.updateTaskStatus(
+        task.serviceTaskId, 
+        newStatus as 'todo' | 'in-progress' | 'completed'
+      )
+    } catch (error) {
+      console.error('Failed to update task status:', error)
+      // Revert local state on error
+      setAllTasks(
+        allTasks.map((t) => {
+          if (t.id === id) {
+            return {
+              ...t,
+              completed: task.completed,
+              status: task.status,
+              subtasks: task.subtasks,
+            }
+          }
+          return t
+        }),
+      )
+    }
   }
 
-  const updateTaskProperty = (taskId: number, property: keyof Task, value: any) => {
-    setTasks(
-      tasks.map((task) => {
-        if (task.id === taskId) {
-          const updatedTask = { ...task, [property]: value }
+  const updateTaskProperty = async (taskId: number, property: keyof Task, value: any) => {
+    const task = allTasks.find(t => t.id === taskId)
+    if (!task) return
+
+    // Update local state immediately
+    setAllTasks(
+      allTasks.map((t) => {
+        if (t.id === taskId) {
+          const updatedTask = { ...t, [property]: value }
           if (property === "status") {
             if (value === "done") {
               updatedTask.completed = true
-              updatedTask.subtasks = task.subtasks.map((sub) => ({
+              updatedTask.completedAt = new Date().toISOString()
+              updatedTask.subtasks = t.subtasks.map((sub) => ({
                 ...sub,
                 completed: true,
                 status: "done",
               }))
             } else {
               updatedTask.completed = false
+              updatedTask.completedAt = undefined
             }
-          }
-          if (property === "date" && value) {
-            // setCurrentView(value); // Don't change currentView automatically
           }
           return updatedTask
         }
-        return task
+        return t
       }),
     )
+
+    // Sync with backend
+    try {
+      const updateData: any = {}
+      
+      if (property === 'status') {
+        updateData.status = value
+        updateData.completed = value === 'done'
+        if (value === 'done') {
+          updateData.completedAt = new Date().toISOString()
+        }
+      } else if (property === 'priority') {
+        updateData.priority = mapPriorityToService(value)
+      } else if (property === 'date') {
+        updateData.date = mapDateToService(value)
+      } else if (property === 'title') {
+        updateData.text = value
+      }
+      
+      await tasksService.updateTask(task.serviceTaskId, updateData)
+    } catch (error) {
+      console.error('Failed to update task:', error)
+      // Revert local state on error
+      setAllTasks(allTasks)
+    }
+
     setActiveDropdown(null)
   }
 
-  const updateSubtaskProperty = (parentId: number, subtaskId: number, property: keyof Subtask, value: any) => {
-    setTasks(
-      tasks.map((task) => {
-        if (task.id === parentId) {
-          const updatedSubtasks = task.subtasks.map((subtask) => {
-            if (subtask.id === subtaskId) {
-              const updated = { ...subtask, [property]: value }
-              if (property === "status") {
-                if (value === "done") {
-                  updated.completed = true
-                } else {
-                  updated.completed = false
-                }
+  const deleteTask = async (id: number) => {
+    const task = allTasks.find(t => t.id === id)
+    if (!task) return
+
+    console.log(`Deleting task: ${task.title} (ID: ${id}, Service ID: ${task.serviceTaskId})`)
+    
+    // Remove from local state immediately (optimistic update)
+    const updatedTasks = allTasks.filter((t) => t.serviceTaskId !== task.serviceTaskId)
+    setAllTasks(updatedTasks)
+
+    // Remove from backend
+    try {
+      await tasksService.deleteTask(task.serviceTaskId)
+      console.log(`Successfully deleted task from backend: ${task.serviceTaskId}`)
+    } catch (error) {
+      console.error('Failed to delete task from backend:', error)
+      // Revert local state on error - add the task back
+      setAllTasks(prevTasks => [...prevTasks, task])
+    }
+  }
+
+  const updateSubtaskProperty = async (parentId: number, subtaskId: number, property: keyof Subtask, value: any) => {
+    const task = allTasks.find(t => t.id === parentId)
+    if (!task) return
+
+    // Update local state immediately
+    const updatedTasks = allTasks.map((t) => {
+      if (t.id === parentId) {
+        const updatedSubtasks = t.subtasks.map((subtask) => {
+          if (subtask.id === subtaskId) {
+            const updated = { ...subtask, [property]: value }
+            if (property === "status") {
+              if (value === "done") {
+                updated.completed = true
+              } else {
+                updated.completed = false
               }
-              return updated
             }
-            return subtask
-          })
-
-          const allSubtasksCompleted = updatedSubtasks.length > 0 && updatedSubtasks.every((sub) => sub.completed)
-
-          if (property === "date" && value) {
-            // setCurrentView(value); // Don't change currentView automatically
+            return updated
           }
+          return subtask
+        })
 
+        const allSubtasksCompleted = updatedSubtasks.length > 0 && updatedSubtasks.every((sub) => sub.completed)
+
+        return {
+          ...t,
+          subtasks: updatedSubtasks,
+          completed: allSubtasksCompleted,
+          status: allSubtasksCompleted ? "done" : t.completed ? "todo" : t.status,
+        }
+      }
+      return t
+    })
+
+    setAllTasks(updatedTasks)
+
+    // Sync with backend
+    try {
+      const updatedTask = updatedTasks.find(t => t.id === parentId)
+      if (updatedTask) {
+        await tasksService.updateTask(task.serviceTaskId, {
+          subtasks: updatedTask.subtasks.map(sub => ({
+            id: sub.id.toString(),
+            text: sub.title,
+            completed: sub.completed,
+            createdAt: new Date().toISOString()
+          }))
+        })
+      }
+    } catch (error) {
+      console.error('Failed to update subtask:', error)
+      // Revert local state on error
+      setAllTasks(allTasks)
+    }
+
+    setActiveDropdown(null)
+  }
+
+  const deleteSubtask = async (parentId: number, subtaskId: number) => {
+    const parentTask = allTasks.find(t => t.id === parentId)
+    if (!parentTask) return
+
+    const originalSubtasks = parentTask.subtasks
+    const updatedSubtasks = parentTask.subtasks.filter((subtask) => subtask.id !== subtaskId)
+
+    // Update local state immediately
+    setAllTasks(
+      allTasks.map((task) => {
+        if (task.id === parentId) {
           return {
             ...task,
             subtasks: updatedSubtasks,
-            completed: allSubtasksCompleted,
-            status: allSubtasksCompleted ? "done" : task.completed ? "todo" : task.status,
           }
         }
         return task
       }),
     )
-    setActiveDropdown(null)
-  }
 
-  const deleteTask = (id: number) => {
-    setTasks(tasks.filter((task) => task.id !== id))
-  }
-
-  const deleteSubtask = (parentId: number, subtaskId: number) => {
-    setTasks(
-      tasks.map((task) => {
-        if (task.id === parentId) {
-          return {
-            ...task,
-            subtasks: task.subtasks.filter((subtask) => subtask.id !== subtaskId),
+    // Sync with backend
+    try {
+      await tasksService.updateTask(parentTask.serviceTaskId, {
+        subtasks: updatedSubtasks.map(sub => ({
+          id: sub.id.toString(),
+          text: sub.title,
+          completed: sub.completed,
+          createdAt: new Date().toISOString()
+        }))
+      })
+    } catch (error) {
+      console.error('Failed to delete subtask:', error)
+      // Revert local state on error
+      setAllTasks(
+        allTasks.map((task) => {
+          if (task.id === parentId) {
+            return {
+              ...task,
+              subtasks: originalSubtasks, // Restore original subtasks
+            }
           }
-        }
-        return task
-      }),
-    )
+          return task
+        }),
+      )
+    }
   }
 
   const renderTask = (task: Task, isCompleted = false, index: number, totalTasks: number) => (
@@ -652,6 +951,13 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
                 style={{ wordBreak: "break-word", whiteSpace: "pre-wrap" }}
               >
                 {task.title}
+              </span>
+            )}
+            
+            {/* Completion Date for History View */}
+            {currentView === "history" && task.completed && task.completedAt && (
+              <span className="text-xs text-slate-400 ml-2">
+                Completed {new Date(task.completedAt).toLocaleDateString()}
               </span>
             )}
 
@@ -750,7 +1056,7 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
 
         {/* Expand/Collapse */}
         <button
-          onClick={() => setTasks(tasks.map((t) => (t.id === task.id ? { ...t, expanded: !t.expanded } : t)))}
+          onClick={() => setAllTasks(allTasks.map((t) => (t.id === task.id ? { ...t, expanded: !t.expanded } : t)))}
           className={`flex-shrink-0 w-4 h-4 ${task.subtasks.length > 0 ? "visible" : "invisible"} p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-100`}
         >
           {task.expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
@@ -1025,6 +1331,34 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
     }
   }
 
+  // Convert DynamoDB task object to local Task shape
+  const convertServiceTask = (serviceTask: any, index: number = 0): Task => {
+    const mappedDate = mapDateFromService(serviceTask.schedule || serviceTask.date);
+    return {
+      id: parseInt(serviceTask.taskId) || index + 1,
+      title: serviceTask.text,
+      status: mapStatusFromService(serviceTask.status, serviceTask.completed),
+      priority: mapPriorityFromService(serviceTask.priority),
+      date: mappedDate,
+      category: serviceTask.category || null,
+      note: '',
+      showNote: false,
+      subtasks: (serviceTask.subtasks || []).map((sub: any, subIndex: number) => ({
+        id: parseInt(sub.id) || subIndex + 1,
+        title: sub.text,
+        completed: sub.completed,
+        priority: null,
+        category: null,
+        status: sub.completed ? 'done' : 'todo',
+        date: null
+      })),
+      expanded: (serviceTask.subtasks || []).length > 0,
+      completed: serviceTask.completed,
+      serviceTaskId: serviceTask.taskId,
+      completedAt: serviceTask.completedAt
+    }
+  }
+
   return (
     <div className="fixed bottom-6 right-6 z-50 w-[480px] h-[500px] bg-white rounded-2xl shadow-lg overflow-hidden flex">
       {/* Left Vertical Navigation */}
@@ -1086,9 +1420,11 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
         <div className="p-4 border-b border-gray-100">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-xl font-bold text-gray-900">{getHeaderTitle()}</h2>
-            <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 rounded-md transition-colors">
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 rounded-md transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
         </div>
 

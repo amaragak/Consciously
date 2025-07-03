@@ -213,33 +213,16 @@ async function updateNote(userId: string, noteId: string, updateData: Partial<No
 
 async function deleteNote(userId: string, noteId: string): Promise<APIGatewayProxyResult> {
   try {
-    // For soft delete, just mark as archived
-    const getCommand = new GetCommand({
+    // Hard delete: remove the item from DynamoDB
+    const deleteCommand = new DeleteCommand({
       TableName: NOTES_TABLE,
       Key: { userId, noteId }
     });
 
-    const existingNote = await docClient.send(getCommand);
-    if (!existingNote.Item) {
-      return createResponse(404, { error: 'Note not found' });
-    }
-
-    // Soft delete by marking as archived
-    const updatedNote = {
-      ...existingNote.Item,
-      archived: true,
-      updatedAt: new Date().toISOString()
-    };
-
-    const putCommand = new PutCommand({
-      TableName: NOTES_TABLE,
-      Item: updatedNote
-    });
-
-    await docClient.send(putCommand);
+    await docClient.send(deleteCommand);
 
     return createResponse(200, {
-      message: 'Note archived successfully'
+      message: 'Note deleted successfully'
     });
   } catch (error) {
     console.error('Error deleting note:', error);

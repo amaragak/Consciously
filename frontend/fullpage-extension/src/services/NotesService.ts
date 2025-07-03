@@ -340,6 +340,10 @@ export class NotesService {
   }
 
   async deleteNote(noteId: string): Promise<void> {
+    // Remove from local storage immediately
+    const localNotes = this.loadFromLocal().filter(note => note.noteId !== noteId);
+    this.saveToLocal(localNotes);
+
     try {
       const headers = await this.getAuthHeaders();
       const response = await fetch(ServiceUtils.buildUrl(`/notes/${noteId}`), {
@@ -351,8 +355,9 @@ export class NotesService {
         throw new Error(`Failed to delete note: ${response.statusText}`);
       }
     } catch (error) {
-      console.error('Error deleting note:', error);
-      throw error;
+      console.error('Error deleting note (will retry via sync queue):', error);
+      // Queue for backend sync retry if offline or failed
+      this.addToSyncQueue('delete', { noteId });
     }
   }
 

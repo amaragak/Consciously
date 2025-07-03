@@ -177,11 +177,16 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
   const totalRested = currentMonthData.rested;
   const monthYear = selectedRange;
 
-  // Calculate dynamic chart parameters based on goal
+  // Calculate dynamic chart parameters based on goal and actual data
   const goalHours = breakGoal.minutes / 60;
-  const maxHours = Math.max(4, Math.ceil(goalHours * 1.3));
+  const maxDataHours = weekData.reduce((m, d: any) => Math.max(m, d.hours), 0);
+  const rawMax = Math.max(goalHours, maxDataHours);
+  const maxHours = Math.max(1, Math.ceil(rawMax * 1.3));
   const chartHeight = Math.min(maxHours * 14, 112);
   const yAxisLabels = Array.from({ length: maxHours + 1 }, (_, i) => maxHours - i);
+
+  // Utility to convert hours→px within chart
+  const toPx = (hours: number) => (hours / maxHours) * chartHeight;
 
   const formatTime = (hours: number) => {
     if (hours === 0) return '0m';
@@ -231,15 +236,22 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
       
       // Save goal by creating a special session with goal data
       const goalData = {
-        duration: 1, // Minimum required duration
+        duration: 1, // minimal duration
         status: 'completed' as const,
-        breakType: 'Mindfulness' as const,
-        goal: breakGoal.minutes,
+        breakType: 'Other' as const,
+        breakGoal: breakGoal.minutes,
+        isGoalUpdate: true,
         notes: `Daily break goal updated to ${breakGoal.minutes} minutes. Days: ${breakGoal.days.join(', ')}. Enabled: ${breakGoal.enabled}`
       };
       
       await breakStatsService.createSession(goalData);
       setShowGoalEditor(false);
+      
+      // Optimistically update chart immediately
+      setBreakGoal(prev => ({ ...prev, minutes: breakGoal.minutes }));
+      
+      // Wait for GSI consistency
+      await new Promise(res => setTimeout(res, 1000));
       
       // Reload analytics to reflect new goal
       await loadAnalytics();
@@ -508,7 +520,7 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
         </div>
       ) : (
         <div className="mb-4">
-        <div className="flex items-end justify-between relative px-2" style={{ height: `140px` }}>
+        <div className="flex items-end justify-between relative px-2" style={{ height: `${chartHeight + 20}px` }}>
           {/* Y-axis labels positioned inside */}
           <div className="absolute left-0 top-0 bottom-4 w-4 flex flex-col justify-between text-right py-1">
             {yAxisLabels.map((hour) => (
@@ -530,8 +542,8 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
             <>
               <div 
                 className="absolute left-4 right-0 h-px z-10"
-                style={{ 
-                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120}px`,
+                style={{
+                  bottom: `${4 + toPx(goalHours)}px`,
                   backgroundColor: '#f97316'
                 }}
               >
@@ -541,7 +553,7 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
               <div 
                 className="absolute text-right z-10"
                 style={{ 
-                  bottom: `${4 + ((maxHours - goalHours) / maxHours) * 120 - 4}px`,
+                  bottom: `${4 + toPx(goalHours) - 4}px`,
                   left: '-12px',
                   width: '10px'
                 }}
@@ -554,7 +566,7 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
           )}
 
           {/* Chart bars - positioned to start exactly at the 0h grid line */}
-          <div className="absolute left-4 right-0 bottom-4" style={{ height: `120px` }}>
+          <div className="absolute left-4 right-0 bottom-4" style={{ height: `${chartHeight}px` }}>
             <div className="flex items-end justify-between h-full">
               {weekData.map((data, index) => (
                 <div key={index} className="flex flex-col items-center group relative flex-1">
@@ -562,7 +574,7 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
                   {data.completed && data.hours > 0 && (
                     <div 
                       className="absolute left-1/2 transform -translate-x-1/2 z-20"
-                      style={{ bottom: `${(data.hours / maxHours) * 120 + 2}px` }}
+                      style={{ bottom: `${toPx(data.hours) + 2}px` }}
                     >
                       <div className="w-1.5 h-1.5 bg-white rounded-full flex items-center justify-center border" style={{ borderColor: '#f97316' }}>
                         <Check className="w-1 h-1" style={{ color: '#f97316' }} />
@@ -580,7 +592,7 @@ const BreakStatsCompact = ({ isOpen, onClose }: BreakStatsCompactProps) => {
                         : 'bg-gray-200'
                     }`}
                     style={{ 
-                      height: `${Math.max((data.hours / maxHours) * 120, data.hours > 0 ? 2 : 1)}px`
+                      height: `${Math.max(toPx(data.hours), data.hours > 0 ? 2 : 1)}px`
                     }}
                   >
                     <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white text-[7px] px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30">

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { Button } from "./components/ui/button"
 import { TaskProvider, useTaskContext } from "./context/task-context"
+import { TasksService } from "./services/TasksService"
 import BreakLibrary, { Break } from "./components/break-library/break-library"
 import AudioPlayer from "./components/media-player/audio-player"
 import VideoPlayer from "./components/media-player/video-player"
@@ -96,6 +97,11 @@ function FocusScreenContent() {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS")
   
+  // Task management
+  const tasksService = TasksService.getInstance()
+  const [currentTask, setCurrentTask] = useState<any>(null)
+  const [showCompleteTaskButton, setShowCompleteTaskButton] = useState(false)
+  
   // Real-time session tracking integration
   const {
     session,
@@ -175,15 +181,70 @@ function FocusScreenContent() {
   const intentionInputRef = useRef<HTMLInputElement>(null)
   const focusStatsButtonRef = useRef<HTMLButtonElement>(null)
 
+  // Load first today task
+  useEffect(() => {
+    const loadFirstTodayTask = async () => {
+      try {
+        // 1. Check cached tasks first for instant display
+        const cachedRaw = tasksService.getLocalTasks();
+        const cached = cachedRaw.filter(t => {
+          const raw = t as any;
+          const mapped = raw.schedule ? raw.schedule : undefined;
+          const logicalDate = mapped || (t.date ? (()=>{
+            const todayStr = new Date().toISOString().split('T')[0];
+            if (t.date === todayStr) return 'today';
+            return '';
+          })() : '');
+          return logicalDate === 'today' && !t.completed;
+        });
+        const firstCached = cached.length ? cached[0] : null;
+        let firstTask = firstCached as any;
+
+        // 2. Fire backend request in parallel; if returns a task replace
+        tasksService.getFirstTodayTask().then(fresh => {
+          if (fresh && (!firstTask || fresh.taskId !== firstTask.taskId)) {
+            setCurrentTask(fresh);
+            setIntention(fresh.text);
+            setShowCompleteTaskButton(true);
+          }
+        }).catch(console.error);
+
+        if (!firstTask) {
+          firstTask = await tasksService.getFirstTodayTask();
+        }
+        setCurrentTask(firstTask)
+        if (firstTask && mode === "FOCUS") {
+          setIntention(firstTask.text)
+          setShowCompleteTaskButton(true)
+          
+          // Auto-transition task to in-progress when it appears in focus timer
+          if (firstTask.status === 'todo') {
+            await tasksService.updateTaskStatus(firstTask.taskId, 'in-progress')
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load first today task:', error)
+      }
+    }
+
+    if (mode === "FOCUS") {
+      loadFirstTodayTask()
+    } else {
+      setShowCompleteTaskButton(false)
+    }
+  }, [mode, tasksService])
+
   // Update intention with current task
   useEffect(() => {
-    const currentTask = getCurrentTask()
-    if (currentTask && mode === "FOCUS") {
+    const contextTask = getCurrentTask()
+    if (contextTask && mode === "FOCUS") {
+      setIntention(contextTask.text)
+    } else if (currentTask && mode === "FOCUS") {
       setIntention(currentTask.text)
     } else if (mode === "FOCUS" && !intention) {
       setIntention("")
     }
-  }, [getCurrentTask, mode])
+  }, [getCurrentTask, mode, currentTask])
 
   // Track elapsed time when break is running
   useEffect(() => {
@@ -248,6 +309,53 @@ function FocusScreenContent() {
       energyCallback(Number(energy))
     }
     setEnergyCallback(null)
+  }
+
+  const handleCompleteTask = async () => {
+    if (!currentTask) return;
+
+    try {
+      // 1. Delete the task in backend & local cache
+      await tasksService.deleteTask(currentTask.taskId)
+
+      // 2. Remove the task from UI immediately
+      setCurrentTask(null)
+      setShowCompleteTaskButton(false)
+      setIntention("")
+
+      // 3. Try to get the next task from LOCAL cache first (instant)
+      const cached = tasksService.getLocalTasks()
+      const todayStr = new Date().toISOString().split('T')[0]
+      const priorityOrder: Record<string, number> = { high: 1, medium: 2, low: 3, none: 4 }
+      const nextLocal = cached
+        .filter(t => {
+          const schedule = (t as any).schedule as string | undefined
+          const isToday = schedule ? schedule === 'today' : t.date === todayStr
+          return isToday && !t.completed && t.taskId !== currentTask.taskId
+        })
+        .sort((a, b) => (priorityOrder[a.priority] || 4) - (priorityOrder[b.priority] || 4))[0]
+
+      let nextTask: any = nextLocal || null
+
+      // 4. If nothing found locally, fetch fresh from backend
+      if (!nextTask) {
+        nextTask = await tasksService.getFirstTodayTask()
+      }
+
+      // 5. If we have a next task, show it and mark in-progress if needed
+      if (nextTask) {
+        setCurrentTask(nextTask)
+        setIntention(nextTask.text)
+        setShowCompleteTaskButton(true)
+
+        if (nextTask.status === 'todo') {
+          // Fire-and-forget, don't block UI
+          tasksService.updateTaskStatus(nextTask.taskId, 'in-progress').catch(console.error)
+        }
+      }
+    } catch (error) {
+      console.error('Failed to complete task:', error)
+    }
   }
 
   const startBreak = async (energy: number) => {
@@ -870,51 +978,19 @@ function FocusScreenContent() {
                 <div className="text-8xl font-bold tracking-wider text-white drop-shadow-2xl text-center px-4 py-2 rounded-lg">
                   {formatTime(time)}
                 </div>
-                
-                {/* Session Status Indicator */}
-                {isTracking && (
-                  <div className="mt-4 px-4 py-2 bg-white/10 rounded-lg backdrop-blur-sm">
-                    <div className="text-white/90 text-sm">
-                      <div className="flex items-center justify-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${
-                          session.status === 'active' ? 'bg-green-400' : 
-                          session.status === 'paused' ? 'bg-yellow-400' : 'bg-gray-400'
-                        }`} />
-                        <span className="capitalize">{session.status}</span>
-                        {session.type === 'focus' && (
-                          <span className="text-white/70">
-                            • Goal: {session.goal}min
-                            {session.timerSessionsStarted > 1 && ` • Sessions: ${session.timerSessionsStarted}`}
-                            {session.sessionsResisted > 0 && ` • Resisted: ${session.sessionsResisted}`}
-                          </span>
-                        )}
-                        {session.type === 'break' && session.breakType && (
-                          <span className="text-white/70">
-                            • {session.breakType} Break • Goal: {session.goal}min
-                          </span>
-                        )}
-                      </div>
-                      {sessionError && (
-                        <div className="text-red-300 text-xs mt-1 text-center">
-                          Error: {sessionError}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
               <div className="absolute top-[320px] left-1/2 transform -translate-x-1/2">
                 <div className="relative cursor-text" onClick={focusOnIntention}>
                   <input
                     ref={intentionInputRef}
                     type="text"
-                    value={mode === "BREAK" && selectedBreak ? selectedBreak.title : (getCurrentTask()?.text || intention)}
+                    value={mode === "BREAK" && selectedBreak ? selectedBreak.title : (currentTask?.text || getCurrentTask()?.text || intention)}
                     onChange={(e) => {
                       if (mode === "FOCUS") {
                         setIntention(e.target.value)
                       }
                     }}
-                    placeholder={mode === "BREAK" ? "Select a break..." : getCurrentTask()?.text || "I will focus on..."}
+                    placeholder={mode === "BREAK" ? "Select a break..." : currentTask?.text || getCurrentTask()?.text || "I will focus on..."}
                     className="bg-transparent border-none outline-none text-white/90 text-2xl text-center w-80 placeholder:text-white/70 focus:border-b focus:border-white/30"
                     onBlur={() => setIsFocused(false)}
                     readOnly={mode === "BREAK"}
@@ -1037,46 +1113,41 @@ function FocusScreenContent() {
 
                 {(mode === "FOCUS" || (mode === "BREAK" && selectedBreak && !isAudioMinimized && !isVideoMinimized)) && (
                   <div className="flex flex-col items-center gap-4">
-                    <button
-                      onClick={handlePlayPauseClick}
-                      className="bg-white/20 hover:bg-white/30 text-white rounded-full w-20 h-20 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
-                    >
-                      {isRunning ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8" />}
-                    </button>
-                    
-                    {/* Focus mode controls */}
-                    {mode === "FOCUS" && isTracking && session.status === 'active' && (
-                      <div className="flex gap-3">
-                        <button
-                          onClick={resistSession}
-                          className="bg-red-500/20 hover:bg-red-500/30 text-white px-4 py-2 rounded-full text-sm transition-all duration-300 shadow-lg hover:shadow-xl"
-                        >
-                          Resist Distraction
-                        </button>
-                        <button
-                          onClick={addTimerSession}
-                          className="bg-blue-500/20 hover:bg-blue-500/30 text-white px-4 py-2 rounded-full text-sm transition-all duration-300 shadow-lg hover:shadow-xl"
-                        >
-                          New Timer
-                        </button>
+                    <div className="flex items-center gap-6">
+                      <button
+                        onClick={handlePlayPauseClick}
+                        className="bg-white/20 hover:bg-white/30 text-white rounded-full w-20 h-20 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
+                      >
+                        {isRunning ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8" />}
+                      </button>
+                      {isRunning && mode === "FOCUS" && (
                         <button
                           onClick={handleStop}
-                          className="bg-gray-500/20 hover:bg-gray-500/30 text-white px-4 py-2 rounded-full text-sm transition-all duration-300 shadow-lg hover:shadow-xl"
+                          className="bg-gray-500/20 hover:bg-gray-500/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
+                          title="Stop"
                         >
-                          Stop
+                          <Square className="w-6 h-6" />
+                        </button>
+                      )}
+                    </div>
+                    {mode === "FOCUS" && showCompleteTaskButton && currentTask && (
+                      <button
+                        onClick={handleCompleteTask}
+                        className="bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 px-6 py-2 rounded-full text-sm font-medium shadow-lg transition-colors"
+                      >
+                        Complete Task
+                      </button>
+                    )}
+                    {isRunning && mode === 'BREAK' && (
+                      <div className="mt-6 flex items-center justify-center space-x-4">
+                        <button onClick={handleSnooze} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+                          <Clock size={16} /> +2 min
+                        </button>
+                        <button onClick={handlePlayerStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+                          <XCircle size={16} /> Stop
                         </button>
                       </div>
                     )}
-                  </div>
-                )}
-                 {isRunning && mode === 'BREAK' && (
-                  <div className="mt-6 flex items-center justify-center space-x-4">
-                    <button onClick={handleSnooze} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
-                      <Clock size={16} /> +2 min
-                    </button>
-                    <button onClick={handlePlayerStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
-                      <XCircle size={16} /> Stop
-                    </button>
                   </div>
                 )}
               </div>
