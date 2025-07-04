@@ -21,6 +21,9 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   currentPosition = 0,
   isActuallyPlaying = false
 }) => {
+  // Debug: Log the break item to see what audio URL is available
+  console.log('Audio Player - Break Item:', breakItem);
+  console.log('Audio Player - Audio URL:', breakItem.audio_url);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
   const [volume, setVolume] = useState(60)
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
@@ -130,7 +133,7 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
       {/* Hidden audio element */}
       <audio
         ref={audioRef}
-        src={`${import.meta.env.VITE_MEDIA_URL}/audio/paradise.mp3`}
+        src={breakItem.audio_url || `${import.meta.env.VITE_MEDIA_URL}/audio/paradise.mp3`}
         loop
         onLoadedData={() => {
           if (audioRef.current) {
@@ -139,6 +142,13 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
         }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
+        onError={(e) => {
+          console.error('Audio playback error:', e);
+          // Fallback to default audio if the break-specific audio fails
+          if (audioRef.current && !breakItem.audio_url) {
+            audioRef.current.src = `${import.meta.env.VITE_MEDIA_URL}/audio/paradise.mp3`;
+          }
+        }}
       />
       
       {/* Minimize button */}

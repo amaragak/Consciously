@@ -3,6 +3,7 @@
 
 import { BreakActivity } from './BreaksService';
 import { BackgroundAudioService } from './BackgroundAudioService';
+import { generateVideoUrl, generateAudioUrl } from '../lib/utils';
 
 interface MediaPlayerState {
   isPlaying: boolean;
@@ -296,8 +297,6 @@ export class MediaPlayerService {
 
   // Generate media URL based on break activity
   private static generateMediaUrl(breakActivity: BreakActivity, type: 'audio' | 'video'): string {
-    const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
-    
     // Check if this is a soundscape (based on category or title)
     const isAmbientSound = breakActivity.category?.toLowerCase().includes('ambient') || 
                           breakActivity.title.toLowerCase().includes('soundscape') ||
@@ -310,16 +309,18 @@ export class MediaPlayerService {
       if (isAmbientSound) {
         // For soundscapes, use dynamic soundscape URL structure
         const soundscapeType = this.determineSoundscapeType(breakActivity.title);
+        const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
         return `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
       }
-      // For regular audio, use paradise.mp3 as default
-      return `${baseUrl}/audio/paradise.mp3`;
+      // For regular audio, use the utility function for consistent URL generation
+      return generateAudioUrl(breakActivity.title);
     } else if (type === 'video') {
-      // For video, use rain.mp4 as default
-      return `${baseUrl}/video/rain.mp4`;
+      // For video, use the utility function for consistent URL generation
+      return generateVideoUrl(breakActivity.title);
     }
     
     // Fallback to category-based URL structure
+    const baseUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
     const sanitizedName = breakActivity.title.toLowerCase().replace(/\s+/g, '-');
     const extension = type === 'audio' ? 'mp3' : 'mp4';
     return `${baseUrl}/${type}/${sanitizedName}.${extension}`;

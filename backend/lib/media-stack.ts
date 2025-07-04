@@ -14,10 +14,11 @@ interface MediaStackProps extends BackendStackProps {
   api: apigateway.RestApi;
   authorizer: apigateway.IAuthorizer;
   addCorsOptions: (apiResource: apigateway.IResource) => void;
+  breaksTable: any; // DynamoDB table reference
 }
 
 export function createMediaStack(scope: Construct, props: MediaStackProps) {
-  const { environment, api, authorizer, addCorsOptions } = props;
+  const { environment, api, authorizer, addCorsOptions, breaksTable } = props;
 
   // Media bucket for video and audio files
   const mediaBucket = new s3.Bucket(scope, `MediaBucket${environment}`, {
@@ -222,5 +223,26 @@ export function createMediaStack(scope: Construct, props: MediaStackProps) {
   addCorsOptions(mediaResource);
   addCorsOptions(mediaWithId);
 
-  return { mediaBucket, mediaDistribution, mediaUploadLambda };
+  // Create media sync Lambda function
+  const mediaSyncLambda = new lambdaNodejs.NodejsFunction(scope, `MediaSyncHandler${environment}`, {
+    entry: path.join(__dirname, '../lambda/media-sync/index.ts'),
+    handler: 'handler',
+    environment: {
+      MEDIA_BUCKET_NAME: mediaBucket.bucketName,
+      MEDIA_DISTRIBUTION_DOMAIN: mediaDistribution.distributionDomainName,
+      BREAKS_TABLE_NAME: breaksTable.tableName,
+    },
+    timeout: cdk.Duration.minutes(5),
+  });
+
+  // Grant permissions to the media sync Lambda
+  mediaBucket.grantRead(mediaSyncLambda);
+  breaksTable.grantReadWriteData(mediaSyncLambda);
+
+  // Add media sync endpoint to API Gateway
+  const mediaSyncResource = api.root.addResource('media-sync');
+  mediaSyncResource.addMethod('POST', new apigateway.LambdaIntegration(mediaSyncLambda), { authorizer });
+  addCorsOptions(mediaSyncResource);
+
+  return { mediaBucket, mediaDistribution, mediaUploadLambda, mediaSyncLambda };
 }

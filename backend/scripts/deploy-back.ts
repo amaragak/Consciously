@@ -27,6 +27,11 @@ export function deployBack() {
     }
   }
   
+  // Handle legacy positional argument for profile (first argument after script name)
+  if (process.argv.length > 2 && !process.argv[2].startsWith('--')) {
+    process.env.AWS_PROFILE = process.argv[2];
+  }
+  
   const stackId = `ConciouslyExtensionStack-${environment}`; // e.g., ConciouslyWebsiteStack-dev or ConciouslyWebsiteStack-prod
 
   // Log the environment and stackId

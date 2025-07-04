@@ -18,6 +18,8 @@ interface BreakActivity {
   sensoryPreference?: string;
   audioUrl?: string;
   videoUrl?: string;
+  audiourl?: string; // Backend field name (snake_case)
+  videourl?: string; // Backend field name (snake_case)
   videoSource?: string;
   mascotUrl?: string;
   tags?: string[];

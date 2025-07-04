@@ -21,6 +21,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   currentPosition = 0,
   isActuallyPlaying = false
 }) => {
+  // Debug: Log the break item to see what video URL is available
+  console.log('Video Player - Break Item:', breakItem);
+  console.log('Video Player - Video URL:', breakItem.video_url);
   const [volume, setVolume] = useState(75)
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
@@ -46,6 +49,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   }, [isActuallyPlaying])
 
+  // Whenever internal isPlaying becomes true, ensure the video element starts
+  useEffect(() => {
+    if (isPlaying && videoRef.current && videoRef.current.paused) {
+      videoRef.current.play().catch(err => console.error('Autoplay failed:', err));
+    }
+  }, [isPlaying]);
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = Math.floor(seconds % 60)
@@ -56,14 +66,23 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const handlePlay = () => {
     if (!isPlaying) {
-      // Only trigger the onPlay callback (energy prompt) - don't start video yet
-      onPlay()
+      // Inform parent to start break session (energy prompt etc.)
+      onPlay();
+
+      // Immediately play the video locally so the user sees playback begin
+      if (videoRef.current) {
+        videoRef.current.play().catch(err => console.error('Video play() failed:', err));
+      }
+
+      // Update local state so UI swaps to video element right away
+      setIsPlaying(true);
+      onPlaybackEvent?.('play', currentPosition);
     } else {
       // Handle pause
       if (videoRef.current) {
         videoRef.current.pause();
       }
-      onPlaybackEvent?.('pause', currentPosition)
+      onPlaybackEvent?.('pause', currentPosition);
     }
   }
 
@@ -130,13 +149,32 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             loop
             muted={false}
             controls={false}
+            playsInline
+            autoPlay={true}
             onLoadedData={() => {
               if (videoRef.current) {
                 videoRef.current.volume = volume / 100;
               }
             }}
+            onError={(e) => {
+              console.error('Video playback error:', e);
+              // Fallback to default video if the break-specific video fails (any error)
+              if (videoRef.current) {
+                const fallback = `${import.meta.env.VITE_MEDIA_URL}/video/rain.mp4`;
+                if (videoRef.current.src !== fallback) {
+                  videoRef.current.src = fallback;
+                  videoRef.current.load();
+                  videoRef.current.play().catch(console.error);
+                }
+              }
+            }}
+            onTimeUpdate={() => {
+              if (videoRef.current) {
+                onPlaybackEvent?.('timeupdate', videoRef.current.currentTime);
+              }
+            }}
           >
-            <source src={`${import.meta.env.VITE_MEDIA_URL}/video/rain.mp4`} type="video/mp4" />
+            <source src={breakItem.video_url || `${import.meta.env.VITE_MEDIA_URL}/video/rain.mp4`} type="video/mp4" />
             Your browser does not support the video tag.
           </video>
         ) : (

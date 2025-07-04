@@ -2,6 +2,7 @@
 // Handles audio and video playback for break activities
 
 import { BreakActivity } from './BreaksService';
+import { generateVideoUrl, generateAudioUrl } from './utils';
 
 interface MediaPlayerState {
   isPlaying: boolean;
@@ -242,11 +243,11 @@ export class MediaPlayerService {
         const soundscapeType = this.determineSoundscapeType(breakActivity.title);
         return `${baseUrl}/audio/soundscapes/${soundscapeType}/${soundscapeType}3.mp3`;
       }
-      // For regular audio, use paradise.mp3 as default
-      return `${baseUrl}/audio/paradise.mp3`;
+      // For regular audio, use the utility function for consistent URL generation
+      return generateAudioUrl(breakActivity.title);
     } else if (type === 'video') {
-      // For video, use rain.mp4 as default
-      return `${baseUrl}/video/rain.mp4`;
+      // For video, use the utility function for consistent URL generation
+      return generateVideoUrl(breakActivity.title);
     }
     
     // Fallback to category-based URL structure

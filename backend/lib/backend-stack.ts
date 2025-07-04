@@ -186,7 +186,7 @@ export class BackendStack extends cdk.Stack {
     });
 
     // BREAKS TABLE
-    crudTableSetup(this, {
+    const { table: breaksTable } = crudTableSetup(this, {
       api,
       name: 'breaks',
       pk: 'breakId',
@@ -322,11 +322,12 @@ export class BackendStack extends cdk.Stack {
     //   buildCommand: 'npm install && npx @opennextjs/aws@latest build'
     // });
 
-    const { mediaBucket, mediaDistribution } = createMediaStack(this, {
+    const { mediaBucket, mediaDistribution, mediaSyncLambda } = createMediaStack(this, {
       environment,
       api,
       authorizer,
       addCorsOptions,
+      breaksTable,
     });
 
     new cdk.CfnOutput(this, `${appName}UserPoolId${environment}`, {
