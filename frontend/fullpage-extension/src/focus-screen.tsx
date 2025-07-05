@@ -739,7 +739,14 @@ function FocusScreenContent() {
   }
 
   const openMenu = (menuName: string) => {
-    setActiveMenu(activeMenu === menuName ? null : menuName)
+    // If the menu is already open, close it
+    if (activeMenu === menuName) {
+      setActiveMenu(null)
+    } else {
+      // If a different menu is open, close it and open the new one
+      // If no menu is open, just open the new one
+      setActiveMenu(menuName)
+    }
   }
 
   const closeAllMenus = () => {

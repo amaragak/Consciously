@@ -33,12 +33,14 @@ export function Menu({
     }
 
     function handleMouseUp(event: MouseEvent) {
-      // Only close if mouse down and mouse up both happened outside the menu
+      // Only close if mouse down and mouse up both happened outside the menu AND outside the button
       if (
         mouseDownTargetRef.current && 
         menuRef.current && 
         !menuRef.current.contains(mouseDownTargetRef.current as Node) &&
-        !menuRef.current.contains(event.target as Node)
+        !menuRef.current.contains(event.target as Node) &&
+        !buttonRef?.current?.contains(mouseDownTargetRef.current as Node) &&
+        !buttonRef?.current?.contains(event.target as Node)
       ) {
         onClose()
       }
@@ -53,7 +55,7 @@ export function Menu({
         document.removeEventListener("mouseup", handleMouseUp)
       }
     }
-  }, [isOpen, onClose])
+  }, [isOpen, onClose, buttonRef])
 
   if (!isOpen) return null
 
