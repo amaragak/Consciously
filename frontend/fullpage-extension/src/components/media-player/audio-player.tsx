@@ -10,6 +10,7 @@ export interface AudioPlayerProps {
   onStop?: () => void
   currentPosition?: number
   isActuallyPlaying?: boolean
+  mini?: boolean
 }
 
 const AudioPlayer: React.FC<AudioPlayerProps> = ({ 
@@ -19,7 +20,8 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   onPlaybackEvent,
   onStop,
   currentPosition = 0,
-  isActuallyPlaying = false
+  isActuallyPlaying = false,
+  mini = false
 }) => {
   // Debug: Log the break item to see what audio URL is available
   console.log('Audio Player - Break Item:', breakItem);
@@ -128,6 +130,29 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   const progressPercentage = totalDurationSeconds > 0 ? (currentTimeSeconds / totalDurationSeconds) * 100 : 0
 
+  if (mini) {
+    // Mini player UI
+    return (
+      <div className="flex items-center gap-2 p-2 w-full">
+        <button onClick={isPlaying ? handlePlay : onPlay} className="bg-indigo-100 hover:bg-indigo-200 rounded-full p-2">
+          {isPlaying ? <Pause className="w-5 h-5 text-indigo-700" /> : <Play className="w-5 h-5 text-indigo-700" />}
+        </button>
+        <span className="font-medium text-gray-900 truncate max-w-[90px]">{breakItem.title}</span>
+        <span className="text-xs text-gray-500">{formatTime(currentTimeSeconds)} / {formatTime(totalDurationSeconds)}</span>
+        <input
+          type="range"
+          min={0}
+          max={totalDurationSeconds}
+          value={currentTimeSeconds}
+          onChange={e => handleSeek(Number(e.target.value))}
+          className="flex-1 mx-2"
+        />
+        <button onClick={onMinimize} className="ml-2 bg-gray-200 hover:bg-gray-300 rounded-full p-1" title="Restore">
+          <Square className="w-4 h-4 text-gray-700" />
+        </button>
+      </div>
+    )
+  }
   return (
     <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8 relative">
       {/* Hidden audio element */}

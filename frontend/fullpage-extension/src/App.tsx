@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import FocusScreen from './focus-screen';
 import { ThemeProvider } from './components/theme-provider';
 import { TaskProvider } from './context/task-context';
@@ -6,6 +6,8 @@ import { NotesProvider } from './context/notes-context';
 import FullscreenAuth from './components/auth/fullscreen-auth';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { LightDarkProvider } from './context/light-dark-context';
+import SignInWelcome from './components/onboarding/first-time-user-welcome';
+import { onboardingUtils } from './utils/onboarding';
 import { Amplify } from 'aws-amplify';
 
 const awsconfig = {
@@ -22,6 +24,21 @@ Amplify.configure(awsconfig);
 
 function AppContent() {
   const { user, loading, isAuthenticated } = useAuth();
+  const [showWelcome, setShowWelcome] = useState(false);
+  const [shouldOpenSettings, setShouldOpenSettings] = useState(false);
+
+  // Check if welcome should be shown for this session
+  useEffect(() => {
+    if (isAuthenticated) {
+      // Initialize session when user is authenticated
+      onboardingUtils.initializeSession();
+      const shouldShow = onboardingUtils.shouldShowWelcome();
+      setShowWelcome(shouldShow);
+    } else {
+      // Reset welcome state when user logs out
+      setShowWelcome(false);
+    }
+  }, [isAuthenticated]);
 
   // Show loading state while checking authentication
   if (loading) {
@@ -43,13 +60,31 @@ function AppContent() {
     }} />;
   }
 
-  // Show main extension if authenticated
+  // Show welcome screen for new sign-in sessions
+  if (showWelcome) {
+    return (
+      <LightDarkProvider>
+        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+          <SignInWelcome 
+            onStartFocusMode={() => {
+              setShowWelcome(false);
+            }}
+            onOpenSettings={() => {
+              setShouldOpenSettings(true);
+            }}
+          />
+        </ThemeProvider>
+      </LightDarkProvider>
+    );
+  }
+
+  // Show main extension if authenticated and onboarding complete
   return (
     <LightDarkProvider>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
         <TaskProvider>
           <NotesProvider>
-            <FocusScreen />
+            <FocusScreen shouldOpenSettings={shouldOpenSettings} onSettingsOpened={() => setShouldOpenSettings(false)} />
           </NotesProvider>
         </TaskProvider>
       </ThemeProvider>

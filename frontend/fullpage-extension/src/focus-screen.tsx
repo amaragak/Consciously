@@ -12,7 +12,7 @@ import SoundscapesMenu from "./components/focus-screen-menus/soundscapes-menu"
 import SiteBlockerMenu from "./components/focus-screen-menus/site-blocker-menu"
 import TabStashMenu from "./components/focus-screen-menus/tab-stash-menu"
 import CompactSettingsMenu from "./components/focus-screen-menus/compact-settings-menu"
-import { Settings, CheckCircle, NotebookText, BarChart3, XCircle, Clock, Volume2, VolumeX, Video, Play, Pause, Square } from "lucide-react"
+import { Settings, CheckCircle, NotebookText, BarChart3, XCircle, Clock, Volume2, VolumeX, Video, Play, Pause, Square, LogOut } from "lucide-react"
 import { Menu } from "./components/ui/menu"
 import TaskManager from "./components/task-panel/task-manager"
 import NotesOverlay from "./components/notes-panel/notes-overlay"
@@ -93,8 +93,13 @@ const soundscapes = [
   },
 ]
 
-function FocusScreenContent() {
-  const { user } = useAuth()
+interface FocusScreenContentProps {
+  shouldOpenSettings?: boolean;
+  onSettingsOpened?: () => void;
+}
+
+function FocusScreenContent({ shouldOpenSettings, onSettingsOpened }: FocusScreenContentProps = {}) {
+  const { user, signOut } = useAuth()
   const { getCurrentTask, addTask } = useTaskContext()
   const theme = useTheme()
   const currentTheme = theme.getCurrentTheme()
@@ -188,6 +193,14 @@ function FocusScreenContent() {
   const calendarButtonRef = useRef<HTMLButtonElement>(null)
   const compactSettingsButtonRef = useRef<HTMLButtonElement>(null)
   const soundscapesButtonRef = useRef<HTMLButtonElement>(null)
+
+  // Handle opening settings from onboarding
+  useEffect(() => {
+    if (shouldOpenSettings && onSettingsOpened) {
+      setActiveMenu("compactSettings");
+      onSettingsOpened();
+    }
+  }, [shouldOpenSettings, onSettingsOpened]);
 
   // Load first today task
   useEffect(() => {
@@ -445,6 +458,12 @@ function FocusScreenContent() {
           updateUserBreak(user.attributes.sub, selectedBreak.id, { status: "paused" })
         }
       } else {
+        // If no media type selected yet, prompt for selection popup
+        if (!selectedMediaType) {
+          setShowMediaTypeSelection(true)
+          return
+        }
+
         if (isTracking && session.status === 'paused') {
           resumeSession()
           setIsRunning(true)
@@ -826,7 +845,80 @@ function FocusScreenContent() {
     >
 
       
-      <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-12">
+      <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-6 -mt-6">
+        {/* Top Focus/Break Button - Centered and Styled */}
+        <button
+          onClick={() => handleModeChange(mode === "FOCUS" ? "BREAK" : "FOCUS")}
+          className="fixed top-10 left-1/2 -translate-x-1/2 z-50 px-8 py-2 rounded-full bg-white/20 backdrop-blur text-white text-lg font-semibold border border-white/40 shadow-lg transition-all duration-300 hover:bg-white/30"
+        >
+          {mode === "FOCUS" ? "Switch to Break" : "Switch to Focus"}
+        </button>
+        <div className="text-center relative z-20 mt-24">
+          <div className="relative inline-block">
+            {/* Static Conic Gradient Progress Ring */}
+            <svg width="420" height="420" className="absolute top-0 left-0 pointer-events-none select-none">
+              <defs>
+                <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffb347" />
+                  <stop offset="100%" stop-color="#8e54e9" />
+                </linearGradient>
+              </defs>
+              <circle
+                cx="210"
+                cy="210"
+                r="200"
+                fill="none"
+                stroke="#ffffff22"
+                strokeWidth="18"
+              />
+              <path
+                d="M210,10
+                  a200,200 0 1,1 0,400
+                  a200,200 0 1,1 0,-400"
+                fill="none"
+                stroke="#d3d3d3"
+                strokeWidth="18"
+                strokeLinecap="round"
+                transform="rotate(190 210 210)"
+                style={{
+                  strokeDasharray: `${1256}`,
+                  strokeDashoffset: `${1256 - (progress / 100) * 1256}`,
+                  transition: 'stroke-dashoffset 1s linear'
+                }}
+              />
+            </svg>
+            <div className="w-[420px] h-[420px] relative flex flex-col items-center justify-center transform -translate-y-4">
+              <div className="text-3xl font-bold tracking-widest text-white mb-2 mt-8 drop-shadow-lg">{mode}</div>
+              <div className="text-white text-8xl font-extrabold tracking-tight leading-none drop-shadow-2xl mb-2">{formatTime(time)}</div>
+              <div className="text-white text-2xl mt-2 mb-4">
+                {mode === "BREAK" && selectedBreak ? selectedBreak.title : "I will focus on..."}
+              </div>
+              {/* Optional thumbnail for video breaks */}
+              {mode === "BREAK" && selectedBreak && selectedMediaType === 'video' && (selectedBreak as any).thumbnail_url && (
+                <img src={(selectedBreak as any).thumbnail_url} alt="thumbnail" className="absolute inset-0 w-full h-full object-cover rounded-full opacity-20 pointer-events-none" />
+              )}
+
+              {/* Central Action Button */}
+              <button
+                onClick={
+                  mode === 'BREAK' && isRunning && isAudioMinimized ? handleMaximizeAudio :
+                  mode === 'BREAK' && isRunning && isVideoMinimized ? handleMaximizeVideo : handlePlayPauseClick
+                }
+                className="absolute left-1/2 -translate-x-1/2 bottom-[-50px] w-24 h-24 rounded-full border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)] bg-white/10 backdrop-blur-md flex items-center justify-center hover:scale-105 transition-all duration-300 shadow-lg z-30"
+              >
+                {mode === 'BREAK' && isRunning && isAudioMinimized ? (
+                  <Volume2 className="w-9 h-9 text-white" />
+                ) : mode === 'BREAK' && isRunning && isVideoMinimized ? (
+                  <Video className="w-9 h-9 text-white" />
+                ) : isRunning ? (
+                  <Pause className="w-10 h-10 text-white" fill="currentColor" />
+                ) : (
+                  <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
         <div className="fixed top-6 left-6 flex space-x-4 z-50">
           <div className="relative group">
             <Button
@@ -931,6 +1023,25 @@ function FocusScreenContent() {
 
         </div>
         <div className="fixed top-6 right-6 z-50 flex gap-4">
+          {/* Logout Button */}
+          <div className="relative group">
+            <Button
+              onClick={async () => {
+                try {
+                  await signOut();
+                } catch (error) {
+                  console.error('Error signing out:', error);
+                }
+              }}
+              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+            >
+              <LogOut className="w-6 h-6" />
+            </Button>
+            <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Logout
+            </div>
+          </div>
+          
           <div className="relative group">
             <Button
               ref={calendarButtonRef}
@@ -1002,234 +1113,6 @@ function FocusScreenContent() {
                 buttonRef={focusStatsButtonRef}
               />
             )}
-          </div>
-        </div>
-        <div className="text-center relative z-20">
-          <div className="relative inline-block">
-            <svg width="600" height="600" className="absolute top-0 left-0">
-              <circle
-                cx="300"
-                cy="300"
-                r="280"
-                fill="transparent"
-                stroke="rgba(255, 255, 255, 0.2)"
-                strokeWidth="16"
-                strokeDasharray="1759.29"
-                strokeDashoffset="0"
-                strokeLinecap="round"
-                transform="rotate(-90 300 300)"
-              />
-              <circle
-                cx="300"
-                cy="300"
-                r="280"
-                fill="transparent"
-                stroke="rgba(255, 255, 255, 0.9)"
-                strokeWidth="16"
-                strokeDasharray="1759.29"
-                strokeDashoffset={1759.29 - (progress / 100) * 1759.29}
-                strokeLinecap="round"
-                transform="rotate(-90 300 300)"
-                className="transition-all duration-500"
-              />
-            </svg>
-            <div className="w-[600px] h-[600px] relative">
-              <div className="absolute top-16 left-1/2 transform -translate-x-1/2 flex space-x-8 px-4 py-2 rounded-lg">
-                <button
-                  onClick={() => handleModeChange("FOCUS")}
-                  className={`text-xl font-medium transition-all duration-300 ${
-                    mode === "FOCUS" ? "text-white font-bold" : "text-white/60 hover:text-white/80"
-                  }`}
-                >
-                  FOCUS
-                </button>
-                <button
-                  onClick={() => handleModeChange("BREAK")}
-                  className={`text-xl font-medium transition-all duration-300 ${
-                    mode === "BREAK" ? "text-white font-bold" : "text-white/60 hover:text-white/80"
-                  }`}
-                >
-                  BREAK
-                </button>
-              </div>
-              <div className="absolute top-[180px] left-1/2 transform -translate-x-1/2">
-                <div className="text-8xl font-bold tracking-wider text-white drop-shadow-2xl text-center px-4 py-2 rounded-lg">
-                  {formatTime(time)}
-                </div>
-              </div>
-              <div className="absolute top-[320px] left-1/2 transform -translate-x-1/2">
-                <div className="relative cursor-text" onClick={focusOnIntention}>
-                  <input
-                    ref={intentionInputRef}
-                    type="text"
-                    value={mode === "BREAK" && selectedBreak ? selectedBreak.title : (currentTask?.text || getCurrentTask()?.text || intention)}
-                    onChange={(e) => {
-                      if (mode === "FOCUS") {
-                        setIntention(e.target.value)
-                      }
-                    }}
-                    placeholder={mode === "BREAK" ? "Select a break..." : currentTask?.text || getCurrentTask()?.text || "I will focus on..."}
-                    className="bg-transparent border-none outline-none text-white/90 text-2xl text-center w-80 placeholder:text-white/70 focus:border-b focus:border-white/30"
-                    onBlur={() => setIsFocused(false)}
-                    readOnly={mode === "BREAK"}
-                  />
-                  {isFocused && <span className="absolute -left-2 top-0 h-full w-0.5 bg-white/70 animate-pulse"></span>}
-                </div>
-              </div>
-              <div className="absolute top-[380px] left-1/2 transform -translate-x-1/2 flex flex-col items-center">
-                {mode === "BREAK" && selectedBreak && !isRunning && (
-                  <div className="flex gap-6 mb-6">
-                    <button
-                      onClick={handleAudioButtonClick}
-                      className={`bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
-                        selectedMediaType === 'audio' ? 'scale-110 bg-white/30' : ''
-                      }`}
-                    >
-                      <Volume2 className="w-7 h-7" />
-                    </button>
-                    <button
-                      onClick={handleVideoButtonClick}
-                      className={`bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
-                        selectedMediaType === 'video' ? 'scale-110 bg-white/30' : ''
-                      }`}
-                    >
-                      <Video className="w-7 h-7" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Minimized player indicators */}
-                {mode === "BREAK" && isRunning && (isAudioMinimized || isVideoMinimized) && (
-                  <div className="flex gap-4 mb-6">
-                    {/* Minimized Audio Player */}
-                    {isAudioMinimized && selectedBreak && (
-                      <div 
-                        className={`absolute bg-white rounded-2xl shadow-lg p-4 z-30 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-                        style={{
-                          right: minimizedAudioPosition.x === 0 ? '1rem' : 'auto',
-                          bottom: minimizedAudioPosition.y === 0 ? '1rem' : 'auto',
-                          left: minimizedAudioPosition.x !== 0 ? `${minimizedAudioPosition.x}px` : 'auto',
-                          top: minimizedAudioPosition.y !== 0 ? `${minimizedAudioPosition.y}px` : 'auto',
-                        }}
-                        onMouseDown={(e) => handleMouseDown(e, 'audio')}
-                      >
-                        <div className="flex items-center space-x-3">
-                          <button
-                            onClick={handleMaximizeAudio}
-                            className="bg-black text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-gray-800 transition-colors"
-                          >
-                            <Play className="w-5 h-5 ml-0.5" />
-                          </button>
-                          <div className="flex flex-col">
-                            <span className="text-sm font-medium text-gray-900">{selectedBreak.title}</span>
-                            <span className="text-xs text-gray-500">
-                              {formatTime(elapsedTime)} / {formatTime(selectedBreak.duration * 60)}
-                            </span>
-                          </div>
-                          <button
-                            onClick={handleSnooze}
-                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
-                            title="Snooze +2 min"
-                          >
-                            <span className="text-xs font-bold text-gray-700">+2</span>
-                          </button>
-                          <button
-                            onClick={handlePlayerStop}
-                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
-                            title="Stop"
-                          >
-                            <Square className="w-4 h-4 text-gray-700" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Minimized Video Player */}
-                    {isVideoMinimized && selectedBreak && (
-                      <div 
-                        className={`absolute bg-white rounded-2xl shadow-lg p-4 z-30 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-                        style={{
-                          right: minimizedVideoPosition.x === 0 ? '1rem' : 'auto',
-                          bottom: minimizedVideoPosition.y === 0 ? '5rem' : 'auto', // Offset to avoid overlap
-                          left: minimizedVideoPosition.x !== 0 ? `${minimizedVideoPosition.x}px` : 'auto',
-                          top: minimizedVideoPosition.y !== 0 ? `${minimizedVideoPosition.y}px` : 'auto',
-                        }}
-                        onMouseDown={(e) => handleMouseDown(e, 'video')}
-                      >
-                        <div className="flex items-center space-x-3">
-                          <button
-                            onClick={handleMaximizeVideo}
-                            className="bg-black text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-gray-800 transition-colors"
-                          >
-                            <Play className="w-5 h-5 ml-0.5" />
-                          </button>
-                          <div className="flex flex-col">
-                            <span className="text-sm font-medium text-gray-900">{selectedBreak.title}</span>
-                            <span className="text-xs text-gray-500">
-                              {formatTime(elapsedTime)} / {formatTime(selectedBreak.duration * 60)}
-                            </span>
-                          </div>
-                          <button
-                            onClick={handleSnooze}
-                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
-                            title="Snooze +2 min"
-                          >
-                            <span className="text-xs font-bold text-gray-700">+2</span>
-                          </button>
-                          <button
-                            onClick={handlePlayerStop}
-                            className="bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors"
-                            title="Stop"
-                          >
-                            <Square className="w-4 h-4 text-gray-700" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {(mode === "FOCUS" || (mode === "BREAK" && selectedBreak && !isAudioMinimized && !isVideoMinimized)) && (
-                  <div className="flex flex-col items-center gap-4">
-                    <div className="flex items-center gap-6">
-                      <button
-                        onClick={handlePlayPauseClick}
-                        className="bg-white/20 hover:bg-white/30 text-white rounded-full w-20 h-20 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
-                      >
-                        {isRunning ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8" />}
-                      </button>
-                      {isRunning && mode === "FOCUS" && (
-                        <button
-                          onClick={handleStop}
-                          className="bg-gray-500/20 hover:bg-gray-500/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
-                          title="Stop"
-                        >
-                          <Square className="w-6 h-6" />
-                        </button>
-                      )}
-                    </div>
-                    {mode === "FOCUS" && showCompleteTaskButton && currentTask && (
-                      <button
-                        onClick={handleCompleteTask}
-                        className="bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 px-6 py-2 rounded-full text-sm font-medium shadow-lg transition-colors"
-                      >
-                        Complete Task
-                      </button>
-                    )}
-                    {isRunning && mode === 'BREAK' && (
-                      <div className="mt-6 flex items-center justify-center space-x-4">
-                        <button onClick={handleSnooze} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
-                          <Clock size={16} /> +2 min
-                        </button>
-                        <button onClick={handlePlayerStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
-                          <XCircle size={16} /> Stop
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
         </div>
 
@@ -1435,6 +1318,7 @@ function FocusScreenContent() {
                   setIsAudioMinimized(false)
                   setSelectedBreak(null)
                   setSelectedMediaType(null)
+                  setIsRunning(false); // Stop break when closed
                 }}
                 className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
               >
@@ -1466,6 +1350,7 @@ function FocusScreenContent() {
                   setIsVideoMinimized(false)
                   setSelectedBreak(null)
                   setSelectedMediaType(null)
+                  setIsRunning(false); // Stop break when closed
                 }}
                 className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
               >
@@ -1582,56 +1467,163 @@ function FocusScreenContent() {
           </p>
         </div>
         {showMediaTypeSelection && selectedBreak && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
-            <div className="bg-white rounded-2xl p-8 max-w-sm mx-4">
-              <h2 className="text-xl font-bold text-gray-900 mb-4 text-center">Choose Break Type</h2>
-              <p className="text-gray-600 text-center mb-6">How would you like to experience "{selectedBreak.title}"?</p>
-              
-              <div className="space-y-3">
+          <div className="fixed inset-0 bg-black/70 backdrop-blur flex items-center justify-center z-50">
+            <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-8 max-w-sm w-full mx-4 shadow-2xl">
+              <h2 className="text-2xl font-bold text-white mb-4 text-center">Choose Break Type</h2>
+              <p className="text-white/80 text-center mb-6">How would you like to experience "{selectedBreak.title}"?</p>
+
+              <div className="space-y-4">
                 {selectedBreak.audio_url && (
                   <button
                     onClick={() => handleMediaTypeSelect('audio')}
-                    className="w-full flex items-center justify-center gap-3 p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+                    className="w-full flex items-center justify-center gap-3 py-4 bg-white/20 hover:bg-white/30 rounded-xl transition-all border border-white/30 text-white shadow-lg"
                   >
-                    <Volume2 className="w-6 h-6 text-gray-700" />
-                    <span className="font-medium text-gray-900">Audio Break</span>
+                    <Volume2 className="w-7 h-7" />
+                    <span className="font-semibold">Audio Break</span>
                   </button>
                 )}
-                
+
                 {selectedBreak.video_url && (
                   <button
                     onClick={() => handleMediaTypeSelect('video')}
-                    className="w-full flex items-center justify-center gap-3 p-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+                    className="w-full flex items-center justify-center gap-3 py-4 bg-white/20 hover:bg-white/30 rounded-xl transition-all border border-white/30 text-white shadow-lg"
                   >
-                    <Video className="w-6 h-6 text-gray-700" />
-                    <span className="font-medium text-gray-900">Video Break</span>
+                    <Video className="w-7 h-7" />
+                    <span className="font-semibold">Video Break</span>
                   </button>
                 )}
               </div>
-              
+
               <button
                 onClick={() => {
                   setShowMediaTypeSelection(false)
                   setSelectedBreak(null)
                   setShowBreakLibrary(true)
                 }}
-                className="w-full mt-4 p-2 text-gray-500 hover:text-gray-700 transition-colors"
+                className="w-full mt-6 py-2 text-white/70 hover:text-white transition-colors text-center"
               >
-                Go Back
+                Cancel
               </button>
             </div>
           </div>
         )}
-
+        {/* Draggable Minimized Audio Overlay */}
+        {isAudioMinimized && selectedBreak && (
+          <div
+            className="fixed z-50 cursor-move bg-white/90 rounded-xl shadow-lg select-none"
+            style={{ left: minimizedAudioPosition.x, top: minimizedAudioPosition.y, minWidth: 220, maxWidth: 320 }}
+            onMouseDown={e => handleMouseDown(e, 'audio')}
+          >
+            <div onMouseDown={e => e.stopPropagation()}>
+              <AudioPlayer
+                breakItem={selectedBreak}
+                onPlay={handlePlayerPlay}
+                onMinimize={handleMaximizeAudio}
+                onPlaybackEvent={undefined}
+                onStop={handlePlayerStop}
+                currentPosition={playbackPosition}
+                isActuallyPlaying={isRunning && mode === "BREAK"}
+                mini={true}
+              />
+            </div>
+          </div>
+        )}
+        {/* Draggable Minimized Video Overlay */}
+        {isVideoMinimized && selectedBreak && (
+          <MinimizedVideoOverlay
+            selectedBreak={selectedBreak}
+            isRunning={isRunning}
+            mode={mode}
+            minimizedVideoPosition={minimizedVideoPosition}
+            setIsRunning={setIsRunning}
+            handleMaximizeVideo={handleMaximizeVideo}
+            handleMouseDown={handleMouseDown}
+            playbackPosition={playbackPosition}
+          />
+        )}
       </div>
     </div>
   )
 }
 
-export default function FocusScreen() {
+function MinimizedVideoOverlay({
+  selectedBreak,
+  isRunning,
+  mode,
+  minimizedVideoPosition,
+  setIsRunning,
+  handleMaximizeVideo,
+  handleMouseDown,
+  playbackPosition,
+}: {
+  selectedBreak: any,
+  isRunning: boolean,
+  mode: string,
+  minimizedVideoPosition: { x: number; y: number },
+  setIsRunning: (val: boolean) => void,
+  handleMaximizeVideo: () => void,
+  handleMouseDown: (e: React.MouseEvent, type: 'audio' | 'video') => void,
+  playbackPosition: number,
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (videoRef.current && playbackPosition != null) {
+      // Only set currentTime if the difference is significant (avoid UI loop)
+      if (Math.abs(videoRef.current.currentTime - playbackPosition) > 1) {
+        videoRef.current.currentTime = playbackPosition;
+      }
+    }
+  }, [playbackPosition, selectedBreak]);
+
+  // When the overlay is first shown, set currentTime
+  useEffect(() => {
+    if (videoRef.current && playbackPosition != null) {
+      videoRef.current.currentTime = playbackPosition;
+    }
+  }, [videoRef, selectedBreak]);
+
+  return (
+    <div
+      className="fixed z-50 cursor-move bg-white/90 rounded-xl shadow-lg select-none flex flex-col items-center"
+      style={{ left: minimizedVideoPosition.x, top: minimizedVideoPosition.y, width: 220 }}
+      onMouseDown={e => handleMouseDown(e, 'video')}
+    >
+      <div onMouseDown={e => e.stopPropagation()} className="w-full flex flex-col items-center p-2">
+        <video
+          ref={videoRef}
+          src={selectedBreak.video_url}
+          className="rounded-lg w-full h-[110px] bg-black mb-1"
+          style={{ objectFit: 'cover' }}
+          autoPlay
+          muted={false}
+          controls={false}
+          playsInline
+          loop
+        />
+        <div className="flex items-center w-full mt-1">
+          <button onClick={isRunning ? () => setIsRunning(false) : () => setIsRunning(true)} className="bg-purple-100 hover:bg-purple-200 rounded-full p-2">
+            {isRunning ? <Pause className="w-5 h-5 text-purple-700" /> : <Play className="w-5 h-5 text-purple-700" />}
+          </button>
+          <span className="font-medium text-gray-900 truncate mx-2 text-xs flex-1">{selectedBreak.title}</span>
+          <button onClick={e => { e.stopPropagation(); handleMaximizeVideo(); }} className="ml-2 bg-gray-200 hover:bg-gray-300 rounded-full p-1" title="Restore">
+            <Square className="w-4 h-4 text-gray-700" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface FocusScreenProps {
+  shouldOpenSettings?: boolean;
+  onSettingsOpened?: () => void;
+}
+
+export default function FocusScreen({ shouldOpenSettings, onSettingsOpened }: FocusScreenProps = {}) {
   return (
     <TaskProvider>
-      <FocusScreenContent />
+      <FocusScreenContent shouldOpenSettings={shouldOpenSettings} onSettingsOpened={onSettingsOpened} />
     </TaskProvider>
   )
 }
