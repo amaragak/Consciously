@@ -177,6 +177,12 @@ function FocusScreenContent() {
 
   const intentionInputRef = useRef<HTMLInputElement>(null)
   const focusStatsButtonRef = useRef<HTMLButtonElement>(null)
+  const widgetsButtonRef = useRef<HTMLButtonElement>(null)
+  const tabStashButtonRef = useRef<HTMLButtonElement>(null)
+  const siteBlockerButtonRef = useRef<HTMLButtonElement>(null)
+  const calendarButtonRef = useRef<HTMLButtonElement>(null)
+  const compactSettingsButtonRef = useRef<HTMLButtonElement>(null)
+  const soundscapesButtonRef = useRef<HTMLButtonElement>(null)
 
   // Load first today task
   useEffect(() => {
@@ -737,8 +743,6 @@ function FocusScreenContent() {
     setActiveMenu(null)
   }
 
-
-
   // Check if any menu is open to collapse break library
   const shouldCollapseBreakLibrary = activeMenu !== null
 
@@ -814,6 +818,7 @@ function FocusScreenContent() {
         <div className="fixed top-6 left-6 flex space-x-4 z-50">
           <div className="relative group">
             <Button
+              ref={widgetsButtonRef}
               onClick={() => openMenu("widgets")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
@@ -835,6 +840,7 @@ function FocusScreenContent() {
 
           <div className="relative group">
             <Button
+              ref={tabStashButtonRef}
               onClick={() => openMenu("tabStash")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
@@ -855,6 +861,7 @@ function FocusScreenContent() {
           </div>
           <div className="relative group">
             <Button
+              ref={siteBlockerButtonRef}
               onClick={() => openMenu("siteBlocker")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
@@ -878,6 +885,7 @@ function FocusScreenContent() {
         <div className="fixed top-6 right-6 z-50 flex gap-4">
           <div className="relative group">
             <Button
+              ref={calendarButtonRef}
               onClick={() => setShowCalendar(!showCalendar)}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
@@ -893,10 +901,11 @@ function FocusScreenContent() {
             <Menu 
               isOpen={showCalendar} 
               onClose={() => setShowCalendar(false)}
-              className="absolute top-full right-0 mt-2 z-50"
-            >
-              <Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />
-            </Menu>
+              title="Calendar"
+              content={<Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />}
+              position="top-right"
+              buttonRef={calendarButtonRef}
+            />
           </div>
           <div className="relative group">
             <Button
@@ -914,14 +923,17 @@ function FocusScreenContent() {
             <Menu 
               isOpen={activeMenu === "focusStats"} 
               onClose={() => setActiveMenu(null)}
-              className="absolute top-full right-0 mt-2 z-50"
-            >
-              {mode === "FOCUS" ? (
-                <FocusStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
-              ) : (
-                <BreakStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
-              )}
-            </Menu>
+              title={mode === "FOCUS" ? "Focus Stats" : "Break Stats"}
+              content={
+                mode === "FOCUS" ? (
+                  <FocusStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
+                ) : (
+                  <BreakStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
+                )
+              }
+              position="top-right"
+              buttonRef={focusStatsButtonRef}
+            />
           </div>
         </div>
         <div className="text-center relative z-20">
@@ -1156,6 +1168,7 @@ function FocusScreenContent() {
         <div className="fixed bottom-6 left-6 z-50 flex gap-4">
           <div className="relative group">
             <Button
+              ref={compactSettingsButtonRef}
               onClick={() => openMenu("compactSettings")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
@@ -1172,6 +1185,7 @@ function FocusScreenContent() {
           
           <div className="relative group">
             <Button
+              ref={soundscapesButtonRef}
               onClick={() => openMenu("soundscapes")}
               className={`bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${
                 userData.activeSound ? 'p-3 flex items-center gap-2' : 'p-4'
@@ -1375,66 +1389,75 @@ function FocusScreenContent() {
         <Menu 
           isOpen={activeMenu === "widgets"} 
           onClose={closeAllMenus}
-        >
-          <WidgetsMenu isOpen={activeMenu === "widgets"} onClose={closeAllMenus} />
-        </Menu>
+          title="Widgets"
+          content={<WidgetsMenu isOpen={activeMenu === "widgets"} onClose={closeAllMenus} />}
+          buttonRef={widgetsButtonRef}
+        />
         <Menu 
           isOpen={activeMenu === "soundscapes"} 
           onClose={closeAllMenus}
-        >
-          <SoundscapesMenu
-            isOpen={activeMenu === "soundscapes"}
-            onClose={closeAllMenus}
-            soundEnabled={userData.soundEnabled}
-            activeSound={userData.activeSound}
-            onToggleSound={userData.toggleSound}
-            onToggleSoundEnabled={userData.toggleSoundMute}
-            onClearActiveSound={userData.clearActiveSound}
-          />
-        </Menu>
+          title="Ambient Sounds"
+          content={
+            <SoundscapesMenu
+              isOpen={activeMenu === "soundscapes"}
+              onClose={closeAllMenus}
+              soundEnabled={userData.soundEnabled}
+              activeSound={userData.activeSound}
+              onToggleSound={userData.toggleSound}
+              onToggleSoundEnabled={userData.toggleSoundMute}
+              onClearActiveSound={userData.clearActiveSound}
+            />
+          }
+          position="bottom-left"
+          buttonRef={soundscapesButtonRef}
+          fixedHeight={true}
+          fixedWidth={true}
+        />
         <Menu 
           isOpen={activeMenu === "siteBlocker"} 
           onClose={closeAllMenus}
-        >
-          <SiteBlockerMenu
-            isOpen={activeMenu === "siteBlocker"}
-            onClose={closeAllMenus}
-          />
-        </Menu>
+          title="Site Control"
+          content={
+            <SiteBlockerMenu
+              isOpen={activeMenu === "siteBlocker"}
+              onClose={closeAllMenus}
+            />
+          }
+          buttonRef={siteBlockerButtonRef}
+        />
         <Menu 
           isOpen={activeMenu === "tabStash"} 
           onClose={closeAllMenus}
-        >
-          <TabStashMenu isOpen={activeMenu === "tabStash"} onClose={closeAllMenus} />
-        </Menu>
+          title="Tab Stash"
+          content={
+            <TabStashMenu isOpen={activeMenu === "tabStash"} onClose={closeAllMenus} />
+          }
+          buttonRef={tabStashButtonRef}
+        />
         <Menu 
           isOpen={activeMenu === "compactSettings"} 
           onClose={() => setActiveMenu(null)}
-        >
-          <CompactSettingsMenu
-            isOpen={activeMenu === "compactSettings"}
-            onClose={() => setActiveMenu(null)}
-            isMinimized={isSettingsMinimized}
-            onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
-            soundscapes={soundscapes}
-            selectedSoundscape={selectedSoundscape}
-            onSoundscapeChange={setSelectedSoundscape}
-            currentTheme={theme.currentTheme}
-            onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
-          />
-        </Menu>
-        <Menu 
-          isOpen={activeMenu === "taskManager"} 
-          onClose={() => setActiveMenu(null)}
-        >
-          <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
-        </Menu>
-        <Menu 
-          isOpen={activeMenu === "notesOverlay"} 
-          onClose={() => setActiveMenu(null)}
-        >
-          <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
-        </Menu>
+          title="Background Theme"
+          content={
+            <CompactSettingsMenu
+              isOpen={activeMenu === "compactSettings"}
+              onClose={() => setActiveMenu(null)}
+              isMinimized={isSettingsMinimized}
+              onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
+              soundscapes={soundscapes}
+              selectedSoundscape={selectedSoundscape}
+              onSoundscapeChange={setSelectedSoundscape}
+              currentTheme={theme.currentTheme}
+              onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
+            />
+          }
+          position="bottom-left"
+          buttonRef={compactSettingsButtonRef}
+          fixedHeight={true}
+          fixedWidth={true}
+        />
+        <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
+        <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20">
           <p className="text-white/70 italic text-lg text-center font-['Poppins']">
             "I'm connected to my why and focused on the next step."

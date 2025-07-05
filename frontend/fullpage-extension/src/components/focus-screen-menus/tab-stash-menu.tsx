@@ -35,47 +35,14 @@ export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
   // History Component (simplified for now)
   if (showHistory) {
     return (
-      <div className="fixed top-20 left-6 w-80 bg-white rounded-3xl shadow-2xl p-5 z-40 mx-auto font-sans">
-        <div className="flex justify-between items-center mb-5">
-          <div className="flex items-center gap-2">
-            <button 
-              onClick={() => setShowHistory(false)}
-              className="p-1 rounded-md hover:bg-gray-100 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4 text-gray-600" />
-            </button>
-            <h1 className="text-xl font-bold text-gray-900">History</h1>
-          </div>
-          <button type="button" onClick={onClose}>
-            <X className="w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600" />
-          </button>
-        </div>
-
-        <div className="text-center text-gray-500 py-8">
-          <p>History feature coming soon!</p>
-        </div>
+      <div className="text-center text-gray-500 py-8">
+        <p>History feature coming soon!</p>
       </div>
     );
   }
 
   return (
-    <div className="fixed top-20 left-6 w-80 bg-white rounded-3xl shadow-2xl p-5 z-40 mx-auto font-sans">
-      <div className="flex justify-between items-center mb-5">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold text-gray-900">Tab Stash</h1>
-          <button 
-            onClick={() => setShowHistory(true)}
-            className="p-1 rounded-md hover:bg-gray-100 transition-colors"
-            title="View History"
-          >
-            <Settings className="w-4 h-4 text-gray-600" />
-          </button>
-        </div>
-        <button type="button" onClick={onClose}>
-          <X className="w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600" />
-        </button>
-      </div>
-
+    <>
       {/* Quick Stats */}
       <div className="grid grid-cols-2 gap-3 mb-5">
         <div className="bg-blue-50 p-3 rounded-xl text-center">
@@ -180,6 +147,6 @@ export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -81,62 +81,57 @@ export default function WidgetGridPanel({ isOpen, onClose }: WidgetsMenuProps) {
   ];
 
   return (
-    <div className="fixed top-20 left-6 z-40">
-      <div className="rounded-3xl bg-white p-4 shadow-2xl max-w-md w-full border border-gray-200">
-        <h2 className="text-2xl font-bold text-gray-900 mb-4 tracking-tight">Widgets</h2>
-        <div className="grid grid-cols-3 gap-3">
-          {widgets.map((widget, i) => (
-            <div
-              key={i}
-              onClick={() => setActiveWidget(widget.key === activeWidget ? null : widget.key)}
-              className="rounded-xl bg-gray-50 hover:bg-gray-100 transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border border-gray-100 hover:shadow-md cursor-pointer w-full"
-            >
-              <div className="bg-white p-2 rounded-full shadow-inner">
-                {widget.icon}
-              </div>
-              <span className="text-xs mt-2 text-center px-1 text-gray-800 font-medium leading-snug">
-                {widget.label}
-              </span>
-              {activeWidget === widget.key && widget.content && (
-                <div className="w-full mt-2 text-center">
-                  {widget.content}
-                </div>
-              )}
-            </div>
-          ))}
-
-          {/* Stopwatch Widget */}
-          {activeWidget === 'stopwatch' ? (
-            <div className="col-span-3 rounded-xl bg-gray-50 p-4 shadow-sm border border-gray-100 text-center">
-              <div className="text-xl font-bold">
-                {`${stopwatch.minutes.toString().padStart(2, '0')}:${stopwatch.seconds.toString().padStart(2, '0')}`}
-              </div>
-              <div className="text-sm mt-2 flex justify-center items-center gap-1">
-                Set: {stopwatch.minutes} min
-                <ChevronDown className="w-4 h-4 cursor-pointer" onClick={() => setStopwatch({ ...stopwatch, minutes: stopwatch.minutes + 5 })} />
-              </div>
-              <button
-                onClick={() => setStopwatch({ ...stopwatch, running: !stopwatch.running })}
-                className="mt-2 px-4 py-1 text-sm rounded-md bg-black text-white hover:bg-gray-800"
-              >
-                {stopwatch.running ? 'Stop' : 'Start'}
-              </button>
-            </div>
-          ) : (
-            <div
-              className="rounded-xl bg-gray-50 hover:bg-gray-100 transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border border-gray-100 hover:shadow-md cursor-pointer w-full"
-              onClick={() => setActiveWidget('stopwatch')}
-            >
-              <div className="bg-white p-2 rounded-full shadow-inner">
-                <Clock className="w-5 h-5 text-black" />
-              </div>
-              <span className="text-xs mt-2 text-center px-1 text-gray-800 font-medium leading-snug">
-                Stopwatch
-              </span>
+    <div className="grid grid-cols-3 gap-3">
+      {widgets.map((widget, i) => (
+        <div
+          key={i}
+          onClick={() => setActiveWidget(widget.key === activeWidget ? null : widget.key)}
+          className="rounded-xl bg-gray-50 hover:bg-gray-100 transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border border-gray-100 hover:shadow-md cursor-pointer w-full"
+        >
+          <div className="bg-white p-2 rounded-full shadow-inner">
+            {widget.icon}
+          </div>
+          <span className="text-xs mt-2 text-center px-1 text-gray-800 font-medium leading-snug">
+            {widget.label}
+          </span>
+          {activeWidget === widget.key && widget.content && (
+            <div className="w-full mt-2 text-center">
+              {widget.content}
             </div>
           )}
         </div>
-      </div>
+      ))}
+
+      {/* Stopwatch Widget */}
+      {activeWidget === 'stopwatch' ? (
+        <div className="col-span-3 rounded-xl bg-gray-50 p-4 shadow-sm border border-gray-100 text-center">
+          <div className="text-xl font-bold">
+            {`${stopwatch.minutes.toString().padStart(2, '0')}:${stopwatch.seconds.toString().padStart(2, '0')}`}
+          </div>
+          <div className="text-sm mt-2 flex justify-center items-center gap-1">
+            Set: {stopwatch.minutes} min
+            <ChevronDown className="w-4 h-4 cursor-pointer" onClick={() => setStopwatch({ ...stopwatch, minutes: stopwatch.minutes + 5 })} />
+          </div>
+          <button
+            onClick={() => setStopwatch({ ...stopwatch, running: !stopwatch.running })}
+            className="mt-2 px-4 py-1 text-sm rounded-md bg-black text-white hover:bg-gray-800"
+          >
+            {stopwatch.running ? 'Stop' : 'Start'}
+          </button>
+        </div>
+      ) : (
+        <div
+          className="rounded-xl bg-gray-50 hover:bg-gray-100 transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border border-gray-100 hover:shadow-md cursor-pointer w-full"
+          onClick={() => setActiveWidget('stopwatch')}
+        >
+          <div className="bg-white p-2 rounded-full shadow-inner">
+            <Clock className="w-5 h-5 text-black" />
+          </div>
+          <span className="text-xs mt-2 text-center px-1 text-gray-800 font-medium leading-snug">
+            Stopwatch
+          </span>
+        </div>
+      )}
     </div>
   );
 }

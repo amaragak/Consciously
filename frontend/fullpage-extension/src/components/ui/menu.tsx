@@ -3,21 +3,25 @@ import React, { useEffect, useRef } from 'react'
 interface MenuProps {
   isOpen: boolean
   onClose: () => void
-  children?: React.ReactNode
-  header?: React.ReactNode
-  content?: React.ReactNode
+  title: string
+  content: React.ReactNode
   className?: string
   position?: 'top-left' | 'bottom-left' | 'top-right' | 'bottom-right'
+  buttonRef?: React.RefObject<HTMLElement>
+  fixedHeight?: boolean
+  fixedWidth?: boolean
 }
 
 export function Menu({ 
   isOpen, 
   onClose, 
-  children, 
-  header, 
+  title,
   content, 
   className = "",
-  position = "top-left"
+  position = "top-left",
+  buttonRef,
+  fixedHeight = false,
+  fixedWidth = false
 }: MenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
@@ -53,31 +57,82 @@ export function Menu({
 
   if (!isOpen) return null
 
-  // Position classes
-  const positionClasses = {
-    'top-left': 'fixed top-20 left-6',
-    'bottom-left': 'fixed bottom-20 left-6',
-    'top-right': 'fixed top-20 right-6',
-    'bottom-right': 'fixed bottom-20 right-6'
+  // Calculate position relative to button
+  const getPositionStyle = () => {
+    if (!buttonRef?.current) {
+      // Fallback to fixed positioning if no button ref
+      const positionClasses = {
+        'top-left': { top: '5rem', left: '1.5rem' },
+        'bottom-left': { bottom: '5rem', left: '1.5rem' },
+        'top-right': { top: '5rem', right: '1.5rem' },
+        'bottom-right': { bottom: '5rem', right: '1.5rem' }
+      }
+      return positionClasses[position]
+    }
+
+    const buttonRect = buttonRef.current.getBoundingClientRect()
+    const menuWidth = fixedWidth ? 320 : 280 // Approximate menu width
+    const menuHeight = fixedHeight ? 400 : 300 // Menu height
+    const offset = 8 // Gap between button and menu
+
+    switch (position) {
+      case 'top-left':
+        return {
+          position: 'fixed' as const,
+          top: buttonRect.bottom + offset,
+          left: buttonRect.left
+        }
+      case 'bottom-left':
+        return {
+          position: 'fixed' as const,
+          bottom: window.innerHeight - buttonRect.top + offset,
+          left: buttonRect.left
+        }
+      case 'top-right':
+        return {
+          position: 'fixed' as const,
+          top: buttonRect.bottom + offset,
+          right: window.innerWidth - buttonRect.right
+        }
+      case 'bottom-right':
+        return {
+          position: 'fixed' as const,
+          bottom: window.innerHeight - buttonRect.top + offset,
+          right: window.innerWidth - buttonRect.right
+        }
+      default:
+        return {
+          position: 'fixed' as const,
+          top: buttonRect.bottom + offset,
+          left: buttonRect.left
+        }
+    }
   }
 
   return (
-    <div ref={menuRef} className={`${positionClasses[position]} z-50 ${className}`}>
-      <div className="max-w-sm bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden" style={{ height: '400px' }}>
-        {/* Sticky Header */}
-        {header && (
-          <div className="sticky top-0 bg-white rounded-t-2xl border-b border-gray-200 p-4">
-            {header}
-          </div>
-        )}
-
-        {/* Scrollable Content */}
-        <div className="p-4 overflow-y-auto overflow-x-hidden" style={{ 
-          height: header ? 'calc(400px - 140px)' : 'calc(400px - 32px)',
-          scrollbarWidth: 'thin',
-          scrollbarColor: '#d1d5db #f3f4f6'
-        }}>
-          {content || children}
+    <div ref={menuRef} className={`z-50 ${className}`} style={getPositionStyle()}>
+      <div 
+        className={`rounded-3xl bg-white p-4 shadow-2xl border border-gray-200 ${
+          fixedWidth ? 'w-80' : 'max-w-md w-full'
+        }`} 
+        style={fixedHeight ? { height: '400px' } : {}}
+      >
+        {/* Title */}
+        <h2 className="text-2xl font-bold text-gray-900 mb-4 tracking-tight">{title}</h2>
+        
+        {/* Content */}
+        <div 
+          className="overflow-y-auto overflow-x-hidden" 
+          style={fixedHeight ? { 
+            height: 'calc(400px - 60px)',
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#d1d5db #f3f4f6'
+          } : {
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#d1d5db #f3f4f6'
+          }}
+        >
+          {content}
         </div>
       </div>
     </div>

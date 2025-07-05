@@ -19,11 +19,11 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
       console.log('Site Blocker menu opened - applying rules to existing tabs');
       
       // Notify all existing tabs about current blocking rules
-      if (typeof chrome !== 'undefined' && chrome.tabs) {
-        chrome.tabs.query({}, (tabs) => {
-          tabs.forEach(tab => {
+      if (typeof chrome !== 'undefined' && (chrome as any).tabs) {
+        (chrome as any).tabs.query({}, (tabs: any[]) => {
+          tabs.forEach((tab: any) => {
             if (tab.id && tab.url && !tab.url.startsWith('chrome://')) {
-              chrome.tabs.sendMessage(tab.id, {
+              (chrome as any).tabs.sendMessage(tab.id, {
                 action: 'updateBlockingRules',
                 siteGroups: siteBlocker.siteGroups,
                 blockerMode: siteBlocker.blockerMode,
@@ -60,31 +60,13 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
     }
   };
 
-  return (
-    <div className="fixed top-20 left-6 w-80 bg-white rounded-3xl shadow-2xl p-5 z-40 mx-auto">
-      <style>{`
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-      `}</style>
-      {/* Header */}
-      <div className="flex justify-between items-center mb-5">
-        <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-gray-700" />
-          <h1 className="text-xl font-bold text-gray-900">Site Control</h1>
-        </div>
-        <X className="w-4 h-4 text-gray-400 cursor-pointer hover:text-gray-600" onClick={onClose} />
-      </div>
-
+  const content = (
+    <>
       {/* Tab Navigation */}
       <div className="flex w-full mb-5">
         <button 
           onClick={() => setActiveTab('blocker')} 
-          className={`flex-1 text-base font-semibold pb-2 relative ${
+          className={`flex-1 text-base font-semibold pb-2 relative whitespace-nowrap ${
             activeTab === 'blocker' 
               ? 'text-gray-900 border-b-2 border-gray-900' 
               : 'text-gray-400'
@@ -99,7 +81,7 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
         </button>
         <button 
           onClick={() => setActiveTab('enabler')} 
-          className={`flex-1 text-base font-semibold pb-2 relative ${
+          className={`flex-1 text-base font-semibold pb-2 relative whitespace-nowrap ${
             activeTab === 'enabler' 
               ? 'text-gray-900 border-b-2 border-gray-900' 
               : 'text-gray-400'
@@ -138,7 +120,7 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
           </div>
 
           {/* Groups List */}
-          <div className="space-y-3 max-h-60 overflow-y-auto scrollbar-hide">
+          <div className="grid grid-cols-2 gap-3 max-h-60 overflow-y-auto scrollbar-hide">
             {Object.entries(siteBlocker.siteGroups).map(([groupName, group]) => (
               <div key={groupName} className={`p-3 border rounded-2xl shadow-sm transition-all duration-200 ${
                 group.enabled 
@@ -199,19 +181,15 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
                   placeholder="Add site..."
                   className="w-full px-2 py-1 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
                   onKeyPress={(e) => {
-                    if (e.key === 'Enter' && e.currentTarget.value) {
-                      siteBlocker.addSiteToGroup(groupName, e.currentTarget.value);
-                      e.currentTarget.value = '';
+                    if (e.key === 'Enter') {
+                      const target = e.target as HTMLInputElement;
+                      if (target.value.trim()) {
+                        siteBlocker.addSiteToGroup(groupName, target.value.trim());
+                        target.value = '';
+                      }
                     }
                   }}
                 />
-                
-                {group.enabled && (
-                  <div className="mt-1 flex items-center space-x-1">
-                    <div className="w-1 h-1 bg-indigo-500 rounded-full animate-pulse"></div>
-                    <span className="text-xs text-indigo-700 font-medium">ACTIVE</span>
-                  </div>
-                )}
               </div>
             ))}
           </div>
@@ -222,7 +200,7 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
         <div>
           {/* Mode Toggle */}
           <div className="flex justify-between items-center mb-4">
-            <span className="text-sm font-medium text-gray-700">Allow-Only Mode</span>
+            <span className="text-sm font-medium text-gray-700">Enable Mode</span>
             <button
               onClick={() => siteBlocker.handleBlockerModeChange('enabler')}
               className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
@@ -235,61 +213,75 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
             </button>
           </div>
 
-          {/* Allowed Sites */}
-          <div className="mb-3">
-            <h3 className="text-xs font-semibold text-gray-500 tracking-wider uppercase mb-3">ALLOWED SITES</h3>
-            <div className="space-y-2 max-h-40 overflow-y-auto scrollbar-hide">
-              {siteBlocker.enabledSites.map((site, index) => (
-                <div key={index} className="flex items-center justify-between p-2 bg-green-50 rounded-lg">
-                  <span className="text-sm text-green-800">{site}</span>
-                  <button
-                    onClick={() => removeSiteFromWhitelist(index)}
-                    className="text-red-500 hover:text-red-700 p-1 rounded hover:bg-red-100"
-                  >
-                    <Trash size={12} />
-                  </button>
-                </div>
-              ))}
+          {/* Enabled Sites */}
+          <div className="space-y-3">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xs font-semibold text-gray-500 tracking-wider uppercase">ENABLED SITES</h3>
+              {!showAddInput && (
+                <button
+                  onClick={() => setShowAddInput(true)}
+                  className="text-indigo-600 hover:text-indigo-800 text-xs font-medium"
+                >
+                  Add Site
+                </button>
+              )}
             </div>
-          </div>
 
-          {/* Add Site Input */}
-          <div className="mt-4">
-            {showAddInput ? (
+            {showAddInput && (
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={newSite}
                   onChange={(e) => setNewSite(e.target.value)}
-                  placeholder="Enter site domain..."
-                  className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  onKeyPress={(e) => e.key === 'Enter' && addSiteToWhitelist()}
-                  autoFocus
+                  placeholder="Enter site URL..."
+                  className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-indigo-500 focus:border-transparent"
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter') {
+                      addSiteToWhitelist();
+                    }
+                  }}
                 />
                 <button
                   onClick={addSiteToWhitelist}
-                  className="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"
+                  className="px-3 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors"
                 >
                   Add
                 </button>
                 <button
-                  onClick={() => setShowAddInput(false)}
-                  className="px-3 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 text-sm"
+                  onClick={() => {
+                    setShowAddInput(false);
+                    setNewSite('');
+                  }}
+                  className="px-3 py-2 bg-gray-300 text-gray-700 text-sm rounded-lg hover:bg-gray-400 transition-colors"
                 >
                   Cancel
                 </button>
               </div>
-            ) : (
-              <button
-                onClick={() => setShowAddInput(true)}
-                className="w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-600 transition-colors"
-              >
-                + Add Allowed Site
-              </button>
             )}
+
+            <div className="space-y-2 max-h-60 overflow-y-auto scrollbar-hide">
+              {siteBlocker.enabledSites.length === 0 ? (
+                <p className="text-gray-400 text-sm text-center py-4">No enabled sites</p>
+              ) : (
+                siteBlocker.enabledSites.map((site, index) => (
+                  <div key={index} className="flex items-center justify-between p-2 bg-green-50 rounded-lg">
+                    <span className="text-sm text-green-700 truncate">{site}</span>
+                    <button
+                      onClick={() => removeSiteFromWhitelist(index)}
+                      className="text-red-500 hover:text-red-700 ml-2 flex-shrink-0"
+                      aria-label={`Remove ${site} from enabled sites`}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
+
+  return content;
 }
