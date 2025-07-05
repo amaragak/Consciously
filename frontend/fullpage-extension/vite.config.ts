@@ -12,7 +12,8 @@ function copyExtensionFiles() {
       const filesToCopy = [
         'manifest.json',
         'offscreen.html',
-        'newtab.html'
+        'newtab.html',
+        'audio-player.html'
       ];
       
       filesToCopy.forEach(file => {
@@ -110,12 +111,14 @@ export default defineConfig(({ mode }) => {
           newtab: resolve(__dirname, 'newtab.tsx'),
           background: resolve(__dirname, 'src/background.ts'),
           content: resolve(__dirname, 'src/content.ts'),
+          offscreen: resolve(__dirname, 'src/offscreen.ts'),
         },
         output: {
           entryFileNames: (chunkInfo) => {
             if (chunkInfo.name === 'background') return 'background.js';
             if (chunkInfo.name === 'newtab') return 'newtab.js';
             if (chunkInfo.name === 'content') return 'src/content.js';
+            if (chunkInfo.name === 'offscreen') return 'src/offscreen.js';
             return '[name]-[hash].js';
           },
           chunkFileNames: '[name]-[hash].js',

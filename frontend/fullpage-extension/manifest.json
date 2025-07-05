@@ -54,5 +54,12 @@
     "32": "icons/icon.svg",
     "48": "icons/icon.svg",
     "128": "icons/icon.svg"
-  }
+  },
+  "offscreen_documents": [
+    {
+      "url": "offscreen.html",
+      "reason": "AUDIO_PLAYBACK",
+      "justification": "Play break audio in the background even when UI is closed."
+    }
+  ]
 }

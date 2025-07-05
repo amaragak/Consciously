@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Audio Player</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+    #audio-player {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <audio id="audio-player" loop></audio>
+  
+  <script>
+    console.log('🎵 Audio player page loaded');
+    
+    let currentAudio = null;
+    let currentVolume = 0.5;
+    
+    // Listen for messages from background script
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      console.log('🎵 Audio player received message:', message.action);
+      
+      switch (message.action) {
+        case 'playAudio':
+          playAudio(message.soundscapeUrl, message.volume);
+          sendResponse({ success: true });
+          break;
+          
+        case 'stopAudio':
+          stopAudio();
+          sendResponse({ success: true });
+          break;
+          
+        case 'setVolume':
+          setVolume(message.volume);
+          sendResponse({ success: true });
+          break;
+          
+        case 'pauseAudio':
+          pauseAudio();
+          sendResponse({ success: true });
+          break;
+          
+        case 'resumeAudio':
+          resumeAudio();
+          sendResponse({ success: true });
+          break;
+          
+        default:
+          sendResponse({ success: false, error: 'Unknown action' });
+      }
+      
+      return true; // Keep message channel open
+    });
+    
+    function playAudio(url, volume = 0.5) {
+      console.log('🎵 Playing audio:', url, 'volume:', volume);
+      
+      // Stop current audio if playing
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.src = '';
+      }
+      
+      // Create new audio element
+      currentAudio = new Audio(url);
+      currentAudio.loop = true;
+      currentAudio.volume = Math.max(0, Math.min(1, volume));
+      currentVolume = volume;
+      
+      // Set up event listeners
+      currentAudio.addEventListener('play', () => {
+        console.log('🎵 Audio started playing');
+      });
+      
+      currentAudio.addEventListener('pause', () => {
+        console.log('🎵 Audio paused');
+      });
+      
+      currentAudio.addEventListener('error', (e) => {
+        console.error('🎵 Audio error:', e);
+      });
+      
+      // Start playback
+      currentAudio.play().then(() => {
+        console.log('🎵 Audio playback started successfully');
+      }).catch((error) => {
+        console.error('🎵 Error starting audio playback:', error);
+      });
+    }
+    
+    function stopAudio() {
+      console.log('🎵 Stopping audio');
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.src = '';
+        currentAudio = null;
+      }
+    }
+    
+    function setVolume(volume) {
+      console.log('🎵 Setting volume:', volume);
+      currentVolume = Math.max(0, Math.min(1, volume));
+      if (currentAudio) {
+        currentAudio.volume = currentVolume;
+      }
+    }
+    
+    function pauseAudio() {
+      console.log('🎵 Pausing audio');
+      if (currentAudio && !currentAudio.paused) {
+        currentAudio.pause();
+      }
+    }
+    
+    function resumeAudio() {
+      console.log('🎵 Resuming audio');
+      if (currentAudio && currentAudio.paused) {
+        currentAudio.play().catch((error) => {
+          console.error('🎵 Error resuming audio:', error);
+        });
+      }
+    }
+    
+    // Keep the page alive
+    setInterval(() => {
+      // This prevents the page from being unloaded
+    }, 30000);
+  </script>
+</body>
+</html> 

@@ -19,4 +19,45 @@ declare namespace chrome {
       removeListener(callback: (changes: { [key: string]: StorageChange }) => void): void;
     };
   }
+
+  namespace runtime {
+    function getURL(path: string): string;
+    function sendMessage(message: any): Promise<any>;
+    function sendMessage(message: any, callback: (response: any) => void): void;
+    
+    const onMessage: {
+      addListener(callback: (message: any, sender: any, sendResponse: any) => void | boolean): void;
+      removeListener(callback: (message: any, sender: any, sendResponse: any) => void | boolean): void;
+    };
+    
+    const onInstalled: {
+      addListener(callback: (details: any) => void): void;
+      removeListener(callback: (details: any) => void): void;
+    };
+    
+    const onConnect: {
+      addListener(callback: (port: any) => void): void;
+      removeListener(callback: (port: any) => void): void;
+    };
+    
+    const lastError?: {
+      message: string;
+    };
+  }
+
+  namespace offscreen {
+    function createDocument(options: {
+      url: string;
+      reasons: string[];
+      justification: string;
+    }): Promise<void>;
+    
+    function closeDocument(): Promise<void>;
+    
+    function hasDocument(): Promise<boolean>;
+    
+    const Reason: {
+      AUDIO_PLAYBACK: string;
+    };
+  }
 } 

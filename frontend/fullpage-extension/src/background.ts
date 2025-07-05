@@ -8,13 +8,17 @@ async function createOffscreenDocument() {
   }
 
   try {
-    await chrome.offscreen.createDocument({
-      url: chrome.runtime.getURL('offscreen.html'),
-      reasons: [chrome.offscreen.Reason.AUDIO_PLAYBACK],
+    await (chrome as any).offscreen.createDocument({
+      url: (chrome as any).runtime.getURL('offscreen.html'),
+      reasons: ['AUDIO_PLAYBACK'],
       justification: 'Persistent soundscape audio playback for focus sessions'
     });
     offscreenDocumentCreated = true;
     console.log('Offscreen document created for audio playback');
+    
+    // Add a delay to ensure the offscreen document is ready
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    console.log('Offscreen document should now be ready to receive messages');
   } catch (error) {
     console.error('Error creating offscreen document:', error);
   }
@@ -26,7 +30,7 @@ async function closeOffscreenDocument() {
   }
 
   try {
-    await chrome.offscreen.closeDocument();
+    await (chrome as any).offscreen.closeDocument();
     offscreenDocumentCreated = false;
     console.log('Offscreen document closed');
   } catch (error) {
@@ -152,8 +156,20 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 // Handle tab stashing
+console.log('🔧 Background script: Setting up message listener');
 chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
-  console.log('🔧 Background script received message:', request.action);
+  console.log('🔧 Background script: Message listener called');
+  console.log('🔧 Background script received message:', request);
+  console.log('🔧 Background script sender:', sender);
+  
+  // Check if request is valid
+  if (!request) {
+    console.error('🔧 Background script received undefined/null request');
+    sendResponse({ success: false, error: 'Invalid request' });
+    return;
+  }
+  
+  console.log('🔧 Background script received action:', request.action);
   
   if (request.action === 'stashTabs') {
     chrome.tabs.query({currentWindow: true}, (tabs) => {
@@ -229,143 +245,83 @@ chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
     sendResponse({success: true});
   }
   
-  // Handle offscreen soundscape playback
+  // Handle background soundscape playback using offscreen document
   if (request.action === 'playBackgroundSoundscape') {
-    await createOffscreenDocument();
+    await ensureOffscreen();
     
     try {
-      // Send message directly to offscreen document
-      const response = await chrome.runtime.sendMessage({
+      // Send message to offscreen document with correct action name
+      await (chrome as any).runtime.sendMessage({
         action: 'playOffscreenSoundscape',
         soundscapeUrl: request.soundscapeUrl,
-        volume: request.volume || 0.5
+        volume: request.volume
       });
-      
-      // If successful, store sound info for overlay management
-      if (response.success) {
-        // Extract sound name from URL for original sounds, or use provided name for new sounds
-        let soundName = extractSoundNameFromUrl(request.soundscapeUrl);
-        console.log('🔍 Original sound extraction result:', soundName, 'for URL:', request.soundscapeUrl);
-        
-        // If no sound name extracted (new sounds), try to get it from the URL path
-        if (!soundName) {
-          soundName = extractNewSoundNameFromUrl(request.soundscapeUrl);
-          console.log('🔍 New sound extraction result:', soundName, 'for URL:', request.soundscapeUrl);
-        }
-        
-        console.log('🎵 Final sound name to be stored:', soundName);
-        
-        if (soundName) {
-          // Clear any existing sound data first
-          await chrome.storage.local.remove(['currentPlayingSound', 'activeSound', 'overlayEnabled']);
-          
-          // Store current sound in chrome storage (both keys for consistency)
-          await chrome.storage.local.set({ 
-            currentPlayingSound: soundName,
-            activeSound: soundName,
-            overlayEnabled: true 
-          });
-          
-          console.log('💾 Stored new sound in storage:', soundName);
-          
-          // Update extension badge for debugging
-          chrome.action.setBadgeText({ text: '🔊' });
-          chrome.action.setBadgeBackgroundColor({ color: '#ffffff' });
-          
-          // Show overlay immediately if popup is not open
-          console.log('🔍 Current popup state:', isPopupOpen);
-          if (!isPopupOpen) {
-            console.log('🎵 Popup not open, showing overlay immediately');
-            await showOverlayOnAllTabs(soundName, false);
-          } else {
-            console.log('🎵 Popup is open, overlay will show when popup closes');
-          }
-        }
-      }
-      
-      sendResponse(response);
-    } catch (error: any) {
-      sendResponse({success: false, error: error.message});
+      console.log('🎵 Sent playOffscreenSoundscape message to offscreen document');
+    } catch (error) {
+      console.error('🎵 Error sending message to offscreen:', error);
     }
+    
+    sendResponse({ success: true });
     return true;
   }
   
   if (request.action === 'stopBackgroundSoundscape') {
+    await ensureOffscreen();
     try {
-      const response = await chrome.runtime.sendMessage({
-        action: 'stopOffscreenSoundscape'
-      });
-      
-      // If successful, hide overlay on all tabs and clear storage
-      if (response.success) {
-        await hideOverlayOnAllTabs();
-        // Clear sound data from storage
-        await chrome.storage.local.remove(['currentPlayingSound', 'activeSound', 'overlayEnabled']);
-        // Clear badge
-        chrome.action.setBadgeText({ text: '' });
-      }
-      
-      sendResponse(response);
-    } catch (error: any) {
-      sendResponse({success: false, error: error.message});
+      await (chrome as any).runtime.sendMessage({ action: 'stopOffscreenSoundscape' });
+      console.log('🎵 Sent stopOffscreenSoundscape message to offscreen document');
+    } catch (error) {
+      console.error('🎵 Error sending stop message to offscreen:', error);
     }
-    return true;
-  }
-  
-  if (request.action === 'setBackgroundSoundscapeVolume') {
-    try {
-      const response = await chrome.runtime.sendMessage({
-        action: 'setOffscreenVolume',
-        volume: request.volume
-      });
-      sendResponse(response);
-    } catch (error: any) {
-      sendResponse({success: false, error: error.message});
-    }
+    sendResponse({ success: true });
     return true;
   }
   
   if (request.action === 'pauseBackgroundSoundscape') {
+    await ensureOffscreen();
     try {
-      const response = await chrome.runtime.sendMessage({
-        action: 'pauseOffscreenSoundscape'
-      });
-      
-      // If successful, update overlay mute state on all tabs
-      if (response.success) {
-        await updateOverlayMuteStateOnAllTabs(true);
-      }
-      
-      sendResponse(response);
-    } catch (error: any) {
-      sendResponse({success: false, error: error.message});
+      await (chrome as any).runtime.sendMessage({ action: 'pauseOffscreenSoundscape' });
+      console.log('🎵 Sent pauseOffscreenSoundscape message to offscreen document');
+    } catch (error) {
+      console.error('🎵 Error sending pause message to offscreen:', error);
     }
+    sendResponse({ success: true });
     return true;
   }
   
   if (request.action === 'resumeBackgroundSoundscape') {
+    await ensureOffscreen();
     try {
-      const response = await chrome.runtime.sendMessage({
-        action: 'resumeOffscreenSoundscape'
-      });
-      
-      // If successful, update overlay mute state on all tabs
-      if (response.success) {
-        await updateOverlayMuteStateOnAllTabs(false);
-      }
-      
-      sendResponse(response);
-    } catch (error: any) {
-      sendResponse({success: false, error: error.message});
+      await (chrome as any).runtime.sendMessage({ action: 'resumeOffscreenSoundscape' });
+      console.log('🎵 Sent resumeOffscreenSoundscape message to offscreen document');
+    } catch (error) {
+      console.error('🎵 Error sending resume message to offscreen:', error);
     }
+    sendResponse({ success: true });
+    return true;
+  }
+  
+  if (request.action === 'setBackgroundSoundscapeVolume') {
+    await ensureOffscreen();
+    try {
+      await (chrome as any).runtime.sendMessage({
+        action: 'setOffscreenVolume',
+        volume: request.volume
+      });
+      console.log('🎵 Sent setOffscreenVolume message to offscreen document');
+    } catch (error) {
+      console.error('🎵 Error sending volume message to offscreen:', error);
+    }
+    sendResponse({ success: true });
     return true;
   }
   
   if (request.action === 'checkOffscreenExists') {
     try {
-      const exists = await chrome.offscreen.hasDocument();
+      const exists = await (chrome as any).offscreen.hasDocument();
       sendResponse({ offscreenExists: exists });
     } catch (error) {
+      console.error('Error checking offscreen document existence:', error);
       sendResponse({ offscreenExists: false });
     }
     return true;
@@ -594,4 +550,19 @@ async function updateOverlayMuteStateOnAllTabs(isMuted: boolean): Promise<void> 
   } catch (error) {
     console.error('Error updating overlay mute state on tabs:', error);
   }
-} 
+}
+
+async function ensureOffscreen() {
+  try {
+    const exists = await (chrome as any).offscreen.hasDocument();
+    if (!exists) {
+      await createOffscreenDocument();
+    }
+  } catch (error) {
+    console.error('Error ensuring offscreen document exists:', error);
+    // Try to create it anyway
+    await createOffscreenDocument();
+  }
+}
+
+// Removed duplicate message listener to avoid conflicts 

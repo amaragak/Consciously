@@ -1,20 +1,28 @@
-// Service for managing persistent audio playback via offscreen documents
+// Service for managing persistent audio playback via background script
 // This allows soundscapes to continue playing even when popup is closed
 
 export class BackgroundAudioService {
   
-  // Start playing a soundscape in the background via offscreen document
+  // Start playing a soundscape in the background via background script
   static async playBackgroundSoundscape(soundscapeUrl: string, volume: number = 0.5): Promise<{ success: boolean; error?: string }> {
     try {
-      const response = await chrome.runtime.sendMessage({
+      console.log('🎵 BackgroundAudioService: Checking if chrome.runtime is available');
+      if (typeof chrome === 'undefined' || !chrome.runtime) {
+        console.error('🎵 BackgroundAudioService: chrome.runtime is not available');
+        return { success: false, error: 'Chrome runtime not available' };
+      }
+      
+      const message = {
         action: 'playBackgroundSoundscape',
         soundscapeUrl,
         volume
-      });
+      };
       
-
+      console.log('🎵 BackgroundAudioService: Sending message:', message);
+      const response = await chrome.runtime.sendMessage(message);
       
-      return response;
+      console.log('🎵 BackgroundAudioService: Received response:', response);
+      return response || { success: false, error: 'No response received' };
     } catch (error: any) {
       console.error('Error starting background soundscape:', error);
       return { success: false, error: error.message };
