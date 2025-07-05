@@ -12,7 +12,7 @@ import SoundscapesMenu from "./components/focus-screen-menus/soundscapes-menu"
 import SiteBlockerMenu from "./components/focus-screen-menus/site-blocker-menu"
 import TabStashMenu from "./components/focus-screen-menus/tab-stash-menu"
 import CompactSettingsMenu from "./components/focus-screen-menus/compact-settings-menu"
-import { Settings, CheckCircle, NotebookText, BarChart3, XCircle, Clock, Volume2, Video, Play, Pause, Square } from "lucide-react"
+import { Settings, CheckCircle, NotebookText, BarChart3, XCircle, Clock, Volume2, VolumeX, Video, Play, Pause, Square } from "lucide-react"
 import TaskManager from "./components/task-panel/task-manager"
 import NotesOverlay from "./components/notes-panel/notes-overlay"
 import FocusStatsCompact from "./components/focus-screen-menus/focus-stats-compact"
@@ -155,8 +155,7 @@ function FocusScreenContent() {
   const [soundVolumes, setSoundVolumes] = useState<Record<string, number>>({})
 
   // Menu states - only one can be open at a time
-  const [activeTopMenu, setActiveTopMenu] = useState<string | null>(null)
-  const [showCompactSettings, setShowCompactSettings] = useState(false)
+  const [activeMenu, setActiveMenu] = useState<string | null>(null)
   const [isSettingsMinimized, setIsSettingsMinimized] = useState(false)
 
   // Site Blocker State
@@ -172,10 +171,7 @@ function FocusScreenContent() {
   const [newGroupName, setNewGroupName] = useState("")
   const [newGroupUrls, setNewGroupUrls] = useState([""])
 
-  // New states for TaskManager and NotesOverlay visibility
-  const [showTaskManager, setShowTaskManager] = useState(false)
-  const [showNotesOverlay, setShowNotesOverlay] = useState(false)
-  const [showFocusStatsPanel, setShowFocusStatsPanel] = useState(false)
+  // Calendar state
   const [showCalendar, setShowCalendar] = useState(false)
 
   const intentionInputRef = useRef<HTMLInputElement>(null)
@@ -732,17 +728,18 @@ function FocusScreenContent() {
     }
   }
 
-  const openTopMenu = (menuName: string) => {
-    setActiveTopMenu(activeTopMenu === menuName ? null : menuName)
+  const openMenu = (menuName: string) => {
+    setActiveMenu(activeMenu === menuName ? null : menuName)
   }
 
-  const closeAllTopMenus = () => {
-    setActiveTopMenu(null)
+  const closeAllMenus = () => {
+    setActiveMenu(null)
   }
+
+
 
   // Check if any menu is open to collapse break library
-  const shouldCollapseBreakLibrary =
-    activeTopMenu !== null || showCompactSettings || showTaskManager || showNotesOverlay || showFocusStatsPanel
+  const shouldCollapseBreakLibrary = activeMenu !== null
 
   const backgroundStyle = currentTheme.backgroundImage
     ? { 
@@ -810,11 +807,13 @@ function FocusScreenContent() {
         ...backgroundStyle,
       }}
     >
+
+      
       <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-12">
         <div className="fixed top-6 left-6 flex space-x-4 z-50">
           <div className="relative group">
             <Button
-              onClick={() => openTopMenu("widgets")}
+              onClick={() => openMenu("widgets")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -826,13 +825,15 @@ function FocusScreenContent() {
                 />
               </svg>
             </Button>
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Widgets
-            </div>
+            {activeMenu !== "widgets" && (
+              <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Widgets
+              </div>
+            )}
           </div>
           <div className="relative group">
             <Button
-              onClick={() => openTopMenu("soundscapes")}
+              onClick={() => openMenu("soundscapes")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -844,13 +845,15 @@ function FocusScreenContent() {
                 />
               </svg>
             </Button>
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Soundscapes
-            </div>
+            {activeMenu !== "soundscapes" && (
+              <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Soundscapes
+              </div>
+            )}
           </div>
           <div className="relative group">
             <Button
-              onClick={() => openTopMenu("tabStash")}
+              onClick={() => openMenu("tabStash")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -862,13 +865,15 @@ function FocusScreenContent() {
                 />
               </svg>
             </Button>
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Tab Stash
-            </div>
+            {activeMenu !== "tabStash" && (
+              <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Tab Stash
+              </div>
+            )}
           </div>
           <div className="relative group">
             <Button
-              onClick={() => openTopMenu("siteBlocker")}
+              onClick={() => openMenu("siteBlocker")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -880,10 +885,13 @@ function FocusScreenContent() {
                 />
               </svg>
             </Button>
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Site Blocker
-            </div>
+            {activeMenu !== "siteBlocker" && (
+              <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Site Blocker
+              </div>
+            )}
           </div>
+
         </div>
         <div className="fixed top-6 right-6 z-50 flex gap-4">
           <div className="relative group">
@@ -895,9 +903,11 @@ function FocusScreenContent() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </Button>
-            <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Calendar
-            </div>
+            {!showCalendar && (
+              <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Calendar
+              </div>
+            )}
             {showCalendar && (
               <div className="absolute top-full right-0 mt-2 z-50">
                 <Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />
@@ -907,20 +917,22 @@ function FocusScreenContent() {
           <div className="relative group">
             <Button
               ref={focusStatsButtonRef}
-              onClick={() => setShowFocusStatsPanel(!showFocusStatsPanel)}
+              onClick={() => openMenu("focusStats")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <BarChart3 className="w-6 h-6" />
             </Button>
-            <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              {mode === "FOCUS" ? "Focus Stats" : "Break Stats"}
-            </div>
-            {showFocusStatsPanel && (
+            {activeMenu !== "focusStats" && (
+              <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                {mode === "FOCUS" ? "Focus Stats" : "Break Stats"}
+              </div>
+            )}
+            {activeMenu === "focusStats" && (
               <div className="absolute top-full right-0 mt-2 z-50">
                 {mode === "FOCUS" ? (
-                  <FocusStatsCompact isOpen={showFocusStatsPanel} onClose={() => setShowFocusStatsPanel(false)} />
+                  <FocusStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
                 ) : (
-                  <BreakStatsCompact isOpen={showFocusStatsPanel} onClose={() => setShowFocusStatsPanel(false)} />
+                  <BreakStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
                 )}
               </div>
             )}
@@ -1155,43 +1167,107 @@ function FocusScreenContent() {
           </div>
         </div>
 
-        <div className="fixed bottom-6 left-6 z-50">
+        <div className="fixed bottom-6 left-6 z-50 flex gap-4">
           <div className="relative group">
             <Button
-              onClick={() => setShowCompactSettings(!showCompactSettings)}
+              onClick={() => openMenu("compactSettings")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
             </Button>
-            <div className="absolute bottom-full left-9/20 transform -translate-x-9/20 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Background Image
-            </div>
+            {activeMenu !== "compactSettings" && (
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Background Image
+              </div>
+            )}
+          </div>
+          
+          <div className="relative group">
+            <Button
+              onClick={() => openMenu("soundscapes")}
+              className={`bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${
+                userData.activeSound ? 'p-3 flex items-center gap-2' : 'p-4'
+              }`}
+            >
+              <div className="relative group/music">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
+                  />
+                </svg>
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover/music:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
+                  Sounds menu
+                </div>
+              </div>
+              {userData.activeSound && (
+                <>
+                  <div className="relative group/soundname">
+                    <span className="text-sm font-medium truncate max-w-24">
+                      {userData.activeSound}
+                    </span>
+                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover/soundname:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
+                      Sounds menu
+                    </div>
+                  </div>
+                  <div className="relative group/mute">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        userData.toggleSoundMute();
+                      }}
+                      className="p-1 rounded-lg hover:bg-white/20 transition-colors"
+                    >
+                      {userData.soundMuted ? (
+                        <VolumeX className="w-4 h-4" />
+                      ) : (
+                        <Volume2 className="w-4 h-4" />
+                      )}
+                    </button>
+                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover/mute:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
+                      {userData.soundMuted ? 'Unmute' : 'Mute'}
+                    </div>
+                  </div>
+                </>
+              )}
+            </Button>
+            {!userData.activeSound && activeMenu !== "soundscapes" && (
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
+                Ambient Sounds
+              </div>
+            )}
           </div>
         </div>
         <div className="fixed right-6 bottom-6 z-30 flex gap-4">
           <div className="relative group">
             <Button
-              onClick={() => setShowNotesOverlay(!showNotesOverlay)}
+              onClick={() => openMenu("notesOverlay")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <NotebookText className="w-6 h-6" />
             </Button>
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Notes
-            </div>
+            {activeMenu !== "notesOverlay" && (
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Notes
+              </div>
+            )}
           </div>
           <div className="relative group">
             <Button
-              onClick={() => setShowTaskManager(!showTaskManager)}
+              onClick={() => openMenu("taskManager")}
               className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <CheckCircle className="w-6 h-6" />
             </Button>
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Tasks
-            </div>
+            {activeMenu !== "taskManager" && (
+              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                Tasks
+              </div>
+            )}
           </div>
         </div>
         {mode === "BREAK" && (
@@ -1300,7 +1376,7 @@ function FocusScreenContent() {
         )}
         <FocusSettingsPanel
           isOpen={false}
-          onClose={() => setShowCompactSettings(false)}
+          onClose={() => setActiveMenu(null)}
           soundscapes={soundscapes}
           selectedSoundscape={selectedSoundscape}
           onSoundscapeChange={setSelectedSoundscape}
@@ -1310,10 +1386,10 @@ function FocusScreenContent() {
           blurBackground={false}
           onBlurBackgroundToggle={() => {}}
         />
-        <WidgetsMenu isOpen={activeTopMenu === "widgets"} onClose={closeAllTopMenus} />
+        <WidgetsMenu isOpen={activeMenu === "widgets"} onClose={closeAllMenus} />
         <SoundscapesMenu
-          isOpen={activeTopMenu === "soundscapes"}
-          onClose={closeAllTopMenus}
+          isOpen={activeMenu === "soundscapes"}
+          onClose={closeAllMenus}
           soundEnabled={userData.soundEnabled}
           activeSound={userData.activeSound}
           onToggleSound={userData.toggleSound}
@@ -1321,13 +1397,13 @@ function FocusScreenContent() {
           onClearActiveSound={userData.clearActiveSound}
         />
         <SiteBlockerMenu
-          isOpen={activeTopMenu === "siteBlocker"}
-          onClose={closeAllTopMenus}
+          isOpen={activeMenu === "siteBlocker"}
+          onClose={closeAllMenus}
         />
-        <TabStashMenu isOpen={activeTopMenu === "tabStash"} onClose={closeAllTopMenus} />
+        <TabStashMenu isOpen={activeMenu === "tabStash"} onClose={closeAllMenus} />
         <CompactSettingsMenu
-          isOpen={showCompactSettings}
-          onClose={() => setShowCompactSettings(false)}
+          isOpen={activeMenu === "compactSettings"}
+          onClose={() => setActiveMenu(null)}
           isMinimized={isSettingsMinimized}
           onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
           soundscapes={soundscapes}
@@ -1336,8 +1412,8 @@ function FocusScreenContent() {
           currentTheme={theme.currentTheme}
           onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
         />
-        <TaskManager isOpen={showTaskManager} onClose={() => setShowTaskManager(false)} />
-        <NotesOverlay isOpen={showNotesOverlay} onClose={() => setShowNotesOverlay(false)} />
+        <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
+        <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20">
           <p className="text-white/70 italic text-lg text-center font-['Poppins']">
             "I'm connected to my why and focused on the next step."

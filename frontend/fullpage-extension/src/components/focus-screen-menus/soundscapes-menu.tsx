@@ -417,22 +417,6 @@ const SoundscapesPanel = ({
                 Ambient Sounds
               </CardTitle>
               <div className="flex items-center space-x-2">
-                {onToggleSoundEnabled && (
-                  <button 
-                    onClick={onToggleSoundEnabled}
-                    className={`p-2 rounded-xl transition-all duration-200 ${
-                      soundEnabled 
-                        ? 'bg-indigo-100 text-indigo-700 shadow-md' 
-                        : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
-                    }`}
-                    aria-label={soundEnabled ? 'Disable sound' : 'Enable sound'}
-                  >
-                    {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-                  </button>
-                )}
-                <span className="text-xs text-slate-600">
-                  {activeSound ? '1 active' : 'none active'}
-                </span>
                 <button
                   onClick={onClose}
                   className="p-1 hover:bg-gray-100 rounded-lg transition-colors duration-200"
