@@ -13,6 +13,9 @@ interface LightDarkContextType {
   selectedColor: string;
   selectedBorderColor: string;
   selectedTextColor: string;
+  hoverBackgroundColor: string;
+  menuButtonColor: string;
+  menuButtonHoverColor: string;
 }
 
 const LightDarkContext = createContext<LightDarkContextType | undefined>(undefined);
@@ -34,6 +37,9 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
   const selectedColor = light ? '#dbeafe' : '#1e3a8a';
   const selectedBorderColor = light ? 'black' : '#3b82f6';
   const selectedTextColor = light ? 'black' : '#ffffff';
+  const hoverBackgroundColor = light ? 'rgba(255, 255, 255, 0.77)' : 'rgba(0, 0, 0, 0.88)';
+  const menuButtonColor = light ? 'rgba(255, 255, 255, 0.67)' : 'rgba(0, 0, 0, 0.42)';
+  const menuButtonHoverColor = light ? 'rgba(255, 255, 255, 0.50)' : 'rgba(0, 0, 0, 0.67)';
 
   const value = {
     light,
@@ -47,7 +53,10 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
     scrollBarColor,
     selectedColor,
     selectedBorderColor,
-    selectedTextColor
+    selectedTextColor,
+    hoverBackgroundColor,
+    menuButtonColor,
+    menuButtonHoverColor
   };
 
   return (

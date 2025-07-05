@@ -21,6 +21,7 @@ import BreakStatsCompact from "./components/focus-screen-menus/break-stats-compa
 import Calendar from "./components/calendar/calendar"
 import { useAuth } from "./context/auth-context"
 import { useTheme } from "./hooks/useTheme"
+import { useLightDarkMode } from "./context/light-dark-context"
 import { useUserData } from "./hooks/useUserData"
 import { MediaPlayerService } from "./services/MediaPlayerService"
 import { useSessionTracking } from "./hooks/use-session-tracking"
@@ -97,6 +98,7 @@ function FocusScreenContent() {
   const { getCurrentTask, addTask } = useTaskContext()
   const theme = useTheme()
   const currentTheme = theme.getCurrentTheme()
+  const { textColor, cardColor, borderColor, hoverBackgroundColor, menuButtonColor, menuButtonHoverColor } = useLightDarkMode()
   const userData = useUserData()
   const [imageLoaded, setImageLoaded] = useState(false)
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS")
@@ -830,7 +832,18 @@ function FocusScreenContent() {
             <Button
               ref={widgetsButtonRef}
               onClick={() => openMenu("widgets")}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -852,7 +865,18 @@ function FocusScreenContent() {
             <Button
               ref={tabStashButtonRef}
               onClick={() => openMenu("tabStash")}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -873,7 +897,18 @@ function FocusScreenContent() {
             <Button
               ref={siteBlockerButtonRef}
               onClick={() => openMenu("siteBlocker")}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -897,7 +932,18 @@ function FocusScreenContent() {
             <Button
               ref={calendarButtonRef}
               onClick={() => setShowCalendar(!showCalendar)}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -918,7 +964,18 @@ function FocusScreenContent() {
             <Button
               ref={focusStatsButtonRef}
               onClick={() => openMenu("focusStats")}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <BarChart3 className="w-6 h-6" />
             </Button>
@@ -1015,16 +1072,16 @@ function FocusScreenContent() {
                   <div className="flex gap-6 mb-6">
                     <button
                       onClick={handleAudioButtonClick}
-                      className={`text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
-                        selectedMediaType === 'audio' ? 'bg-white/40 scale-110' : 'bg-white/20 hover:bg-white/30'
+                      className={`bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
+                        selectedMediaType === 'audio' ? 'scale-110 bg-white/30' : ''
                       }`}
                     >
                       <Volume2 className="w-7 h-7" />
                     </button>
                     <button
                       onClick={handleVideoButtonClick}
-                      className={`text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
-                        selectedMediaType === 'video' ? 'bg-white/40 scale-110' : 'bg-white/20 hover:bg-white/30'
+                      className={`bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
+                        selectedMediaType === 'video' ? 'scale-110 bg-white/30' : ''
                       }`}
                     >
                       <Video className="w-7 h-7" />
@@ -1172,7 +1229,18 @@ function FocusScreenContent() {
             <Button
               ref={compactSettingsButtonRef}
               onClick={() => openMenu("compactSettings")}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1180,7 +1248,7 @@ function FocusScreenContent() {
             </Button>
             {activeMenu !== "compactSettings" && (
               <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-                Background Image
+                Theme
               </div>
             )}
           </div>
@@ -1189,7 +1257,18 @@ function FocusScreenContent() {
             <Button
               ref={soundscapesButtonRef}
               onClick={() => openMenu("soundscapes")}
-              className={`bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className={`rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${
                 userData.activeSound ? 'p-3 flex items-center gap-2' : 'p-4'
               }`}
             >
@@ -1248,7 +1327,18 @@ function FocusScreenContent() {
           <div className="relative group">
             <Button
               onClick={() => openMenu("notesOverlay")}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <NotebookText className="w-6 h-6" />
             </Button>
@@ -1261,7 +1351,18 @@ function FocusScreenContent() {
           <div className="relative group">
             <Button
               onClick={() => openMenu("taskManager")}
-              className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+              style={{
+                backgroundColor: menuButtonColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = menuButtonColor;
+              }}
+              className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
             >
               <CheckCircle className="w-6 h-6" />
             </Button>
@@ -1279,7 +1380,18 @@ function FocusScreenContent() {
                 <div className="relative group">
                   <button
                     onClick={toggleBreakLibrary}
-                    className="bg-white hover:bg-gray-100 text-gray-800 rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
+                    style={{
+                      backgroundColor: cardColor,
+                      color: textColor,
+                      borderColor: borderColor
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = hoverBackgroundColor;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = cardColor;
+                    }}
+                    className="rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
                   >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

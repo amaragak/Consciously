@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { X, ChevronLeft, ChevronRight, Volume2, Video } from "lucide-react"
 import { BreaksService, BreakActivity } from "../../services/BreaksService"
 import { generateVideoUrl, generateAudioUrl } from "../../lib/utils"
+import { useLightDarkMode } from "../../context/light-dark-context"
 
 export interface Break {
   id: string
@@ -33,6 +34,7 @@ const BREAK_TYPES = ['All', 'Mindfulness', 'Creative', 'Reset', 'Physical']
 const ITEMS_PER_PAGE = 8
 
 export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selectedBreak, shouldCollapse }: BreakLibraryProps) {
+  const { textColor, cardColor, borderColor, textSecondaryColor, subCardColor, selectedColor } = useLightDarkMode()
   const [breaks, setBreaks] = useState<Break[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedFilter, setSelectedFilter] = useState('All')
@@ -148,15 +150,32 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
       isOpen ? 'translate-x-0' : '-translate-x-full'
     } ${shouldCollapse ? 'scale-75 opacity-50' : ''}`}>
       <div className="w-80">
-        <div className="bg-white rounded-r-3xl p-6 shadow-2xl relative max-h-[80vh] overflow-hidden flex flex-col">
+        <div 
+          style={{
+            backgroundColor: cardColor,
+            color: textColor,
+            borderColor: borderColor
+          }}
+          className="rounded-r-3xl p-6 shadow-2xl relative max-h-[80vh] overflow-hidden flex flex-col"
+        >
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-900">Break Library</h2>
+            <h2 
+              style={{ color: textColor }}
+              className="text-xl font-bold"
+            >
+              Break Library
+            </h2>
             <button
               onClick={onToggle}
-              className="bg-gray-100 rounded-full w-8 h-8 flex items-center justify-center hover:bg-gray-200 transition-colors"
+              style={{
+                backgroundColor: cardColor,
+                color: textColor,
+                borderColor: borderColor
+              }}
+              className="rounded-full w-8 h-8 flex items-center justify-center transition-colors"
             >
-              <X className="w-4 h-4 text-gray-600" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -166,13 +185,11 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
               <button
                 key={type}
                 onClick={() => handleFilterChange(type)}
-                className={`
-                  px-3 py-1 rounded-full text-xs font-medium transition-all duration-300 text-white
-                  ${selectedFilter === type 
-                    ? `${getFilterButtonColor(type)} scale-105 shadow-md` 
-                    : 'bg-gray-300 hover:bg-gray-400'
-                  }
-                `}
+                style={{
+                  backgroundColor: selectedFilter === type ? selectedColor : subCardColor,
+                  color: textColor
+                }}
+                className="px-3 py-1 rounded-full text-xs font-medium transition-all duration-300 scale-105 shadow-md"
               >
                 {type}
               </button>
@@ -183,7 +200,7 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
           <div className="flex-1 overflow-y-auto">
             {loading ? (
               <div className="text-center py-8">
-                <div className="text-gray-500">Loading breaks...</div>
+                <div style={{ color: textSecondaryColor }}>Loading breaks...</div>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 mb-4">
@@ -223,24 +240,29 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-200">
+              <div 
+                style={{ borderColor: borderColor }}
+                className="flex items-center justify-between mt-4 pt-4 border-t"
+              >
                 <button
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage === 1}
-                  className="flex items-center gap-1 px-3 py-1 text-sm text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed hover:text-gray-800"
+                  style={{ color: textSecondaryColor }}
+                  className="flex items-center gap-1 px-3 py-1 text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-80"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   Previous
                 </button>
                 
-                <span className="text-sm text-gray-600">
+                <span style={{ color: textSecondaryColor }} className="text-sm">
                   Page {currentPage} of {totalPages}
                 </span>
                 
                 <button
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage === totalPages}
-                  className="flex items-center gap-1 px-3 py-1 text-sm text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed hover:text-gray-800"
+                  style={{ color: textSecondaryColor }}
+                  className="flex items-center gap-1 px-3 py-1 text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-80"
                 >
                   Next
                   <ChevronRight className="w-4 h-4" />
