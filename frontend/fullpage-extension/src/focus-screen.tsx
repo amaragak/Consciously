@@ -24,6 +24,7 @@ import { useTheme } from "./hooks/useTheme"
 import { useUserData } from "./hooks/useUserData"
 import { MediaPlayerService } from "./services/MediaPlayerService"
 import { useSessionTracking } from "./hooks/use-session-tracking"
+import { purposeQuotes } from './lib/constants'
 
 type FocusMode = "FOCUS" | "BREAK"
 
@@ -1460,7 +1461,7 @@ function FocusScreenContent() {
         <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20">
           <p className="text-white/70 italic text-lg text-center font-['Poppins']">
-            "I'm connected to my why and focused on the next step."
+            {purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)]}
           </p>
         </div>
         {showMediaTypeSelection && selectedBreak && (
