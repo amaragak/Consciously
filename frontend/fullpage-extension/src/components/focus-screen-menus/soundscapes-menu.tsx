@@ -363,7 +363,7 @@ const SoundscapesPanel = ({
   onToggleSoundEnabled, 
   onClearActiveSound 
 }: SoundscapesMenuProps) => {
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<keyof typeof soundCategories>('original');
   const mediaUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
 
   if (!isOpen) return null;
@@ -378,114 +378,102 @@ const SoundscapesPanel = ({
         // Fallback to just the name if no path provided
         await onToggleSound(soundName);
       }
-      setSelectedCategory(null); // Go back to folder view after selection
     }
   };
 
-  const renderSoundGrid = (categorySounds: any[]) => (
-    <div className="grid grid-cols-2 gap-3">
-      {categorySounds.map((sound) => {
-        const isActive = activeSound === sound.name;
-        const soundPath = sound.path || null;
-        
-        return (
-          <button
-            key={sound.name}
-            onClick={() => handleSoundSelect(sound.name, soundPath)}
-            className={`p-4 rounded-2xl transition-all duration-200 text-center ${
-              isActive
-                ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-lg scale-105'
-                : 'bg-white border border-slate-200 text-slate-700 hover:shadow-md hover:scale-102'
-            }`}
-          >
-            <div className="text-2xl mb-2">{getSoundEmoji(sound.name, selectedCategory || '')}</div>
-            <div className="font-medium text-sm">{sound.name}</div>
-          </button>
-        );
-      })}
-    </div>
-  );
+  return (
+    <div className="fixed bottom-20 left-6 z-50">
+      <div className="max-w-sm bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden" style={{ height: '400px' }}>
+        {/* Sticky Header */}
+        <div className="sticky top-0 bg-white rounded-t-2xl border-b border-gray-200 p-4">
+          {/* Close button */}
+          <div className="flex justify-end mb-3">
+            <button
+              onClick={onClose}
+              className="bg-gray-100 hover:bg-gray-200 rounded-full p-1.5 transition-colors"
+            >
+              <svg className="w-3 h-3 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
 
-  // Main Soundscapes Card
-  if (!selectedCategory) {
-    return (
-      <div className="fixed top-20 left-6 z-40">
-        <Card className="w-full max-w-md mx-auto bg-white rounded-2xl border border-gray-200 shadow-none">
-          <CardHeader className="pb-4 px-6 pt-6">
-            <div className="flex justify-between items-center">
-              <CardTitle className="text-2xl font-bold text-gray-900 font-sans">
-                Ambient Sounds
-              </CardTitle>
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={onClose}
-                  className="p-1 hover:bg-gray-100 rounded-lg transition-colors duration-200"
-                >
-                  <X className="w-5 h-5 text-gray-600" />
-                </button>
-              </div>
-            </div>
-          </CardHeader>
+          <h2 className="text-lg font-bold mb-4 text-gray-900">Ambient Sounds</h2>
           
-          <CardContent className="px-6 pb-6">
-            <div className="grid grid-cols-2 gap-3">
-              {Object.entries(soundCategories).map(([categoryKey, category]) => (
+          {/* Category Selection */}
+          <div className="mb-4">
+            <div className="flex gap-2 overflow-x-auto overflow-y-hidden pb-2" style={{
+              scrollbarWidth: 'thin',
+              scrollbarColor: '#d1d5db #f3f4f6'
+            }}>
+              {Object.entries(soundCategories).map(([key, category]) => (
                 <button
-                  key={categoryKey}
-                  onClick={() => setSelectedCategory(categoryKey)}
-                  className="relative p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm transition-all duration-200"
+                  key={key}
+                  onClick={() => setSelectedCategory(key as keyof typeof soundCategories)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    selectedCategory === key
+                      ? 'bg-blue-100 text-blue-700 border border-blue-200'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
                 >
-                  <div className="text-center">
-                    <div className="text-3xl mb-2">{category.icon}</div>
-                    <div className="text-sm font-medium text-slate-700">
-                      {category.name}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-1">
-                      {category.sounds.length} sounds
-                    </div>
-                  </div>
+                  <span>{category.icon}</span>
+                  <span>{category.name}</span>
                 </button>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // Category Detail Card
-  const currentCategory = soundCategories[selectedCategory as keyof typeof soundCategories];
-
-  return (
-    <div className="fixed top-20 left-6 z-40">
-      <Card className="w-full max-w-md mx-auto bg-white rounded-2xl border border-gray-200 shadow-none">
-        <CardHeader className="pb-4 px-6 pt-6">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSelectedCategory(null)}
-              className="p-1 hover:bg-gray-100 rounded-lg transition-colors duration-200"
-            >
-              <ChevronLeft className="w-5 h-5 text-gray-600" />
-            </button>
-            <div className="flex items-center gap-2">
-              <span className="text-lg">{currentCategory?.icon}</span>
-              <CardTitle className="text-2xl font-bold text-gray-900 font-sans">
-                {currentCategory?.name} Sounds
-              </CardTitle>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-1 hover:bg-gray-100 rounded-lg transition-colors duration-200 ml-auto"
-            >
-              <X className="w-5 h-5 text-gray-600" />
-            </button>
           </div>
-        </CardHeader>
-        
-        <CardContent className="px-6 pb-6">
-          {renderSoundGrid(currentCategory?.sounds || [])}
-        </CardContent>
-      </Card>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="p-4 overflow-y-auto overflow-x-hidden" style={{ 
+          height: 'calc(400px - 140px)',
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#d1d5db #f3f4f6'
+        }}>
+          {/* Sound Grid */}
+          <div className="grid grid-cols-3 gap-2">
+            {soundCategories[selectedCategory].sounds.map((sound) => {
+              const isSelected = activeSound === sound.name;
+              const soundPath = sound.path || undefined;
+              
+              return (
+                <button
+                  key={sound.name}
+                  onClick={() => handleSoundSelect(sound.name, soundPath)}
+                  className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
+                    isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'hover:scale-105'
+                  }`}
+                >
+                  {/* Background Preview */}
+                  <div className="w-full h-16 bg-gradient-to-br from-slate-100 to-slate-200 relative flex items-center justify-center">
+                    {/* Sound icon/emoji */}
+                    <div className="text-lg">
+                      {getSoundEmoji(sound.name, selectedCategory)}
+                    </div>
+                    
+                    {/* Overlay for better text visibility */}
+                    <div className="absolute inset-0 bg-black/10 group-hover:bg-black/5 transition-colors" />
+                    
+                    {/* Sound name */}
+                    <div className="absolute bottom-0 left-0 right-0 p-1.5 bg-gradient-to-t from-black/70 to-transparent">
+                      <p className="text-white text-xs font-medium truncate leading-tight">{sound.name}</p>
+                    </div>
+                  </div>
+                  
+                  {/* Selected indicator */}
+                  {isSelected && (
+                    <div className="absolute top-1 right-1 w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center">
+                      <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
