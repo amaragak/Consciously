@@ -13,6 +13,7 @@ import SiteBlockerMenu from "./components/focus-screen-menus/site-blocker-menu"
 import TabStashMenu from "./components/focus-screen-menus/tab-stash-menu"
 import CompactSettingsMenu from "./components/focus-screen-menus/compact-settings-menu"
 import { Settings, CheckCircle, NotebookText, BarChart3, XCircle, Clock, Volume2, VolumeX, Video, Play, Pause, Square } from "lucide-react"
+import { Menu } from "./components/ui/menu"
 import TaskManager from "./components/task-panel/task-manager"
 import NotesOverlay from "./components/notes-panel/notes-overlay"
 import FocusStatsCompact from "./components/focus-screen-menus/focus-stats-compact"
@@ -908,11 +909,13 @@ function FocusScreenContent() {
                 Calendar
               </div>
             )}
-            {showCalendar && (
-              <div className="absolute top-full right-0 mt-2 z-50">
-                <Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />
-              </div>
-            )}
+            <Menu 
+              isOpen={showCalendar} 
+              onClose={() => setShowCalendar(false)}
+              className="absolute top-full right-0 mt-2 z-50"
+            >
+              <Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />
+            </Menu>
           </div>
           <div className="relative group">
             <Button
@@ -927,15 +930,17 @@ function FocusScreenContent() {
                 {mode === "FOCUS" ? "Focus Stats" : "Break Stats"}
               </div>
             )}
-            {activeMenu === "focusStats" && (
-              <div className="absolute top-full right-0 mt-2 z-50">
-                {mode === "FOCUS" ? (
-                  <FocusStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
-                ) : (
-                  <BreakStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
-                )}
-              </div>
-            )}
+            <Menu 
+              isOpen={activeMenu === "focusStats"} 
+              onClose={() => setActiveMenu(null)}
+              className="absolute top-full right-0 mt-2 z-50"
+            >
+              {mode === "FOCUS" ? (
+                <FocusStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
+              ) : (
+                <BreakStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
+              )}
+            </Menu>
           </div>
         </div>
         <div className="text-center relative z-20">
@@ -1386,34 +1391,69 @@ function FocusScreenContent() {
           blurBackground={false}
           onBlurBackgroundToggle={() => {}}
         />
-        <WidgetsMenu isOpen={activeMenu === "widgets"} onClose={closeAllMenus} />
-        <SoundscapesMenu
-          isOpen={activeMenu === "soundscapes"}
+        <Menu 
+          isOpen={activeMenu === "widgets"} 
           onClose={closeAllMenus}
-          soundEnabled={userData.soundEnabled}
-          activeSound={userData.activeSound}
-          onToggleSound={userData.toggleSound}
-          onToggleSoundEnabled={userData.toggleSoundMute}
-          onClearActiveSound={userData.clearActiveSound}
-        />
-        <SiteBlockerMenu
-          isOpen={activeMenu === "siteBlocker"}
+        >
+          <WidgetsMenu isOpen={activeMenu === "widgets"} onClose={closeAllMenus} />
+        </Menu>
+        <Menu 
+          isOpen={activeMenu === "soundscapes"} 
           onClose={closeAllMenus}
-        />
-        <TabStashMenu isOpen={activeMenu === "tabStash"} onClose={closeAllMenus} />
-        <CompactSettingsMenu
-          isOpen={activeMenu === "compactSettings"}
+        >
+          <SoundscapesMenu
+            isOpen={activeMenu === "soundscapes"}
+            onClose={closeAllMenus}
+            soundEnabled={userData.soundEnabled}
+            activeSound={userData.activeSound}
+            onToggleSound={userData.toggleSound}
+            onToggleSoundEnabled={userData.toggleSoundMute}
+            onClearActiveSound={userData.clearActiveSound}
+          />
+        </Menu>
+        <Menu 
+          isOpen={activeMenu === "siteBlocker"} 
+          onClose={closeAllMenus}
+        >
+          <SiteBlockerMenu
+            isOpen={activeMenu === "siteBlocker"}
+            onClose={closeAllMenus}
+          />
+        </Menu>
+        <Menu 
+          isOpen={activeMenu === "tabStash"} 
+          onClose={closeAllMenus}
+        >
+          <TabStashMenu isOpen={activeMenu === "tabStash"} onClose={closeAllMenus} />
+        </Menu>
+        <Menu 
+          isOpen={activeMenu === "compactSettings"} 
           onClose={() => setActiveMenu(null)}
-          isMinimized={isSettingsMinimized}
-          onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
-          soundscapes={soundscapes}
-          selectedSoundscape={selectedSoundscape}
-          onSoundscapeChange={setSelectedSoundscape}
-          currentTheme={theme.currentTheme}
-          onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
-        />
-        <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
-        <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
+        >
+          <CompactSettingsMenu
+            isOpen={activeMenu === "compactSettings"}
+            onClose={() => setActiveMenu(null)}
+            isMinimized={isSettingsMinimized}
+            onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
+            soundscapes={soundscapes}
+            selectedSoundscape={selectedSoundscape}
+            onSoundscapeChange={setSelectedSoundscape}
+            currentTheme={theme.currentTheme}
+            onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
+          />
+        </Menu>
+        <Menu 
+          isOpen={activeMenu === "taskManager"} 
+          onClose={() => setActiveMenu(null)}
+        >
+          <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
+        </Menu>
+        <Menu 
+          isOpen={activeMenu === "notesOverlay"} 
+          onClose={() => setActiveMenu(null)}
+        >
+          <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
+        </Menu>
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20">
           <p className="text-white/70 italic text-lg text-center font-['Poppins']">
             "I'm connected to my why and focused on the next step."
