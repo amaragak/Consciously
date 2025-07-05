@@ -755,8 +755,8 @@ function FocusScreenContent() {
     setActiveMenu(null)
   }
 
-  // Check if any menu is open to collapse break library
-  const shouldCollapseBreakLibrary = activeMenu !== null
+  // Check if any menu is open to collapse break library (but not break stats)
+  const shouldCollapseBreakLibrary = activeMenu !== null && activeMenu !== "focusStats"
 
   const backgroundStyle = currentTheme.backgroundImage
     ? { 
@@ -991,7 +991,11 @@ function FocusScreenContent() {
                 buttonRef={focusStatsButtonRef}
               />
             ) : (
-              <BreakStatsCompact isOpen={activeMenu === "focusStats"} onClose={() => setActiveMenu(null)} />
+              <BreakStatsCompact 
+                isOpen={activeMenu === "focusStats"} 
+                onClose={() => setActiveMenu(null)}
+                buttonRef={focusStatsButtonRef}
+              />
             )}
           </div>
         </div>
