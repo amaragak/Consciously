@@ -1469,8 +1469,8 @@ function FocusScreenContent() {
         <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
         <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20">
-          <p className="text-white/70 italic text-lg text-center font-['Poppins']">
-            {randomQuote}
+          <p className="text-white italic text-lg text-center font-['Poppins']">
+            "{randomQuote}"
           </p>
         </div>
         {showMediaTypeSelection && selectedBreak && (
