@@ -1436,27 +1436,17 @@ function FocusScreenContent() {
           }
           buttonRef={tabStashButtonRef}
         />
-        <Menu 
-          isOpen={activeMenu === "compactSettings"} 
+        <CompactSettingsMenu
+          isOpen={activeMenu === "compactSettings"}
           onClose={() => setActiveMenu(null)}
-          title="Background Theme"
-          content={
-            <CompactSettingsMenu
-              isOpen={activeMenu === "compactSettings"}
-              onClose={() => setActiveMenu(null)}
-              isMinimized={isSettingsMinimized}
-              onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
-              soundscapes={soundscapes}
-              selectedSoundscape={selectedSoundscape}
-              onSoundscapeChange={setSelectedSoundscape}
-              currentTheme={theme.currentTheme}
-              onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
-            />
-          }
-          position="bottom-left"
+          isMinimized={isSettingsMinimized}
+          onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
+          soundscapes={soundscapes}
+          selectedSoundscape={selectedSoundscape}
+          onSoundscapeChange={setSelectedSoundscape}
+          currentTheme={theme.currentTheme}
+          onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
           buttonRef={compactSettingsButtonRef}
-          fixedHeight={true}
-          fixedWidth={true}
         />
         <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
         <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />

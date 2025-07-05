@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { themes, themeCategories, ThemeType } from '../../hooks/useTheme';
+import { Menu } from '../ui/menu';
 
 interface CompactSettingsMenuProps {
   isOpen: boolean
@@ -11,10 +12,10 @@ interface CompactSettingsMenuProps {
   onSoundscapeChange: (soundscape: string) => void
   currentTheme: string
   onThemeChange: (theme: string) => void
+  buttonRef?: React.RefObject<HTMLElement>
 }
 
-function BackgroundImageMenu({ onClose, currentTheme, onThemeChange }: { 
-  onClose: () => void
+function BackgroundImageMenu({ currentTheme, onThemeChange }: { 
   currentTheme: string
   onThemeChange: (theme: string) => void
 }) {
@@ -92,19 +93,44 @@ function BackgroundImageMenu({ onClose, currentTheme, onThemeChange }: {
   );
 }
 
+function ThemeHeaderControls() {
+  const [mode, setMode] = useState<'light' | 'dark'>('light');
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs font-medium text-gray-700">Light</span>
+      <button
+        className={`w-10 h-6 flex items-center rounded-full p-1 transition-colors duration-200 ${mode === 'dark' ? 'bg-gray-800' : 'bg-gray-300'}`}
+        onClick={() => setMode(mode === 'light' ? 'dark' : 'light')}
+        aria-label="Toggle light/dark mode"
+      >
+        <span
+          className={`w-4 h-4 rounded-full bg-white shadow-md transform transition-transform duration-200 ${mode === 'dark' ? 'translate-x-4' : ''}`}
+        />
+      </button>
+      <span className="text-xs font-medium text-gray-700">Dark</span>
+    </div>
+  );
+}
+
 export default function CompactSettingsMenu({
   isOpen,
   onClose,
   currentTheme,
   onThemeChange,
+  buttonRef,
 }: CompactSettingsMenuProps) {
   if (!isOpen) return null
 
   return (
-    <BackgroundImageMenu 
-      onClose={onClose} 
-      currentTheme={currentTheme}
-      onThemeChange={onThemeChange}
+    <Menu
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Theme"
+      content={<BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />}
+      headerControls={<ThemeHeaderControls />}
+      fixedWidth={true}
+      buttonRef={buttonRef}
+      position="bottom-left"
     />
-  )
+  );
 }
