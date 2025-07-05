@@ -1,0 +1,66 @@
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+
+interface LightDarkContextType {
+  light: boolean;
+  toggleMode: () => void;
+  textColor: string;
+  textSecondaryColor: string;
+  cardColor: string;
+  subCardColor: string;
+  sideBarColor: string;
+  borderColor: string;
+  scrollBarColor: string;
+  selectedColor: string;
+  selectedBorderColor: string;
+  selectedTextColor: string;
+}
+
+const LightDarkContext = createContext<LightDarkContextType | undefined>(undefined);
+
+export function LightDarkProvider({ children }: { children: ReactNode }) {
+  const [light, setLight] = useState(false);
+
+  const toggleMode = () => {
+    setLight(!light);
+  };
+
+  const textColor = light ? 'black' : 'white';
+  const textSecondaryColor = light ? '#6b7280' : '#9ca3af';
+  const cardColor = light ? 'rgba(255, 255, 255, 0.93)' : 'rgba(0, 0, 0, 0.67)';
+  const subCardColor = light ? '#e5e7eb' : '#4b5563';
+  const sideBarColor = light ? '#f8fafc' : '#1f2937';
+  const borderColor = light ? '#e5e7eb' : '#374151';
+  const scrollBarColor = light ? '#d1d5db #f3f4f6' : '#6b7280 #374151';
+  const selectedColor = light ? '#dbeafe' : '#1e3a8a';
+  const selectedBorderColor = light ? 'black' : '#3b82f6';
+  const selectedTextColor = light ? 'black' : '#ffffff';
+
+  const value = {
+    light,
+    toggleMode,
+    textColor,
+    textSecondaryColor,
+    cardColor,
+    subCardColor,
+    sideBarColor,
+    borderColor,
+    scrollBarColor,
+    selectedColor,
+    selectedBorderColor,
+    selectedTextColor
+  };
+
+  return (
+    <LightDarkContext.Provider value={value}>
+      {children}
+    </LightDarkContext.Provider>
+  );
+}
+
+export function useLightDarkMode() {
+  const context = useContext(LightDarkContext);
+  if (context === undefined) {
+    throw new Error('useLightDarkMode must be used within a LightDarkProvider');
+  }
+  return context;
+} 

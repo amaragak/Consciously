@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { themes, themeCategories, ThemeType } from '../../hooks/useTheme';
+import { useLightDarkMode } from '../../context/light-dark-context';
 import { Menu } from '../ui/menu';
 
 interface CompactSettingsMenuProps {
@@ -20,6 +21,7 @@ function BackgroundImageMenu({ currentTheme, onThemeChange }: {
   onThemeChange: (theme: string) => void
 }) {
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof themeCategories>('space');
+  const { subCardColor, selectedColor, selectedBorderColor, selectedTextColor, textColor } = useLightDarkMode();
 
   return (
     <>
@@ -33,11 +35,12 @@ function BackgroundImageMenu({ currentTheme, onThemeChange }: {
             <button
               key={key}
               onClick={() => setSelectedCategory(key as keyof typeof themeCategories)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                selectedCategory === key
-                  ? 'bg-blue-100 text-blue-700 border border-blue-200'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors"
+              style={{
+                backgroundColor: selectedCategory === key ? selectedColor : subCardColor,
+                color: selectedCategory === key ? selectedTextColor : textColor,
+                border: selectedCategory === key ? `1px solid ${selectedBorderColor}` : 'none'
+              }}
             >
               <span>{category.icon}</span>
               <span>{category.name}</span>
@@ -94,20 +97,23 @@ function BackgroundImageMenu({ currentTheme, onThemeChange }: {
 }
 
 function ThemeHeaderControls() {
-  const [mode, setMode] = useState<'light' | 'dark'>('light');
+  const { light, toggleMode, textColor, subCardColor } = useLightDarkMode();
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs font-medium text-gray-700">Light</span>
+      <span className="text-xs font-medium" style={{ color: textColor }}>Light</span>
       <button
-        className={`w-10 h-6 flex items-center rounded-full p-1 transition-colors duration-200 ${mode === 'dark' ? 'bg-gray-800' : 'bg-gray-300'}`}
-        onClick={() => setMode(mode === 'light' ? 'dark' : 'light')}
+        className="w-10 h-6 flex items-center rounded-full p-1 transition-colors duration-200"
+        style={{
+          backgroundColor: light ? subCardColor : '#374151'
+        }}
+        onClick={toggleMode}
         aria-label="Toggle light/dark mode"
       >
         <span
-          className={`w-4 h-4 rounded-full bg-white shadow-md transform transition-transform duration-200 ${mode === 'dark' ? 'translate-x-4' : ''}`}
+          className={`w-4 h-4 rounded-full bg-white shadow-md transform transition-transform duration-200 ${!light ? 'translate-x-4' : ''}`}
         />
       </button>
-      <span className="text-xs font-medium text-gray-700">Dark</span>
+      <span className="text-xs font-medium" style={{ color: textColor }}>Dark</span>
     </div>
   );
 }

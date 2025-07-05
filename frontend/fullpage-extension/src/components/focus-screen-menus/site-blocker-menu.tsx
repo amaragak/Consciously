@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Pencil, Trash, Plus, X, Shield } from 'lucide-react';
 import { useSiteBlocker } from '../../hooks/useSiteBlocker';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
 interface SiteBlockerMenuProps {
   isOpen: boolean
@@ -12,6 +13,7 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
   const [activeTab, setActiveTab] = useState('blocker');
   const [newSite, setNewSite] = useState('');
   const [showAddInput, setShowAddInput] = useState(false);
+  const { textColor, subCardColor, cardColor } = useLightDarkMode();
 
   // Apply blocking rules to existing tabs when menu opens
   useEffect(() => {
@@ -68,9 +70,13 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
           onClick={() => setActiveTab('blocker')} 
           className={`flex-1 text-base font-semibold pb-2 relative whitespace-nowrap ${
             activeTab === 'blocker' 
-              ? 'text-gray-900 border-b-2 border-gray-900' 
-              : 'text-gray-400'
+              ? 'border-b-2' 
+              : ''
           }`}
+          style={{
+            color: activeTab === 'blocker' ? textColor : '#9ca3af',
+            borderColor: activeTab === 'blocker' ? textColor : 'transparent'
+          }}
         >
           <div className="flex items-center justify-center gap-2">
             Site Blocker
@@ -83,9 +89,13 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
           onClick={() => setActiveTab('enabler')} 
           className={`flex-1 text-base font-semibold pb-2 relative whitespace-nowrap ${
             activeTab === 'enabler' 
-              ? 'text-gray-900 border-b-2 border-gray-900' 
-              : 'text-gray-400'
+              ? 'border-b-2' 
+              : ''
           }`}
+          style={{
+            color: activeTab === 'enabler' ? textColor : '#9ca3af',
+            borderColor: activeTab === 'enabler' ? textColor : 'transparent'
+          }}
         >
           <div className="flex items-center justify-center gap-2">
             Site Enabler
@@ -100,7 +110,7 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
         <div>
           {/* Mode Toggle */}
           <div className="flex justify-between items-center mb-4">
-            <span className="text-sm font-medium text-gray-700">Block Mode</span>
+            <span className="text-sm font-medium" style={{ color: textColor }}>Block Mode</span>
             <button
               onClick={() => siteBlocker.handleBlockerModeChange('blocker')}
               className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
@@ -115,29 +125,30 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
 
           {/* Blocked Groups Header */}
           <div className="flex justify-between items-center mb-3">
-            <h3 className="text-xs font-semibold text-gray-500 tracking-wider uppercase">BLOCKED GROUPS</h3>
-            <Plus className="w-3.5 h-3.5 text-gray-400 cursor-pointer hover:text-gray-600" />
+            <h3 className="text-xs font-semibold tracking-wider uppercase" style={{ color: textColor }}>BLOCKED GROUPS</h3>
+            <Plus className="w-3.5 h-3.5 cursor-pointer" style={{ color: textColor }} />
           </div>
 
           {/* Groups List */}
           <div className="grid grid-cols-2 gap-3 max-h-60 overflow-y-auto scrollbar-hide">
             {Object.entries(siteBlocker.siteGroups).map(([groupName, group]) => (
-              <div key={groupName} className={`p-3 border rounded-2xl shadow-sm transition-all duration-200 ${
-                group.enabled 
-                  ? 'border-indigo-300 bg-indigo-50' 
-                  : 'border-slate-200 hover:border-slate-300'
-              }`}>
+              <div 
+                key={groupName} 
+                className="p-3 border rounded-2xl shadow-sm transition-all duration-200"
+                style={{
+                  backgroundColor: cardColor,
+                  borderColor: '#e5e7eb'
+                }}
+              >
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className={`font-medium text-sm ${
-                    group.enabled ? 'text-indigo-800' : 'text-slate-700'
-                  }`}>
+                  <h3 className="font-medium text-sm" style={{ color: textColor }}>
                     {groupName}
                   </h3>
                   <button
                     onClick={() => siteBlocker.toggleSiteGroup(groupName)}
                     className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
                       group.enabled 
-                        ? 'bg-indigo-600' 
+                        ? 'bg-red-600' 
                         : 'bg-gray-300'
                     }`}
                   >
@@ -151,10 +162,12 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
                 
                 <div className="space-y-1 mb-2">
                   {group.sites.slice(0, 3).map((site: string, index: number) => (
-                    <div key={index} className="flex items-center justify-between text-xs bg-slate-50 rounded-lg px-2 py-1">
-                      <span className={`truncate text-xs ${
-                        group.enabled ? 'text-indigo-700' : 'text-slate-600'
-                      }`}>
+                    <div 
+                      key={index} 
+                      className="flex items-center justify-between text-xs rounded-lg px-2 py-1"
+                      style={{ backgroundColor: subCardColor }}
+                    >
+                      <span className="truncate text-xs" style={{ color: textColor }}>
                         {site}
                       </span>
                       <button 
@@ -168,9 +181,13 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
                   ))}
                   
                   {group.sites.length > 3 && (
-                    <div className={`text-xs px-2 py-1 rounded-lg ${
-                      group.enabled ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'
-                    }`}>
+                    <div 
+                      className="text-xs px-2 py-1 rounded-lg"
+                      style={{ 
+                        backgroundColor: subCardColor,
+                        color: textColor 
+                      }}
+                    >
                       +{group.sites.length - 3} more
                     </div>
                   )}
@@ -200,7 +217,7 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
         <div>
           {/* Mode Toggle */}
           <div className="flex justify-between items-center mb-4">
-            <span className="text-sm font-medium text-gray-700">Enable Mode</span>
+            <span className="text-sm font-medium" style={{ color: textColor }}>Enable Mode</span>
             <button
               onClick={() => siteBlocker.handleBlockerModeChange('enabler')}
               className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
@@ -216,11 +233,12 @@ export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProp
           {/* Enabled Sites */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <h3 className="text-xs font-semibold text-gray-500 tracking-wider uppercase">ENABLED SITES</h3>
+              <h3 className="text-xs font-semibold tracking-wider uppercase" style={{ color: textColor }}>ENABLED SITES</h3>
               {!showAddInput && (
                 <button
                   onClick={() => setShowAddInput(true)}
-                  className="text-indigo-600 hover:text-indigo-800 text-xs font-medium"
+                  className="text-xs font-medium"
+                  style={{ color: textColor }}
                 >
                   Add Site
                 </button>

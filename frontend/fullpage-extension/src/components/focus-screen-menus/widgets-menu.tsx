@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Sun, Volume2, Wifi, ClipboardList, Flag, Clock, ChevronDown } from 'lucide-react';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
 interface WidgetsMenuProps {
   isOpen: boolean
@@ -11,6 +12,7 @@ export default function WidgetGridPanel({ isOpen, onClose }: WidgetsMenuProps) {
   const [volume, setVolume] = useState(70);
   const [stopwatch, setStopwatch] = useState({ minutes: 5, seconds: 0, running: false });
   const [activeWidget, setActiveWidget] = useState<string | null>(null);
+  const { subCardColor, textColor } = useLightDarkMode();
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -86,12 +88,16 @@ export default function WidgetGridPanel({ isOpen, onClose }: WidgetsMenuProps) {
         <div
           key={i}
           onClick={() => setActiveWidget(widget.key === activeWidget ? null : widget.key)}
-          className="rounded-xl bg-gray-50 hover:bg-gray-100 transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border border-gray-100 hover:shadow-md cursor-pointer w-full"
+          className="rounded-xl transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border hover:shadow-md cursor-pointer w-full"
+          style={{
+            backgroundColor: subCardColor,
+            borderColor: subCardColor
+          }}
         >
           <div className="bg-white p-2 rounded-full shadow-inner">
             {widget.icon}
           </div>
-          <span className="text-xs mt-2 text-center px-1 text-gray-800 font-medium leading-snug">
+          <span className="text-xs mt-2 text-center px-1 font-medium leading-snug" style={{ color: textColor }}>
             {widget.label}
           </span>
           {activeWidget === widget.key && widget.content && (
@@ -104,11 +110,17 @@ export default function WidgetGridPanel({ isOpen, onClose }: WidgetsMenuProps) {
 
       {/* Stopwatch Widget */}
       {activeWidget === 'stopwatch' ? (
-        <div className="col-span-3 rounded-xl bg-gray-50 p-4 shadow-sm border border-gray-100 text-center">
-          <div className="text-xl font-bold">
+        <div 
+          className="col-span-3 rounded-xl p-4 shadow-sm border text-center"
+          style={{
+            backgroundColor: subCardColor,
+            borderColor: subCardColor
+          }}
+        >
+          <div className="text-xl font-bold" style={{ color: textColor }}>
             {`${stopwatch.minutes.toString().padStart(2, '0')}:${stopwatch.seconds.toString().padStart(2, '0')}`}
           </div>
-          <div className="text-sm mt-2 flex justify-center items-center gap-1">
+          <div className="text-sm mt-2 flex justify-center items-center gap-1" style={{ color: textColor }}>
             Set: {stopwatch.minutes} min
             <ChevronDown className="w-4 h-4 cursor-pointer" onClick={() => setStopwatch({ ...stopwatch, minutes: stopwatch.minutes + 5 })} />
           </div>
@@ -121,13 +133,17 @@ export default function WidgetGridPanel({ isOpen, onClose }: WidgetsMenuProps) {
         </div>
       ) : (
         <div
-          className="rounded-xl bg-gray-50 hover:bg-gray-100 transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border border-gray-100 hover:shadow-md cursor-pointer w-full"
+          className="rounded-xl transition-all duration-200 flex flex-col items-center justify-center py-3 px-2 shadow-sm border hover:shadow-md cursor-pointer w-full"
           onClick={() => setActiveWidget('stopwatch')}
+          style={{
+            backgroundColor: subCardColor,
+            borderColor: subCardColor
+          }}
         >
           <div className="bg-white p-2 rounded-full shadow-inner">
             <Clock className="w-5 h-5 text-black" />
           </div>
-          <span className="text-xs mt-2 text-center px-1 text-gray-800 font-medium leading-snug">
+          <span className="text-xs mt-2 text-center px-1 font-medium leading-snug" style={{ color: textColor }}>
             Stopwatch
           </span>
         </div>

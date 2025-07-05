@@ -1413,7 +1413,7 @@ function FocusScreenContent() {
           position="bottom-left"
           buttonRef={soundscapesButtonRef}
           fixedHeight={true}
-          fixedWidth={true}
+          customWidth="480px"
         />
         <Menu 
           isOpen={activeMenu === "siteBlocker"} 
@@ -1426,6 +1426,7 @@ function FocusScreenContent() {
             />
           }
           buttonRef={siteBlockerButtonRef}
+          customWidth="384px"
         />
         <Menu 
           isOpen={activeMenu === "tabStash"} 

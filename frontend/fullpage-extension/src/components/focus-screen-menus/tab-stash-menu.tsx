@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Settings, ArrowLeft, Trash2 } from 'lucide-react';
 import { useTabStash } from '../../hooks/useTabStash';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
 interface TabStashMenuProps {
   isOpen: boolean
@@ -10,6 +11,7 @@ interface TabStashMenuProps {
 export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
   const tabStash = useTabStash();
   const [showHistory, setShowHistory] = useState(false);
+  const { subCardColor, textColor } = useLightDarkMode();
 
   // Refresh tabs every time the menu opens
   useEffect(() => {
@@ -77,7 +79,11 @@ export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
             <p className="text-gray-400 text-sm text-center py-4">No active tabs</p>
           ) : (
             tabStash.activeTabs.map((tab, index) => (
-              <div key={tab.id || index} className="flex items-center justify-between p-2 bg-gray-50 rounded-xl">
+              <div 
+                key={tab.id || index} 
+                className="flex items-center justify-between p-2 rounded-xl"
+                style={{ backgroundColor: subCardColor }}
+              >
                 <div className="flex items-center space-x-2 flex-1 min-w-0">
                   <img 
                     src={tab.favIconUrl || getFaviconUrl(tab.url || '')} 
@@ -85,7 +91,7 @@ export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
                     className="w-4 h-4 flex-shrink-0 rounded"
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                   />
-                  <span className="text-xs text-gray-600 truncate" title={tab.title}>
+                  <span className="text-xs truncate" title={tab.title} style={{ color: textColor }}>
                     {tab.title || 'Untitled'}
                   </span>
                 </div>
@@ -113,7 +119,11 @@ export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
             <p className="text-gray-400 text-sm text-center py-4">No stashed tabs</p>
           ) : (
             tabStash.tabStashData.map((tab, index) => (
-              <div key={tab.tabId} className="flex items-center justify-between p-2 bg-indigo-50 rounded-xl">
+              <div 
+                key={tab.tabId} 
+                className="flex items-center justify-between p-2 rounded-xl"
+                style={{ backgroundColor: subCardColor }}
+              >
                 <div className="flex items-center space-x-2 flex-1 min-w-0">
                   <img 
                     src={tab.favicon || getFaviconUrl(tab.url)} 
@@ -121,7 +131,7 @@ export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
                     className="w-4 h-4 flex-shrink-0 rounded"
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                   />
-                  <span className="text-xs text-gray-600 truncate" title={tab.title}>
+                  <span className="text-xs truncate" title={tab.title} style={{ color: textColor }}>
                     {tab.title}
                   </span>
                 </div>

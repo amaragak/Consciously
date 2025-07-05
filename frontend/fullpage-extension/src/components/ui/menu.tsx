@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import { useLightDarkMode } from '../../context/light-dark-context'
 
 interface MenuProps {
   isOpen: boolean
@@ -10,6 +11,7 @@ interface MenuProps {
   buttonRef?: React.RefObject<HTMLElement>
   fixedHeight?: boolean
   fixedWidth?: boolean
+  customWidth?: string
   headerControls?: React.ReactNode
 }
 
@@ -23,10 +25,12 @@ export function Menu({
   buttonRef,
   fixedHeight = false,
   fixedWidth = false,
+  customWidth,
   headerControls
 }: MenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
+  const { textColor, cardColor, borderColor, scrollBarColor } = useLightDarkMode()
 
   useEffect(() => {
     function handleMouseDown(event: MouseEvent) {
@@ -116,14 +120,19 @@ export function Menu({
   return (
     <div ref={menuRef} className={`z-50 ${className}`} style={getPositionStyle()}>
       <div 
-        className={`rounded-3xl bg-white p-4 shadow-2xl border border-gray-200 ${
+        className={`rounded-2xl p-4 shadow-2xl border ${
           fixedWidth ? 'w-80' : 'max-w-md w-full'
         }`} 
-        style={fixedHeight ? { height: '400px' } : {}}
+        style={{
+          backgroundColor: cardColor,
+          borderColor: borderColor,
+          ...(fixedHeight ? { height: '400px' } : {}),
+          ...(customWidth ? { width: customWidth } : {})
+        }}
       >
         {/* Title */}
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{title}</h2>
+          <h2 className="text-2xl font-bold tracking-tight" style={{ color: textColor }}>{title}</h2>
           {headerControls && (
             <div className="flex items-center">
               {headerControls}
@@ -137,10 +146,10 @@ export function Menu({
           style={fixedHeight ? { 
             height: 'calc(400px - 60px)',
             scrollbarWidth: 'thin',
-            scrollbarColor: '#d1d5db #f3f4f6'
+            scrollbarColor: scrollBarColor
           } : {
             scrollbarWidth: 'thin',
-            scrollbarColor: '#d1d5db #f3f4f6'
+            scrollbarColor: scrollBarColor
           }}
         >
           {content}

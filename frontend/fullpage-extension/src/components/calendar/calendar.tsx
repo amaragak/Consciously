@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Menu } from '../ui/menu';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
 interface Task {
   id: string;
@@ -35,6 +36,7 @@ const Calendar = ({ isOpen, onClose, buttonRef }: CalendarProps) => {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskStartTime, setNewTaskStartTime] = useState('3:00 PM');
   const [newTaskEndTime, setNewTaskEndTime] = useState('4:00 PM');
+  const { textColor, textSecondaryColor } = useLightDarkMode();
   
   const [taskData, setTaskData] = useState<TaskData>({
     '2024-04-19': [
@@ -271,7 +273,7 @@ const Calendar = ({ isOpen, onClose, buttonRef }: CalendarProps) => {
         >
           <ChevronLeft className="w-4 h-4 text-gray-600" />
         </button>
-        <h2 className="text-lg font-semibold text-gray-900">
+        <h2 className="text-lg font-semibold" style={{ color: textColor }}>
           {months[currentDate.getMonth()]} {currentDate.getFullYear()}
         </h2>
         <button 
@@ -287,7 +289,8 @@ const Calendar = ({ isOpen, onClose, buttonRef }: CalendarProps) => {
         {daysOfWeek.map((day, index) => (
           <div
             key={index}
-            className="h-6 flex items-center justify-center text-xs font-medium text-gray-500"
+            className="h-6 flex items-center justify-center text-xs font-medium"
+            style={{ color: textColor }}
           >
             {day}
           </div>
@@ -309,17 +312,17 @@ const Calendar = ({ isOpen, onClose, buttonRef }: CalendarProps) => {
                   transition-all duration-200 cursor-pointer
                   ${
                     isToday(day)
-                      ? 'bg-gray-200 text-gray-900 shadow-inner border border-gray-300 font-semibold hover:bg-gray-300'
-                      : 'text-gray-700 hover:bg-gray-100 hover:scale-110 active:scale-95'
+                      ? 'bg-gray-200 shadow-inner border border-gray-300 font-semibold hover:bg-gray-300'
+                      : 'hover:bg-gray-100 hover:scale-110 active:scale-95'
                   }
                 `}
-                style={
-                  isToday(day)
-                    ? {
-                        boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 1px 2px rgba(0, 0, 0, 0.1)',
-                      }
-                    : {}
-                }
+                style={{
+                  color: textSecondaryColor,
+                  ...(isToday(day) ? {
+                    color: textColor,
+                    boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 1px 2px rgba(0, 0, 0, 0.1)',
+                  } : {})
+                }}
               >
                 {day}
               </div>

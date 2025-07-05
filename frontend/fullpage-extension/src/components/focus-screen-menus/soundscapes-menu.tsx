@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronLeft, X, Volume2, VolumeX } from 'lucide-react';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
 interface SoundscapesMenuProps {
   isOpen: boolean
@@ -363,6 +364,7 @@ const SoundscapesPanel = ({
   onClearActiveSound 
 }: SoundscapesMenuProps) => {
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof soundCategories>('original');
+  const { subCardColor, selectedColor, selectedBorderColor, selectedTextColor, textColor } = useLightDarkMode();
   const mediaUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
 
   if (!isOpen) return null;
@@ -392,11 +394,12 @@ const SoundscapesPanel = ({
             <button
               key={key}
               onClick={() => setSelectedCategory(key as keyof typeof soundCategories)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                selectedCategory === key
-                  ? 'bg-blue-100 text-blue-700 border border-blue-200'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors"
+              style={{
+                backgroundColor: selectedCategory === key ? selectedColor : subCardColor,
+                color: selectedCategory === key ? selectedTextColor : textColor,
+                border: selectedCategory === key ? `1px solid ${selectedBorderColor}` : 'none'
+              }}
             >
               <span>{category.icon}</span>
               <span>{category.name}</span>
@@ -418,19 +421,27 @@ const SoundscapesPanel = ({
               className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
                 isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'hover:scale-105'
               }`}
+              title={sound.name}
             >
               {/* Background Preview */}
-              <div className="w-full h-16 bg-gradient-to-br from-slate-100 to-slate-200 relative flex items-center justify-center">
+              <div 
+                className="w-full h-12 relative flex flex-col justify-between"
+                style={{
+                  backgroundColor: subCardColor
+                }}
+              >
                 {/* Sound icon/emoji */}
-                <div className="text-lg">
-                  {getSoundEmoji(sound.name, selectedCategory)}
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="text-base">
+                    {getSoundEmoji(sound.name, selectedCategory)}
+                  </div>
                 </div>
                 
                 {/* Overlay for better text visibility */}
                 <div className="absolute inset-0 bg-black/10 group-hover:bg-black/5 transition-colors" />
                 
                 {/* Sound name */}
-                <div className="absolute bottom-0 left-0 right-0 p-1.5 bg-gradient-to-t from-black/70 to-transparent">
+                <div className="relative p-1 bg-gradient-to-t from-black/70 to-transparent">
                   <p className="text-white text-xs font-medium truncate leading-tight">{sound.name}</p>
                 </div>
               </div>

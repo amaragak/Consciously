@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, BarChart3, CheckCircle, Timer, Shield, ArrowRight, Check } from 'lucide-react';
 import { FocusStatsService, FocusAnalytics, DailyFocusStats } from '../../services/FocusStatsService';
 import { Menu } from '../ui/menu';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
 interface FocusStatsCompactProps {
   isOpen: boolean
@@ -21,6 +22,7 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
     minutes: 60, 
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] 
   });
+  const { textColor, subCardColor } = useLightDarkMode();
 
   // Real analytics data state
   const [analytics, setAnalytics] = useState<FocusAnalytics | null>(null);
@@ -472,7 +474,8 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
       <div className="relative mb-2">
         <button
           onClick={() => setShowDropdown(!showDropdown)}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+          className="flex items-center gap-2 transition-colors"
+          style={{ color: textColor }}
         >
           <span className="text-xs">{selectedRange}</span>
           <ChevronDown className="w-3 h-3" />
@@ -499,7 +502,7 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
         )}
       </div>
 
-      <div className="text-base font-bold text-gray-900 mb-2">{totalFocused}</div>
+      <div className="text-base font-bold mb-2" style={{ color: textColor }}>{totalFocused}</div>
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-2 mb-3">
@@ -617,25 +620,25 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
       )}
 
       <div className="grid grid-cols-3 gap-1.5 mb-3">
-        <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900">{currentMonthData.tasks}</div>
-          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px]">
+        <div className="rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: subCardColor }}>
+          <div className="text-sm font-bold" style={{ color: textColor }}>{currentMonthData.tasks}</div>
+          <div className="flex items-center justify-center gap-0.5 text-[10px]" style={{ color: textColor }}>
             <CheckCircle className="w-2 h-2" />
             Tasks
           </div>
         </div>
         
-        <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900">{currentMonthData.timers}</div>
-          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px]">
+        <div className="rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: subCardColor }}>
+          <div className="text-sm font-bold" style={{ color: textColor }}>{currentMonthData.timers}</div>
+          <div className="flex items-center justify-center gap-0.5 text-[10px]" style={{ color: textColor }}>
             <Timer className="w-2 h-2" />
             Timers
           </div>
         </div>
         
-        <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900">{currentMonthData.resisted}</div>
-          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px]">
+        <div className="rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: subCardColor }}>
+          <div className="text-sm font-bold" style={{ color: textColor }}>{currentMonthData.resisted}</div>
+          <div className="flex items-center justify-center gap-0.5 text-[10px]" style={{ color: textColor }}>
             <Shield className="w-2 h-2" />
             Resisted
           </div>
@@ -651,7 +654,8 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
         </button>
         <button 
           onClick={handleFocusHistory}
-          className="flex items-center gap-1 text-gray-600 hover:text-gray-900 py-2 px-3 rounded-lg border border-gray-300 hover:border-gray-400 transition-colors text-xs"
+          className="flex items-center gap-1 py-2 px-3 rounded-lg border border-gray-300 hover:border-gray-400 transition-colors text-xs"
+          style={{ color: textColor }}
         >
           Focus History
           <ArrowRight className="w-3 h-3" />
