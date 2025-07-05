@@ -835,7 +835,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -868,7 +869,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -900,7 +902,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -935,7 +938,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -967,7 +971,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -1236,7 +1241,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -1264,7 +1270,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -1334,7 +1341,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -1358,7 +1366,8 @@ function FocusScreenContent() {
               style={{
                 backgroundColor: menuButtonColor,
                 color: textColor,
-                borderColor: borderColor
+                borderColor: borderColor,
+                border: `1px solid ${borderColor}`
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = menuButtonHoverColor;
