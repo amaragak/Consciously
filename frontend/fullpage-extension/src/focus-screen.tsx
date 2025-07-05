@@ -30,6 +30,8 @@ type FocusMode = "FOCUS" | "BREAK"
 
 const defaultBackgroundImage = "/1.png"
 
+const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];
+
 let currentSessionIdRef: string | null = null;
 
 async function updateUserBreak(userId: string, breakId: string, updates: Record<string, any>) {
@@ -1461,7 +1463,7 @@ function FocusScreenContent() {
         <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
         <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-20">
           <p className="text-white/70 italic text-lg text-center font-['Poppins']">
-            {purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)]}
+            {randomQuote}
           </p>
         </div>
         {showMediaTypeSelection && selectedBreak && (
