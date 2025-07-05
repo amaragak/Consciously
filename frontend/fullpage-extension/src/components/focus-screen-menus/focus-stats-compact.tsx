@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, BarChart3, CheckCircle, Timer, Shield, ArrowRight, Check } from 'lucide-react';
 import { FocusStatsService, FocusAnalytics, DailyFocusStats } from '../../services/FocusStatsService';
+import { Menu } from '../ui/menu';
 
 interface FocusStatsCompactProps {
   isOpen: boolean
   onClose: () => void
+  buttonRef?: React.RefObject<HTMLElement>
 }
 
-const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
+const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProps) => {
   const [currentView, setCurrentView] = useState('stats');
   const [selectedRange, setSelectedRange] = useState('Last 7 days');
   const [showDropdown, setShowDropdown] = useState(false);
@@ -226,7 +228,7 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
   };
 
   const handleEditGoal = () => {
-    setShowGoalEditor(true);
+    setCurrentView('goalEditor');
     setShowMenu(false);
   };
 
@@ -245,7 +247,7 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
       };
       
       await focusStatsService.createSession(goalData);
-      setShowGoalEditor(false);
+      setCurrentView('stats');
       
       // Optimistically update chart immediately
       setFocusGoal(prev => ({ ...prev, minutes: focusGoal.minutes }));
@@ -278,204 +280,201 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
   };
 
   const handleMinutesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = Math.max(1, Math.min(480, parseInt(e.target.value) || 1));
-    setFocusGoal({ ...focusGoal, minutes: value });
+    const value = parseInt(e.target.value);
+    if (value >= 1 && value <= 480) {
+      setFocusGoal({ ...focusGoal, minutes: value });
+    }
   };
 
-  // Goal Editor Modal
-  if (showGoalEditor) {
-    return (
-      <div className="w-[320px] h-[400px] bg-white rounded-2xl p-4 shadow-xl border border-gray-200 font-['Poppins']">
-        <div className="flex items-center gap-3 mb-6">
-          <button 
-            onClick={() => setShowGoalEditor(false)}
-            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5 text-gray-600" />
-          </button>
-          <h2 className="text-lg font-semibold text-gray-900">Edit Daily Focus Goal</h2>
-        </div>
-
-        <div className="flex items-center justify-between mb-6">
-          <span className="text-gray-700 font-medium">DAILY FOCUS GOAL</span>
-          <button
-            onClick={() => setFocusGoal({ ...focusGoal, enabled: !focusGoal.enabled })}
-            className={`relative w-12 h-6 rounded-full transition-colors ${
-              focusGoal.enabled ? 'bg-emerald-600' : 'bg-gray-300'
-            }`}
-          >
-            <div className={`absolute w-5 h-5 bg-white rounded-full top-0.5 transition-transform ${
-              focusGoal.enabled ? 'translate-x-6' : 'translate-x-0.5'
-            }`} />
-          </button>
-        </div>
-
-        <div className="mb-6">
-          <label className="block text-gray-500 text-sm font-medium mb-2">MINUTES</label>
-          <input
-            type="number"
-            value={focusGoal.minutes}
-            onChange={handleMinutesChange}
-            min="1"
-            max="480"
-            className="w-full bg-transparent border-b-2 border-gray-300 text-gray-900 text-2xl font-bold pb-2 focus:outline-none focus:border-emerald-600"
-          />
-        </div>
-
-        <div className="mb-8">
-          <label className="block text-gray-500 text-sm font-medium mb-4">DAYS</label>
-          <div className="flex gap-2 justify-between">
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
-              <button
-                key={index}
-                onClick={() => toggleDay(index)}
-                className={`w-10 h-10 rounded-full font-medium transition-colors ${
-                  focusGoal.days.includes(day)
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-gray-200 text-gray-600'
-                }`}
-              >
-                {day}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button
-          onClick={handleSaveGoal}
-          className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-6 rounded-xl font-medium transition-colors"
-        >
-          Save
-        </button>
+  // Header controls component for the Menu
+  const HeaderControls = () => (
+    <button 
+      onClick={() => setShowMenu(!showMenu)}
+      className="p-1 hover:bg-gray-100 rounded-lg transition-colors relative"
+    >
+      <div className="flex flex-col gap-0.5">
+        <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+        <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+        <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
       </div>
-    );
-  }
-
-  if (currentView === 'history') {
-    return (
-      <div className="w-[320px] h-[400px] bg-white rounded-2xl p-4 shadow-xl border border-gray-200 font-['Poppins']">
-        <div className="flex items-center gap-3 mb-5">
-          <button 
-            onClick={handleBackToStats}
-            className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+      
+      {showMenu && (
+        <div className="absolute top-full right-0 mt-1 bg-emerald-600 rounded-xl shadow-xl z-20 min-w-[140px] py-1">
+          <button
+            onClick={handleEditGoal}
+            className="w-full px-3 py-2 text-left text-white hover:bg-emerald-700 rounded-xl transition-colors"
           >
-            <ChevronLeft className="w-5 h-5 text-gray-600" />
+            <span className="text-sm font-medium whitespace-nowrap">Edit daily focus goal</span>
           </button>
-          <h2 className="text-lg font-semibold text-gray-900">Focus History</h2>
         </div>
+      )}
+    </button>
+  );
 
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-3 mb-4 border border-blue-100 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <button 
-              onClick={handlePreviousMonth}
-              className="p-1 hover:bg-white/50 rounded transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4 text-gray-600" />
-            </button>
-            <div className="text-center">
-              <div className="text-gray-600 text-xs font-medium font-['Poppins']">{monthYear}</div>
-              <div className="text-lg font-bold text-gray-900 font-['Poppins']">{totalFocused}</div>
-            </div>
-            <button 
-              onClick={handleNextMonth}
-              className="p-1 hover:bg-white/50 rounded transition-colors"
-            >
-              <ChevronRight className="w-4 h-4 text-gray-600" />
-            </button>
+  // History content component
+  const HistoryContent = () => (
+    <div>
+      <div className="flex items-center gap-3 mb-5">
+        <button 
+          onClick={handleBackToStats}
+          className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <ChevronLeft className="w-5 h-5 text-gray-600" />
+        </button>
+        <h2 className="text-lg font-semibold text-gray-900">Focus History</h2>
+      </div>
+
+      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-3 mb-4 border border-blue-100 shadow-sm">
+        <div className="flex items-center justify-between mb-2">
+          <button 
+            onClick={handlePreviousMonth}
+            className="p-1 hover:bg-white/50 rounded transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4 text-gray-600" />
+          </button>
+          <div className="text-center">
+            <div className="text-gray-600 text-xs font-medium">{monthYear}</div>
+            <div className="text-lg font-bold text-gray-900">{totalFocused}</div>
+          </div>
+          <button 
+            onClick={handleNextMonth}
+            className="p-1 hover:bg-white/50 rounded transition-colors"
+          >
+            <ChevronRight className="w-4 h-4 text-gray-600" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 mb-4">
+        <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl p-2 text-center border border-emerald-200 shadow-sm">
+          <div className="text-lg font-bold text-emerald-800">{currentMonthData.tasks}</div>
+          <div className="flex items-center justify-center gap-1 text-emerald-600 text-[10px] font-medium">
+            <CheckCircle className="w-3 h-3" />
+            Tasks
           </div>
         </div>
-
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          <div className="bg-gradient-to-br from-emerald-50 to-emerald-100 rounded-xl p-2 text-center border border-emerald-200 shadow-sm">
-            <div className="text-lg font-bold text-emerald-800 font-['Poppins']">{currentMonthData.tasks}</div>
-            <div className="flex items-center justify-center gap-1 text-emerald-600 text-[10px] font-medium font-['Poppins']">
-              <CheckCircle className="w-3 h-3" />
-              Tasks
-            </div>
-          </div>
-          <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-2 text-center border border-blue-200 shadow-sm">
-            <div className="text-lg font-bold text-blue-800 font-['Poppins']">{currentMonthData.timers}</div>
-            <div className="flex items-center justify-center gap-1 text-blue-600 text-[10px] font-medium font-['Poppins']">
-              <Timer className="w-3 h-3" />
-              Timers
-            </div>
-          </div>
-          <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-2 text-center border border-orange-200 shadow-sm">
-            <div className="text-lg font-bold text-orange-800 font-['Poppins']">{currentMonthData.resisted}</div>
-            <div className="flex items-center justify-center gap-1 text-orange-600 text-[10px] font-medium font-['Poppins']">
-              <Shield className="w-3 h-3" />
-              Resisted
-            </div>
+        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-2 text-center border border-blue-200 shadow-sm">
+          <div className="text-lg font-bold text-blue-800">{currentMonthData.timers}</div>
+          <div className="flex items-center justify-center gap-1 text-blue-600 text-[10px] font-medium">
+            <Timer className="w-3 h-3" />
+            Timers
           </div>
         </div>
+        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-2 text-center border border-orange-200 shadow-sm">
+          <div className="text-lg font-bold text-orange-800">{currentMonthData.resisted}</div>
+          <div className="flex items-center justify-center gap-1 text-orange-600 text-[10px] font-medium">
+            <Shield className="w-3 h-3" />
+            Resisted
+          </div>
+        </div>
+      </div>
 
-        <div className="space-y-1 max-h-40 overflow-y-auto">
-          {historyData.map((day, index) => (
-            <div key={index} className="flex items-center justify-between py-1 px-2 rounded-lg hover:bg-gray-50 transition-colors">
-              <div className="flex items-center gap-2">
-                <span className="text-gray-900 text-xs font-medium min-w-[70px] font-['Poppins']">{day.date}</span>
-                {day.tasks > 0 && (
-                  <div className="flex items-center gap-1 bg-emerald-100 px-1 py-0.5 rounded-full">
-                    <CheckCircle className="w-2 h-2 text-emerald-600" />
-                    <span className="text-[10px] text-emerald-700 font-medium font-['Poppins']">{day.tasks}</span>
+      <div className="space-y-1 max-h-40 overflow-y-auto">
+        {historyData.map((day, index) => (
+          <div key={index} className="flex items-center justify-between py-1 px-2 rounded-lg hover:bg-gray-50 transition-colors">
+            <div className="flex items-center gap-2">
+              <span className="text-gray-900 text-xs font-medium min-w-[70px]">{day.date}</span>
+              {day.tasks > 0 && (
+                <div className="flex items-center gap-1 bg-emerald-100 px-1 py-0.5 rounded-full">
+                  <CheckCircle className="w-2 h-2 text-emerald-600" />
+                                      <span className="text-[10px] text-emerald-700 font-medium">{day.tasks}</span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+                              <span className="text-gray-700 text-xs font-medium min-w-[40px] text-right">{day.time}</span>
+              <div className="w-4 h-4">
+                {day.completed ? (
+                  <div className="w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center shadow-sm">
+                    <Check className="w-2 h-2 text-white" />
                   </div>
+                ) : (
+                  <div className="w-4 h-4 border-2 border-gray-300 rounded-full bg-gray-50"></div>
                 )}
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-gray-700 text-xs font-medium min-w-[40px] text-right font-['Poppins']">{day.time}</span>
-                <div className="w-4 h-4">
-                  {day.completed ? (
-                    <div className="w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center shadow-sm">
-                      <Check className="w-2 h-2 text-white" />
-                    </div>
-                  ) : (
-                    <div className="w-4 h-4 border-2 border-gray-300 rounded-full bg-gray-50"></div>
-                  )}
-                </div>
-              </div>
             </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Goal editor content component
+  const GoalEditorContent = () => (
+    <div>
+      <div className="flex items-center gap-3 mb-5">
+        <button 
+          onClick={() => setCurrentView('stats')}
+          className="p-1 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <ChevronLeft className="w-5 h-5 text-gray-600" />
+        </button>
+        <h2 className="text-lg font-semibold text-gray-900">Daily Focus Goal</h2>
+      </div>
+
+      <div className="flex items-center justify-between mb-6">
+        <span className="text-gray-700 font-medium">DAILY FOCUS GOAL</span>
+        <button
+          onClick={() => setFocusGoal({ ...focusGoal, enabled: !focusGoal.enabled })}
+          className={`relative w-12 h-6 rounded-full transition-colors ${
+            focusGoal.enabled ? 'bg-emerald-600' : 'bg-gray-300'
+          }`}
+        >
+          <div className={`absolute w-5 h-5 bg-white rounded-full top-0.5 transition-transform ${
+            focusGoal.enabled ? 'translate-x-6' : 'translate-x-0.5'
+          }`} />
+        </button>
+      </div>
+
+      <div className="mb-6">
+        <label className="block text-gray-500 text-sm font-medium mb-2">MINUTES</label>
+        <input
+          type="number"
+          value={focusGoal.minutes}
+          onChange={handleMinutesChange}
+          min="1"
+          max="480"
+          className="w-full bg-transparent border-b-2 border-gray-300 text-gray-900 text-2xl font-bold pb-2 focus:outline-none focus:border-emerald-600"
+        />
+      </div>
+
+      <div className="mb-8">
+        <label className="block text-gray-500 text-sm font-medium mb-4">DAYS</label>
+        <div className="flex gap-2 justify-between">
+          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+            <button
+              key={index}
+              onClick={() => toggleDay(index)}
+              className={`w-10 h-10 rounded-full font-medium transition-colors ${
+                focusGoal.days.includes(day)
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-gray-200 text-gray-600'
+              }`}
+            >
+              {day}
+            </button>
           ))}
         </div>
       </div>
-    );
-  }
 
-  return (
-    <div className="w-[320px] h-[400px] bg-white rounded-2xl p-4 shadow-xl border border-gray-200 font-['Poppins']">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-gray-600" />
-          <h2 className="text-base font-semibold text-gray-900 font-['Poppins']">Focus Stats</h2>
-        </div>
-        <button 
-          onClick={() => setShowMenu(!showMenu)}
-          className="p-1 hover:bg-gray-100 rounded-lg transition-colors relative"
-        >
-          <div className="flex flex-col gap-0.5">
-            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
-            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
-            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
-          </div>
-          
-          {showMenu && (
-            <div className="absolute top-full right-0 mt-1 bg-emerald-600 rounded-xl shadow-xl z-20 min-w-[140px] py-1">
-              <button
-                onClick={handleEditGoal}
-                className="w-full px-3 py-2 text-left text-white hover:bg-emerald-700 rounded-xl transition-colors"
-              >
-                <span className="text-sm font-medium whitespace-nowrap">Edit daily focus goal</span>
-              </button>
-            </div>
-          )}
-        </button>
-      </div>
+      <button
+        onClick={handleSaveGoal}
+        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-6 rounded-xl font-medium transition-colors"
+      >
+        Save
+      </button>
+    </div>
+  );
 
+  // Main stats content component
+  const StatsContent = () => (
+    <div>
       <div className="relative mb-2">
         <button
           onClick={() => setShowDropdown(!showDropdown)}
           className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
         >
-          <span className="text-xs font-['Poppins']">{selectedRange}</span>
+          <span className="text-xs">{selectedRange}</span>
           <ChevronDown className="w-3 h-3" />
         </button>
         
@@ -493,14 +492,14 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
                 <div className={`w-2.5 h-2.5 rounded-full border border-white ${
                   selectedRange === option ? 'bg-white' : 'bg-transparent'
                 }`}></div>
-                <span className="text-sm font-medium font-['Poppins']">{option}</span>
+                <span className="text-sm font-medium">{option}</span>
               </button>
             ))}
           </div>
         )}
       </div>
 
-      <div className="text-base font-bold text-gray-900 mb-2 font-['Poppins']">{totalFocused}</div>
+      <div className="text-base font-bold text-gray-900 mb-2">{totalFocused}</div>
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-2 mb-3">
@@ -606,7 +605,7 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
                   </div>
                   
                   {/* Day label below the chart */}
-                  <span className="text-[7px] text-gray-500 mt-1 font-medium absolute font-['Poppins']" style={{ bottom: '-16px' }}>
+                  <span className="text-[7px] text-gray-500 mt-1 font-medium absolute" style={{ bottom: '-16px' }}>
                     {data.day}
                   </span>
                 </div>
@@ -619,24 +618,24 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
 
       <div className="grid grid-cols-3 gap-1.5 mb-3">
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.tasks}</div>
-          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
+          <div className="text-sm font-bold text-gray-900">{currentMonthData.tasks}</div>
+          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px]">
             <CheckCircle className="w-2 h-2" />
             Tasks
           </div>
         </div>
         
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.timers}</div>
-          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
+          <div className="text-sm font-bold text-gray-900">{currentMonthData.timers}</div>
+          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px]">
             <Timer className="w-2 h-2" />
             Timers
           </div>
         </div>
         
         <div className="bg-slate-50 rounded-lg p-1.5 text-center border border-gray-100 hover:bg-gray-100 transition-colors" style={{ backgroundColor: '#f9feff' }}>
-          <div className="text-sm font-bold text-gray-900 font-['Poppins']">{currentMonthData.resisted}</div>
-          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px] font-['Poppins']">
+          <div className="text-sm font-bold text-gray-900">{currentMonthData.resisted}</div>
+          <div className="flex items-center justify-center gap-0.5 text-gray-500 text-[10px]">
             <Shield className="w-2 h-2" />
             Resisted
           </div>
@@ -646,13 +645,13 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
       <div className="flex gap-1.5">
         <button 
           onClick={handleStartFocusing}
-          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-lg text-xs font-medium transition-colors font-['Poppins']"
+          className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-lg text-xs font-medium transition-colors"
         >
           Start focusing
         </button>
         <button 
           onClick={handleFocusHistory}
-          className="flex items-center gap-1 text-gray-600 hover:text-gray-900 py-2 px-3 rounded-lg border border-gray-300 hover:border-gray-400 transition-colors text-xs font-['Poppins']"
+          className="flex items-center gap-1 text-gray-600 hover:text-gray-900 py-2 px-3 rounded-lg border border-gray-300 hover:border-gray-400 transition-colors text-xs"
         >
           Focus History
           <ArrowRight className="w-3 h-3" />
@@ -669,6 +668,31 @@ const FocusStatsCompact = ({ isOpen, onClose }: FocusStatsCompactProps) => {
         />
       )}
     </div>
+  );
+
+  // Determine which content to show
+  const getContent = () => {
+    switch (currentView) {
+      case 'history':
+        return <HistoryContent />;
+      case 'goalEditor':
+        return <GoalEditorContent />;
+      default:
+        return <StatsContent />;
+    }
+  };
+
+  return (
+    <Menu 
+      isOpen={isOpen} 
+      onClose={onClose}
+      title="Focus Stats"
+      content={getContent()}
+      buttonRef={buttonRef}
+      position="top-right"
+      fixedWidth={true}
+      headerControls={<HeaderControls />}
+    />
   );
 };
 

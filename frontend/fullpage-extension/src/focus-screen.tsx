@@ -908,12 +908,9 @@ function FocusScreenContent() {
                 Calendar
               </div>
             )}
-            <Menu 
+            <Calendar 
               isOpen={showCalendar} 
               onClose={() => setShowCalendar(false)}
-              title="Calendar"
-              content={<Calendar isOpen={showCalendar} onClose={() => setShowCalendar(false)} />}
-              position="top-right"
               buttonRef={calendarButtonRef}
             />
           </div>
@@ -930,20 +927,15 @@ function FocusScreenContent() {
                 {mode === "FOCUS" ? "Focus Stats" : "Break Stats"}
               </div>
             )}
-            <Menu 
-              isOpen={activeMenu === "focusStats"} 
-              onClose={() => setActiveMenu(null)}
-              title={mode === "FOCUS" ? "Focus Stats" : "Break Stats"}
-              content={
-                mode === "FOCUS" ? (
-                  <FocusStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
-                ) : (
-                  <BreakStatsCompact isOpen={true} onClose={() => setActiveMenu(null)} />
-                )
-              }
-              position="top-right"
-              buttonRef={focusStatsButtonRef}
-            />
+            {mode === "FOCUS" ? (
+              <FocusStatsCompact 
+                isOpen={activeMenu === "focusStats"} 
+                onClose={() => setActiveMenu(null)}
+                buttonRef={focusStatsButtonRef}
+              />
+            ) : (
+              <BreakStatsCompact isOpen={activeMenu === "focusStats"} onClose={() => setActiveMenu(null)} />
+            )}
           </div>
         </div>
         <div className="text-center relative z-20">

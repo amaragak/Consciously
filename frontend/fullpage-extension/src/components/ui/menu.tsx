@@ -10,6 +10,7 @@ interface MenuProps {
   buttonRef?: React.RefObject<HTMLElement>
   fixedHeight?: boolean
   fixedWidth?: boolean
+  headerControls?: React.ReactNode
 }
 
 export function Menu({ 
@@ -21,7 +22,8 @@ export function Menu({
   position = "top-left",
   buttonRef,
   fixedHeight = false,
-  fixedWidth = false
+  fixedWidth = false,
+  headerControls
 }: MenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
@@ -120,7 +122,14 @@ export function Menu({
         style={fixedHeight ? { height: '400px' } : {}}
       >
         {/* Title */}
-        <h2 className="text-2xl font-bold text-gray-900 mb-4 tracking-tight">{title}</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">{title}</h2>
+          {headerControls && (
+            <div className="flex items-center">
+              {headerControls}
+            </div>
+          )}
+        </div>
         
         {/* Content */}
         <div 
