@@ -14,6 +14,7 @@ import {
   CheckCircle,
 } from "lucide-react"
 import { TasksService, Task as ServiceTask, Subtask as ServiceSubtask } from '../../services/TasksService'
+import { useLightDarkMode } from '../../context/light-dark-context'
 
 // Type definitions
 interface Subtask {
@@ -206,6 +207,7 @@ interface TaskManagerProps {
 }
 
 const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
+  const { textColor, cardColor, borderColor, textSecondaryColor, sideBarColor, subCardColor } = useLightDarkMode()
   const [allTasks, setAllTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -1360,9 +1362,21 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-[480px] h-[500px] bg-white rounded-2xl shadow-lg overflow-hidden flex">
+    <div 
+      style={{
+        backgroundColor: cardColor,
+        color: textColor,
+        borderColor: borderColor
+      }}
+      className="fixed bottom-6 right-6 z-50 w-[480px] h-[500px] rounded-2xl shadow-lg overflow-hidden flex"
+    >
       {/* Left Vertical Navigation */}
-      <div className={`w-14 bg-gray-50 flex flex-col items-center py-6 gap-3 transition-all duration-300`}>
+      <div 
+        style={{
+          backgroundColor: sideBarColor
+        }}
+        className="w-14 flex flex-col items-center py-6 gap-3 transition-all duration-300"
+      >
         <button
           onClick={() => setCurrentView(null)} // "All Tasks"
           className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
@@ -1417,11 +1431,25 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
         {/* Header */}
-        <div className="p-4 border-b border-gray-100">
+        <div 
+          style={{
+            borderColor: borderColor
+          }}
+          className="p-4 border-b"
+        >
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold text-gray-900">{getHeaderTitle()}</h2>
+            <h2 
+              style={{ color: textColor }}
+              className="text-xl font-bold"
+            >
+              {getHeaderTitle()}
+            </h2>
             <div className="flex items-center gap-2">
-              <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 rounded-md transition-colors">
+              <button 
+                onClick={onClose} 
+                style={{ color: textSecondaryColor }}
+                className="p-1 hover:opacity-80 rounded-md transition-colors"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1433,7 +1461,10 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
           {/* Active Tasks */}
           <div className="space-y-2 mb-4">
             {activeTasks.length === 0 && currentView === "today" && (
-              <div className="text-center py-8 text-gray-400">
+              <div 
+                style={{ color: textSecondaryColor }}
+                className="text-center py-8"
+              >
                 <div className="mb-2">{getDateIcon(currentView, true)}</div>
                 <p className="text-sm">
                   No tasks for {dateOptions.find((d) => d.value === currentView)?.label.toLowerCase()}
@@ -1441,7 +1472,10 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
               </div>
             )}
             {activeTasks.length === 0 && currentView !== "today" && (
-              <div className="text-center py-8 text-gray-400">
+              <div 
+                style={{ color: textSecondaryColor }}
+                className="text-center py-8"
+              >
                 <div className="mb-2">{getDateIcon(currentView, true)}</div>
                 <p className="text-sm">
                   No tasks for {dateOptions.find((d) => d.value === currentView)?.label.toLowerCase()} yet.
@@ -1452,7 +1486,12 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
 
             {/* New Task Input */}
             {addingNewTask ? (
-              <div className="mt-2 bg-white rounded-lg shadow-sm p-3">
+              <div 
+                style={{
+                  backgroundColor: subCardColor
+                }}
+                className="mt-2 rounded-lg shadow-sm p-3"
+              >
                 <div className="flex items-center gap-2 py-1 px-0.5">
                   <Circle
                     className={`w-4 h-4 ${getStatusColor("todo")} flex-shrink-0`}
@@ -1488,16 +1527,23 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
                       }
                     }}
                     placeholder="Add task"
-                    className="text-sm text-slate-700 placeholder-slate-400 bg-transparent focus:outline-none flex-1 py-0"
+                    style={{
+                      color: textColor
+                    }}
+                    className="text-sm placeholder-slate-400 bg-transparent focus:outline-none flex-1 py-0"
                   />
                 </div>
               </div>
             ) : (
               <button
                 onClick={() => setAddingNewTask(true)}
-                className="flex items-center gap-2 w-full text-left px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors"
+                style={{
+                  backgroundColor: sideBarColor,
+                  color: textColor
+                }}
+                className="flex items-center gap-2 w-full text-left px-4 py-2 rounded-lg transition-colors hover:opacity-80"
               >
-                <Plus className="w-4 h-4 text-gray-500" />
+                <Plus className="w-4 h-4" />
                 <span className="text-sm font-medium">Add Task</span>
               </button>
             )}
@@ -1507,15 +1553,31 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
           {completedTasks.length > 0 && (
             <>
               <div className="relative my-4">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-slate-200"></div>
+                <div 
+                  style={{ borderColor: borderColor }}
+                  className="absolute inset-0 flex items-center"
+                >
+                  <div className="w-full border-t"></div>
                 </div>
                 <div className="relative flex justify-center">
-                  <span className="bg-white px-3 text-xs text-slate-500 font-medium">Completed</span>
+                  <span 
+                    style={{
+                      backgroundColor: cardColor,
+                      color: textSecondaryColor
+                    }}
+                    className="px-3 text-xs font-medium"
+                  >
+                    Completed
+                  </span>
                 </div>
               </div>
 
-              <div className="space-y-2 bg-gray-50 rounded-lg p-2">
+              <div 
+                style={{
+                  backgroundColor: sideBarColor
+                }}
+                className="space-y-2 rounded-lg p-2"
+              >
                 {completedTasks.map((task, index) => renderTask(task, true, index, completedTasks.length))}
               </div>
             </>
