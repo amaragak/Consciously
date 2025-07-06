@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react'
 import { Play, Pause, Square, Volume2, Video, Clock, XCircle } from 'lucide-react'
 import { useLightDarkMode } from '../../context/light-dark-context'
 import { Button } from '../ui/button'
+import FocusButton from '../ui/focus-button'
 
 type FocusMode = "FOCUS" | "BREAK"
 
@@ -81,12 +82,12 @@ export default function Timer({
   return (
     <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-6 min-h-screen">
       {/* Top Focus/Break Button - Centered and Styled */}
-      <button
+      <FocusButton
         onClick={() => onModeChange(mode === "FOCUS" ? "BREAK" : "FOCUS")}
-        className="fixed top-10 left-1/2 -translate-x-1/2 z-50 px-8 py-2 rounded-full bg-white/20 backdrop-blur text-white text-lg font-semibold border border-white/40 shadow-lg transition-all duration-300 hover:bg-white/30"
+        className="fixed top-10 left-1/2 -translate-x-1/2 z-50"
       >
         {mode === "FOCUS" ? "Switch to Break" : "Switch to Focus"}
-      </button>
+      </FocusButton>
       
       {/* Timer Circle - Absolutely positioned in center */}
       <div className="absolute inset-0 flex items-center justify-center">
@@ -124,24 +125,41 @@ export default function Timer({
                 }}
               />
             </svg>
-            <div className="w-[420px] h-[420px] relative flex flex-col items-center justify-center">
-              <div className="text-3xl font-bold tracking-widest text-white mb-2 drop-shadow-lg">{mode}</div>
-              <div className="text-white text-8xl font-extrabold tracking-tight leading-none drop-shadow-2xl mb-2">{formatTime(time)}</div>
-              <div className="text-white text-2xl mt-2 mb-4">
-                {mode === "BREAK" && selectedBreak ? selectedBreak.title : "I will focus on..."}
-              </div>
+            <div className="w-[420px] h-[420px] relative">
+              {/* Mode text - fixed position above timer */}
+              <div className="absolute left-1/2 -translate-x-1/2 top-[111px] text-3xl font-bold tracking-widest text-white drop-shadow-lg">{mode}</div>
+              
+              {/* Timer number - fixed center position */}
+              <div className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 text-white text-8xl font-extrabold tracking-tight leading-none drop-shadow-2xl pb-[11px]">{formatTime(time)}</div>
+              
+              {/* I will focus on text - fixed position below timer */}
+              {mode === "FOCUS" && (
+                <div className="absolute left-1/2 -translate-x-1/2 top-[293px] text-white text-2xl">
+                  I will focus on...
+                </div>
+              )}
+              
+              {/* Choose Break button - fixed position below timer */}
+              {mode === "BREAK" && !selectedBreak && (
+                <div className="absolute left-1/2 -translate-x-1/2 top-[285px]">
+                  <FocusButton onClick={onPlayPauseClick}>
+                    Choose Break
+                  </FocusButton>
+                </div>
+              )}
+              
               {/* Optional thumbnail for video breaks */}
               {mode === "BREAK" && selectedBreak && selectedMediaType === 'video' && (selectedBreak as any).thumbnail_url && (
                 <img src={(selectedBreak as any).thumbnail_url} alt="thumbnail" className="absolute inset-0 w-full h-full object-cover rounded-full opacity-20 pointer-events-none" />
               )}
 
-              {/* Central Action Button */}
+              {/* Central Action Button - Show in both FOCUS and BREAK modes */}
               <button
                 onClick={
                   mode === 'BREAK' && isRunning && isAudioMinimized ? onMaximizeAudio :
                   mode === 'BREAK' && isRunning && isVideoMinimized ? onMaximizeVideo : onPlayPauseClick
                 }
-                className="absolute left-1/2 -translate-x-1/2 bottom-[-50px] w-24 h-24 rounded-full border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)] bg-white/10 backdrop-blur-md flex items-center justify-center hover:scale-105 transition-all duration-300 shadow-lg z-30"
+                className="absolute left-1/2 -translate-x-1/2 bottom-[-33px] w-24 h-24 rounded-full border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)] bg-white/10 backdrop-blur-md flex items-center justify-center hover:scale-105 transition-all duration-300 shadow-lg z-30"
               >
                 {mode === 'BREAK' && isRunning && isAudioMinimized ? (
                   <Volume2 className="w-9 h-9 text-white" />
@@ -157,6 +175,8 @@ export default function Timer({
           </div>
         </div>
       </div>
+
+
 
       {/* Focus Mode Controls - Positioned below center */}
       {mode === "FOCUS" && (

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Cloud, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/auth-context';
 import { useTheme } from '../../hooks/useTheme';
 import { onboardingUtils } from '../../utils/onboarding';
+import Header from '../header';
+import Footer from '../footer';
 
 interface FirstTimeUserWelcomeProps {
   onStartFocusMode: () => void;
@@ -11,7 +12,9 @@ interface FirstTimeUserWelcomeProps {
 
 export default function FirstTimeUserWelcome({ onStartFocusMode, onOpenSettings }: FirstTimeUserWelcomeProps) {
   const [animationStage, setAnimationStage] = useState(0);
-  const { user, signOut } = useAuth();
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const { user } = useAuth();
   const theme = useTheme();
   const currentTheme = theme.getCurrentTheme();
 
@@ -26,18 +29,20 @@ export default function FirstTimeUserWelcome({ onStartFocusMode, onOpenSettings 
     return () => timeouts.forEach(clearTimeout);
   }, []);
 
-  const handleLogout = async () => {
-    try {
-      await signOut();
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
+
 
   const handleStartFocusMode = () => {
     // Mark that the user has seen the welcome screen for this session
     onboardingUtils.markWelcomeShown();
     onStartFocusMode();
+  };
+
+  const openMenu = (menuName: string) => {
+    setActiveMenu(menuName);
+  };
+
+  const closeAllMenus = () => {
+    setActiveMenu(null);
   };
 
   // Get user display name
@@ -55,20 +60,18 @@ export default function FirstTimeUserWelcome({ onStartFocusMode, onOpenSettings 
     >
       
       {/* Header */}
-      <div className={`flex justify-between items-center p-6 transition-all duration-800 relative z-10 ${
+      <div className={`transition-all duration-800 relative z-10 ${
         animationStage >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
       }`}>
-        <div className="flex items-center space-x-3 bg-white/10 backdrop-blur-md rounded-full px-4 py-2 border border-white/20">
-          <Cloud className="w-5 h-5 text-white" />
-          <span className="text-lg font-medium">Focus Mode</span>
-        </div>
-        
-        <button 
-          onClick={handleLogout}
-          className="bg-white/10 backdrop-blur-md rounded-full p-3 border border-white/20 hover:bg-white/20 transition-all"
-        >
-          <LogOut className="w-5 h-5 text-white" />
-        </button>
+        <Header
+          mode="FOCUS"
+          activeMenu={activeMenu}
+          showCalendar={showCalendar}
+          onOpenMenu={openMenu}
+          onCloseMenu={closeAllMenus}
+          onToggleCalendar={() => setShowCalendar(!showCalendar)}
+          onCloseCalendar={() => setShowCalendar(false)}
+        />
       </div>
 
       {/* Main Content */}
@@ -108,26 +111,14 @@ export default function FirstTimeUserWelcome({ onStartFocusMode, onOpenSettings 
         </div>
       </div>
 
-      {/* Settings Button */}
-      <div className={`absolute bottom-6 left-6 transition-all duration-800 delay-640 ${
-        animationStage >= 4 ? 'opacity-100 translate-y-0 rotate-0' : 'opacity-0 translate-y-4 -rotate-12'
+      {/* Footer */}
+      <div className={`transition-all duration-800 delay-640 ${
+        animationStage >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
       }`}>
-                         <button 
-          onClick={() => {
-            // Mark welcome as shown and show focus mode with background settings
-            onboardingUtils.markWelcomeShown();
-            onStartFocusMode();
-            // Open settings after a short delay to allow focus mode to load
-            setTimeout(() => {
-              if (onOpenSettings) {
-                onOpenSettings();
-              }
-            }, 100);
-          }}
-          className="bg-white/10 backdrop-blur-md rounded-full p-3 border border-white/20 hover:bg-white/20 transition-all hover:rotate-12 hover:scale-110"
-        >
-          <Settings className="w-6 h-6 text-white" />
-        </button>
+        <Footer
+          activeMenu={activeMenu}
+          onOpenMenu={openMenu}
+        />
       </div>
     </div>
   );

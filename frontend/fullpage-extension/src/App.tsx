@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import FocusScreen from './focus-screen';
 import { ThemeProvider } from './components/theme-provider';
 import { TaskProvider } from './context/task-context';
 import { NotesProvider } from './context/notes-context';
 import FullscreenAuth from './components/auth/fullscreen-auth';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { LightDarkProvider } from './context/light-dark-context';
-import SignInWelcome from './components/onboarding/first-time-user-welcome';
 import BackgroundProvider from './components/shared/background-provider';
+import UnifiedLayout from './components/unified-layout';
 import { onboardingUtils } from './utils/onboarding';
 import { Amplify } from 'aws-amplify';
 
@@ -69,34 +68,17 @@ function AppContent() {
     );
   }
 
-  // Show welcome screen for new sign-in sessions
-  if (showWelcome) {
-    return (
-      <LightDarkProvider>
-        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-          <BackgroundProvider>
-            <SignInWelcome 
-              onStartFocusMode={() => {
-                setShowWelcome(false);
-              }}
-              onOpenSettings={() => {
-                setShouldOpenSettings(true);
-              }}
-            />
-          </BackgroundProvider>
-        </ThemeProvider>
-      </LightDarkProvider>
-    );
-  }
-
-  // Show main extension if authenticated and onboarding complete
+  // Show unified layout with conditional content
   return (
     <LightDarkProvider>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
         <BackgroundProvider>
           <TaskProvider>
             <NotesProvider>
-              <FocusScreen shouldOpenSettings={shouldOpenSettings} onSettingsOpened={() => setShouldOpenSettings(false)} />
+              <UnifiedLayout
+                showWelcome={showWelcome}
+                onStartFocusMode={() => setShowWelcome(false)}
+              />
             </NotesProvider>
           </TaskProvider>
         </BackgroundProvider>
