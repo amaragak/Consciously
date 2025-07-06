@@ -17,8 +17,6 @@ const FullscreenAuth: React.FC<FullscreenAuthProps> = ({ onAuthSuccess }) => {
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [showConfirmation, setShowConfirmation] = useState<boolean>(false);
   const [confirmationCode, setConfirmationCode] = useState<string>('');
-  const [imageLoaded, setImageLoaded] = useState(false);
-  
   // Form fields
   const [name, setName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -28,18 +26,6 @@ const FullscreenAuth: React.FC<FullscreenAuthProps> = ({ onAuthSuccess }) => {
 
   const theme = useTheme();
   const currentTheme = theme.getCurrentTheme();
-
-  // Handle image loading
-  useEffect(() => {
-    if (currentTheme.backgroundImage) {
-      setImageLoaded(false);
-      const img = new Image();
-      img.onload = () => setImageLoaded(true);
-      img.src = currentTheme.backgroundImage;
-    } else {
-      setImageLoaded(true);
-    }
-  }, [currentTheme.backgroundImage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,19 +168,6 @@ const FullscreenAuth: React.FC<FullscreenAuthProps> = ({ onAuthSuccess }) => {
 
   return (
     <div className="min-h-screen w-full relative overflow-hidden">
-      {/* Current theme background */}
-      {currentTheme.backgroundImage && (
-        <div 
-          className="absolute inset-0 bg-cover bg-center transition-opacity duration-300 ease-in-out"
-          style={{
-            backgroundImage: `url("${currentTheme.backgroundImage}")`,
-            opacity: imageLoaded ? 1 : 0,
-            zIndex: 0,
-            ...currentTheme.customBackgroundStyle
-          }}
-        />
-      )}
-      
       {/* Content overlay */}
       <div className="relative z-10 flex flex-col h-screen">
         {/* Header */}

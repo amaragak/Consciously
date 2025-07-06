@@ -49,27 +49,10 @@ export default function FirstTimeUserWelcome({ onStartFocusMode, onOpenSettings 
     return user.username || 'User';
   };
 
-  const backgroundStyle = currentTheme.backgroundImage
-    ? { 
-        backgroundImage: `url(${currentTheme.backgroundImage})`, 
-        backgroundSize: "cover", 
-        backgroundPosition: "center",
-        ...currentTheme.customBackgroundStyle
-      }
-    : {
-        backgroundImage: 'linear-gradient(135deg, #92400e 0%, #a16207 50%, #92400e 100%)',
-      };
-
   return (
     <div 
       className="min-h-screen w-full text-white flex flex-col relative overflow-hidden"
-      style={{
-        fontFamily: "Poppins, sans-serif",
-        ...backgroundStyle,
-      }}
     >
-      {/* Overlay for better text readability */}
-      <div className="absolute inset-0 bg-black/20" />
       
       {/* Header */}
       <div className={`flex justify-between items-center p-6 transition-all duration-800 relative z-10 ${

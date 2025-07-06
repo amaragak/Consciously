@@ -7,6 +7,7 @@ import FullscreenAuth from './components/auth/fullscreen-auth';
 import { AuthProvider, useAuth } from './context/auth-context';
 import { LightDarkProvider } from './context/light-dark-context';
 import SignInWelcome from './components/onboarding/first-time-user-welcome';
+import BackgroundProvider from './components/shared/background-provider';
 import { onboardingUtils } from './utils/onboarding';
 import { Amplify } from 'aws-amplify';
 
@@ -54,10 +55,18 @@ function AppContent() {
 
   // Show login screen if not authenticated
   if (!isAuthenticated) {
-    return <FullscreenAuth onAuthSuccess={() => {
-      // The AuthProvider will handle the state change
-      console.log('Authentication successful');
-    }} />;
+    return (
+      <LightDarkProvider>
+        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+          <BackgroundProvider>
+            <FullscreenAuth onAuthSuccess={() => {
+              // The AuthProvider will handle the state change
+              console.log('Authentication successful');
+            }} />
+          </BackgroundProvider>
+        </ThemeProvider>
+      </LightDarkProvider>
+    );
   }
 
   // Show welcome screen for new sign-in sessions
@@ -65,14 +74,16 @@ function AppContent() {
     return (
       <LightDarkProvider>
         <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-          <SignInWelcome 
-            onStartFocusMode={() => {
-              setShowWelcome(false);
-            }}
-            onOpenSettings={() => {
-              setShouldOpenSettings(true);
-            }}
-          />
+          <BackgroundProvider>
+            <SignInWelcome 
+              onStartFocusMode={() => {
+                setShowWelcome(false);
+              }}
+              onOpenSettings={() => {
+                setShouldOpenSettings(true);
+              }}
+            />
+          </BackgroundProvider>
         </ThemeProvider>
       </LightDarkProvider>
     );
@@ -82,11 +93,13 @@ function AppContent() {
   return (
     <LightDarkProvider>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-        <TaskProvider>
-          <NotesProvider>
-            <FocusScreen shouldOpenSettings={shouldOpenSettings} onSettingsOpened={() => setShouldOpenSettings(false)} />
-          </NotesProvider>
-        </TaskProvider>
+        <BackgroundProvider>
+          <TaskProvider>
+            <NotesProvider>
+              <FocusScreen shouldOpenSettings={shouldOpenSettings} onSettingsOpened={() => setShouldOpenSettings(false)} />
+            </NotesProvider>
+          </TaskProvider>
+        </BackgroundProvider>
       </ThemeProvider>
     </LightDarkProvider>
   );

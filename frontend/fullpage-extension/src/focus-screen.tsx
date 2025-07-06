@@ -30,7 +30,7 @@ import { purposeQuotes } from './lib/constants'
 
 type FocusMode = "FOCUS" | "BREAK"
 
-const defaultBackgroundImage = "/1.png"
+
 
 const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];
 
@@ -106,7 +106,7 @@ function FocusScreenContent({ shouldOpenSettings, onSettingsOpened }: FocusScree
   const currentTheme = theme.getCurrentTheme()
   const { textColor, cardColor, borderColor, hoverBackgroundColor, menuButtonColor, menuButtonHoverColor } = useLightDarkMode()
   const userData = useUserData()
-  const [imageLoaded, setImageLoaded] = useState(false)
+
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS")
   
   // Task management
@@ -129,17 +129,7 @@ function FocusScreenContent({ shouldOpenSettings, onSettingsOpened }: FocusScree
     error: sessionError
   } = useSessionTracking()
 
-  // Handle image loading for theme background
-  useEffect(() => {
-    if (currentTheme.backgroundImage) {
-      setImageLoaded(false);
-      const img = new Image();
-      img.onload = () => setImageLoaded(true);
-      img.src = currentTheme.backgroundImage;
-    } else {
-      setImageLoaded(true);
-    }
-  }, [currentTheme.backgroundImage]);
+
   const [time, setTime] = useState(25 * 60)
   const [isRunning, setIsRunning] = useState(false)
   const [intention, setIntention] = useState("")
@@ -772,20 +762,7 @@ function FocusScreenContent({ shouldOpenSettings, onSettingsOpened }: FocusScree
   // Check if any menu is open to collapse break library (but not break stats)
   const shouldCollapseBreakLibrary = activeMenu !== null && activeMenu !== "focusStats"
 
-  const backgroundStyle = currentTheme.backgroundImage
-    ? { 
-        backgroundImage: `url(${currentTheme.backgroundImage})`, 
-        backgroundSize: "cover", 
-        backgroundPosition: "center",
-        opacity: imageLoaded ? 1 : 0,
-        transition: "opacity 0.5s ease-in-out",
-        ...currentTheme.customBackgroundStyle
-      }
-    : {
-        backgroundImage: `url(${defaultBackgroundImage})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      }
+
 
   // Helper function to get user display name
   const getUserDisplayName = () => {
@@ -833,10 +810,6 @@ function FocusScreenContent({ shouldOpenSettings, onSettingsOpened }: FocusScree
   return (
     <div
       className="min-h-screen w-full relative flex flex-col items-center justify-center text-white overflow-hidden"
-      style={{
-        fontFamily: "Poppins, sans-serif",
-        ...backgroundStyle,
-      }}
     >
       <Timer
         mode={mode}

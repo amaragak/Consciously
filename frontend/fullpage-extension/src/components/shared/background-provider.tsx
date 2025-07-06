@@ -1,0 +1,57 @@
+import React, { useEffect, useState } from 'react';
+import { useTheme } from '../../hooks/useTheme';
+
+interface BackgroundProviderProps {
+  children: React.ReactNode;
+}
+
+export default function BackgroundProvider({ children }: BackgroundProviderProps) {
+  const theme = useTheme();
+  const currentTheme = theme.getCurrentTheme();
+  const [backgroundLoaded, setBackgroundLoaded] = useState(false);
+
+  // Preload background image to prevent flashing
+  useEffect(() => {
+    if (currentTheme.backgroundImage) {
+      const img = new Image();
+      img.onload = () => {
+        setBackgroundLoaded(true);
+      };
+      img.onerror = () => {
+        setBackgroundLoaded(true); // Continue even if image fails to load
+      };
+      img.src = currentTheme.backgroundImage;
+    } else {
+      setBackgroundLoaded(true);
+    }
+  }, [currentTheme.backgroundImage]);
+
+  const backgroundStyle = currentTheme.backgroundImage
+    ? { 
+        backgroundImage: `url(${currentTheme.backgroundImage})`, 
+        backgroundSize: "cover", 
+        backgroundPosition: "center",
+        ...currentTheme.customBackgroundStyle
+      }
+    : {
+        backgroundImage: 'linear-gradient(135deg, #92400e 0%, #a16207 50%, #92400e 100%)',
+      };
+
+  return (
+    <div 
+      className="min-h-screen w-full relative overflow-hidden"
+      style={{
+        fontFamily: "Poppins, sans-serif",
+        ...backgroundStyle,
+      }}
+    >
+      {/* Overlay for better text readability */}
+      <div className="absolute inset-0 bg-black/20" />
+      
+      {/* Content */}
+      <div className="relative z-10">
+        {children}
+      </div>
+    </div>
+  );
+} 
