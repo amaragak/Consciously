@@ -15,6 +15,8 @@ export interface ThemeConfig {
   customBackgroundStyle?: React.CSSProperties;
 }
 
+const defaultTheme = 'mountains';
+
 export const themes: Record<ThemeType, ThemeConfig> = {
   empty: {
     name: 'empty',
@@ -226,8 +228,8 @@ export const useTheme = () => {
         setCurrentTheme(result.selectedTheme as ThemeType);
       } else {
         // Set default theme if none is stored
-        currentThemeState = 'foresthires';
-        setCurrentTheme('foresthires');
+        currentThemeState = defaultTheme;
+        setCurrentTheme(defaultTheme);
       }
     });
 
