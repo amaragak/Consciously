@@ -73,7 +73,9 @@ export default function Timer({
   onSetIsFocused,
   onExit
 }: TimerProps) {
-  const theme = useLightDarkMode()
+  const theme = useLightDarkMode();
+
+
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -103,7 +105,7 @@ export default function Timer({
         <div className="text-center relative z-20">
           <div className="relative inline-block">
             {/* Static Conic Gradient Progress Ring */}
-            <svg width="420" height="420" className="absolute top-0 left-0 pointer-events-none select-none">
+            <svg width="420" height="420" className="absolute top-0 left-0 pointer-events-none select-none z-10">
               <defs>
                 <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="#ffb347" />
@@ -130,7 +132,7 @@ export default function Timer({
                 style={{
                   strokeDasharray: `${1256}`,
                   strokeDashoffset: `${1256 - (progress / 100) * 1256}`,
-                  transition: 'stroke-dashoffset 1s linear'
+                  transition: progress === 0 ? 'none' : 'stroke-dashoffset 1s linear'
                 }}
               />
             </svg>
@@ -170,29 +172,46 @@ export default function Timer({
               )}
 
               {/* Central Action Button - Show in both FOCUS and BREAK modes */}
-              <button
-                onClick={
-                  mode === 'BREAK' && isRunning && isAudioMinimized ? onMaximizeAudio :
-                  mode === 'BREAK' && isRunning && isVideoMinimized ? onMaximizeVideo : onPlayPauseClick
-                }
-                className="absolute left-1/2 -translate-x-1/2 bottom-[-33px] w-24 h-24 rounded-full border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)] bg-white/10 backdrop-blur-md flex items-center justify-center hover:scale-105 transition-all duration-300 shadow-lg z-30"
-              >
-                {mode === 'BREAK' && isRunning && isAudioMinimized ? (
-                  <Volume2 className="w-9 h-9 text-white" />
-                ) : mode === 'BREAK' && isRunning && isVideoMinimized ? (
-                  <Video className="w-9 h-9 text-white" />
-                ) : isRunning ? (
-                  <Pause className="w-10 h-10 text-white" fill="currentColor" />
-                ) : (
-                  <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
-                )}
-              </button>
+<div
+  className="absolute left-1/2 -translate-x-1/2 bottom-[-33px] w-24 h-24 z-30"
+>
+  <button
+    id="timer-play-button"
+    onClick={
+      mode === 'BREAK' && isRunning && isAudioMinimized
+        ? onMaximizeAudio
+        : mode === 'BREAK' && isRunning && isVideoMinimized
+        ? onMaximizeVideo
+        : onPlayPauseClick
+    }
+    className={`
+      w-full h-full rounded-full 
+      border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)]
+      backdrop-blur-md flex items-center justify-center
+      hover:scale-105 shadow-lg
+    `}
+    style={{
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+      transition: 'transform 300ms ease-in-out'
+    }}
+  >
+    <div className="flex items-center justify-center">
+      {mode === 'BREAK' && isRunning && isAudioMinimized ? (
+        <Volume2 className="w-9 h-9 text-white" />
+      ) : mode === 'BREAK' && isRunning && isVideoMinimized ? (
+        <Video className="w-9 h-9 text-white" />
+      ) : isRunning ? (
+        <Pause className="w-10 h-10 text-white" fill="currentColor" />
+      ) : (
+        <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
+      )}
+    </div>
+  </button>
+</div>
             </div>
           </div>
         </div>
       </div>
-
-
 
       {/* Focus Mode Controls - Positioned below center */}
       {mode === "FOCUS" && (

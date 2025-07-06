@@ -51,6 +51,7 @@ export default function UnifiedLayout({
   // Timer state
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS");
   const [time, setTime] = useState(25 * 60);
+  const [initialTime, setInitialTime] = useState(25 * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [intention, setIntention] = useState("");
   const [isFocused, setIsFocused] = useState(false);
@@ -110,6 +111,79 @@ export default function UnifiedLayout({
     }
   }, [showWelcome]);
 
+  // Timer countdown effect
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    
+    if (isRunning && time > 0) {
+      interval = setInterval(() => {
+        setTime(prev => {
+          const newTime = prev - 1;
+          if (newTime <= 0) {
+            // Timer completed
+            setIsRunning(false);
+            setElapsedTime(0);
+            setPlaybackPosition(0);
+            return 0;
+          }
+          return newTime;
+        });
+      }, 1000);
+    }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [isRunning, time]);
+
+  // Handle timer completion
+  useEffect(() => {
+    if (time === 0 && !isRunning) {
+      // Handle timer completion
+      if (mode === "FOCUS") {
+        // Switch to break mode when focus timer completes
+        const wasOnWelcome = showWelcome;
+        setMode("BREAK");
+        setIsRunning(false);
+        setElapsedTime(0);
+        setPlaybackPosition(0);
+        setTime(5 * 60);
+        setInitialTime(5 * 60);
+        setSelectedBreak(null);
+        setSelectedMediaType(null);
+        
+        if (wasOnWelcome) {
+          onboardingUtils.markWelcomeShown();
+          setShowWelcome(false);
+          setShowTimerFade(true);
+        } else {
+          setShowTimerFade(false);
+        }
+      } else {
+        // Break timer completed, switch back to focus
+        const wasOnWelcome = showWelcome;
+        setMode("FOCUS");
+        setIsRunning(false);
+        setElapsedTime(0);
+        setPlaybackPosition(0);
+        setTime(25 * 60);
+        setInitialTime(25 * 60);
+        setSelectedBreak(null);
+        setSelectedMediaType(null);
+        
+        if (wasOnWelcome) {
+          onboardingUtils.markWelcomeShown();
+          setShowWelcome(false);
+          setShowTimerFade(true);
+        } else {
+          setShowTimerFade(false);
+        }
+      }
+    }
+  }, [time, isRunning, mode, showWelcome]);
+
   const handleStartFocusMode = () => {
     onboardingUtils.markWelcomeShown();
     setMode("FOCUS");
@@ -143,6 +217,7 @@ export default function UnifiedLayout({
     setSelectedBreak(breakItem);
     setShowBreakLibrary(false);
     setTime(breakItem.duration * 60);
+    setInitialTime(breakItem.duration * 60);
   };
 
   const shouldCollapseBreakLibrary = activeMenu !== null && activeMenu !== "focusStats";
@@ -246,10 +321,12 @@ export default function UnifiedLayout({
     
     if (newMode === "FOCUS") {
       setTime(25 * 60);
+      setInitialTime(25 * 60);
       setSelectedBreak(null);
       setSelectedMediaType(null);
     } else {
       setTime(5 * 60); // Default break time
+      setInitialTime(5 * 60);
     }
 
     // If on welcome page, exit to timer with fade
@@ -410,11 +487,11 @@ export default function UnifiedLayout({
       {!showWelcome && (
         <div className={`flex-1 flex flex-col items-center justify-center relative z-10 ${
           showTimerFade ? 'animate-in fade-in duration-700' : ''
-        }`}>
+        }`}> 
           <Timer
             mode={mode}
             time={time}
-            progress={0}
+            progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
             isRunning={isRunning}
             selectedBreak={selectedBreak}
             selectedMediaType={selectedMediaType}
