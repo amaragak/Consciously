@@ -204,11 +204,14 @@ const restoreCaretPosition = (element: HTMLElement, position: number | null) => 
 interface TaskManagerProps {
   isOpen: boolean
   onClose: () => void
+  buttonRef?: React.RefObject<HTMLElement>
 }
 
-const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
+const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef }) => {
   const { textColor, cardColor, borderColor, textSecondaryColor, sideBarColor, subCardColor } = useLightDarkMode()
   const [allTasks, setAllTasks] = useState<Task[]>([])
+  const menuRef = useRef<HTMLDivElement>(null)
+  const mouseDownTargetRef = useRef<EventTarget | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [currentView, setCurrentView] = useState<string | null>("today")
@@ -354,7 +357,62 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
 
+  // Click-outside behavior for the entire menu (like Menu component)
+  useEffect(() => {
+    function handleMouseDown(event: MouseEvent) {
+      // Store the target where mouse down occurred
+      mouseDownTargetRef.current = event.target
+    }
+
+    function handleMouseUp(event: MouseEvent) {
+      // Only close if mouse down and mouse up both happened outside the menu AND outside the button
+      if (
+        mouseDownTargetRef.current && 
+        menuRef.current && 
+        !menuRef.current.contains(mouseDownTargetRef.current as Node) &&
+        !menuRef.current.contains(event.target as Node) &&
+        !buttonRef?.current?.contains(mouseDownTargetRef.current as Node) &&
+        !buttonRef?.current?.contains(event.target as Node)
+      ) {
+        onClose()
+      }
+      mouseDownTargetRef.current = null
+    }
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleMouseDown)
+      document.addEventListener("mouseup", handleMouseUp)
+      return () => {
+        document.removeEventListener("mousedown", handleMouseDown)
+        document.removeEventListener("mouseup", handleMouseUp)
+      }
+    }
+  }, [isOpen, onClose, buttonRef])
+
   if (!isOpen) return null
+
+  // Calculate position relative to button (like Menu component)
+  const getPositionStyle = () => {
+    if (!buttonRef?.current) {
+      // Fallback to fixed positioning if no button ref
+      return {
+        position: 'fixed' as const,
+        bottom: '5rem',
+        right: '1.5rem'
+      }
+    }
+
+    const buttonRect = buttonRef.current.getBoundingClientRect()
+    const menuWidth = 480 // TaskManager width
+    const menuHeight = 500 // TaskManager height
+    const offset = 8 // Gap between button and menu
+
+    return {
+      position: 'fixed' as const,
+      bottom: window.innerHeight - buttonRect.top + offset,
+      right: window.innerWidth - buttonRect.right
+    }
+  }
 
   const getPriorityIcon = (priority: number | null) => {
     const p = priorities.find((p) => p.value === priority)
@@ -1363,12 +1421,14 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose }) => {
 
   return (
     <div 
+      ref={menuRef}
       style={{
         backgroundColor: cardColor,
         color: textColor,
-        borderColor: borderColor
+        borderColor: borderColor,
+        ...getPositionStyle()
       }}
-      className="fixed bottom-6 right-6 z-50 w-[480px] h-[500px] rounded-2xl shadow-lg overflow-hidden flex"
+      className="z-50 w-[480px] h-[500px] rounded-2xl shadow-lg overflow-hidden flex"
     >
       {/* Left Vertical Navigation */}
       <div 

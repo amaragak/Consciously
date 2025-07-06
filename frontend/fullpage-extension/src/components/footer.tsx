@@ -10,13 +10,15 @@ interface FooterProps {
   // Button refs for menu positioning
   compactSettingsButtonRef?: React.RefObject<HTMLButtonElement>;
   soundscapesButtonRef?: React.RefObject<HTMLButtonElement>;
+  taskManagerButtonRef?: React.RefObject<HTMLButtonElement>;
 }
 
 export default function Footer({
   activeMenu,
   onOpenMenu,
   compactSettingsButtonRef,
-  soundscapesButtonRef
+  soundscapesButtonRef,
+  taskManagerButtonRef
 }: FooterProps) {
   const { textColor, borderColor, menuButtonColor, menuButtonHoverColor } = useLightDarkMode();
   const userData = useUserData();
@@ -24,6 +26,7 @@ export default function Footer({
   // Use provided refs or create new ones
   const compactSettingsRef = compactSettingsButtonRef || useRef<HTMLButtonElement>(null);
   const soundscapesRef = soundscapesButtonRef || useRef<HTMLButtonElement>(null);
+  const taskManagerRef = taskManagerButtonRef || useRef<HTMLButtonElement>(null);
 
   return (
     <>
@@ -159,6 +162,7 @@ export default function Footer({
         </div>
         <div className="relative group">
           <Button
+            ref={taskManagerRef}
             onClick={() => onOpenMenu("taskManager")}
             style={{
               backgroundColor: menuButtonColor,

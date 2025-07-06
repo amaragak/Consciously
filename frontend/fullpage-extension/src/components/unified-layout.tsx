@@ -86,6 +86,7 @@ export default function UnifiedLayout({
   const siteBlockerButtonRef = useRef<HTMLButtonElement>(null);
   const compactSettingsButtonRef = useRef<HTMLButtonElement>(null);
   const soundscapesButtonRef = useRef<HTMLButtonElement>(null);
+  const taskManagerButtonRef = useRef<HTMLButtonElement>(null);
 
   // Welcome animation logic
   useEffect(() => {
@@ -593,7 +594,7 @@ export default function UnifiedLayout({
         onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
         buttonRef={compactSettingsButtonRef}
       />
-              <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
+              <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} buttonRef={taskManagerButtonRef} />
         <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
         <Menu 
           isOpen={activeMenu === "soundscapes"} 
@@ -622,6 +623,7 @@ export default function UnifiedLayout({
         onOpenMenu={openMenu}
         compactSettingsButtonRef={compactSettingsButtonRef}
         soundscapesButtonRef={soundscapesButtonRef}
+        taskManagerButtonRef={taskManagerButtonRef}
       />
     </div>
   );
