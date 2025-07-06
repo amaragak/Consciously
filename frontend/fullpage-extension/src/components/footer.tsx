@@ -1,21 +1,26 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { NotebookText, CheckCircle, Volume2, VolumeX } from 'lucide-react';
 import { useLightDarkMode } from '../context/light-dark-context';
 import { useUserData } from '../hooks/useUserData';
+import { purposeQuotes } from '../lib/constants';
 
 interface FooterProps {
   activeMenu: string | null;
   onOpenMenu: (menuName: string) => void;
+  showWelcome?: boolean;
   // Button refs for menu positioning
   compactSettingsButtonRef?: React.RefObject<HTMLButtonElement>;
   soundscapesButtonRef?: React.RefObject<HTMLButtonElement>;
   taskManagerButtonRef?: React.RefObject<HTMLButtonElement>;
 }
 
+const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];
+
 export default function Footer({
   activeMenu,
   onOpenMenu,
+  showWelcome = false,
   compactSettingsButtonRef,
   soundscapesButtonRef,
   taskManagerButtonRef
@@ -30,6 +35,15 @@ export default function Footer({
 
   return (
     <>
+      {/* Random Quote - Centered in Footer */}
+      {!showWelcome && (
+        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40">
+          <p className="text-white italic text-lg text-center font-['Poppins']">
+            "{randomQuote}"
+          </p>
+        </div>
+      )}
+
       {/* Bottom Left Menu Buttons */}
       <div className="fixed bottom-6 left-6 z-50 flex gap-4">
         <div className="relative group">

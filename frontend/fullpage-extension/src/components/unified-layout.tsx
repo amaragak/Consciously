@@ -627,6 +627,7 @@ export default function UnifiedLayout({
       <Footer
         activeMenu={activeMenu}
         onOpenMenu={openMenu}
+        showWelcome={showWelcome}
         compactSettingsButtonRef={compactSettingsButtonRef}
         soundscapesButtonRef={soundscapesButtonRef}
         taskManagerButtonRef={taskManagerButtonRef}

@@ -118,6 +118,7 @@ export default function FirstTimeUserWelcome({ onStartFocusMode, onOpenSettings 
         <Footer
           activeMenu={activeMenu}
           onOpenMenu={openMenu}
+          showWelcome={true}
         />
       </div>
     </div>
