@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 
-export type ThemeType = 'empty' | 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel';
+export type ThemeType = 'empty' | 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel' | 'pinklake' | 'sunmirror' | 'forestroad' | 'cloudvalley';
 
 export interface ThemeConfig {
   name: string;
@@ -90,15 +90,7 @@ export const themes: Record<ThemeType, ThemeConfig> = {
     accentColor: 'gray',
     category: 'nature'
   },
-  nightmountain: {
-    name: 'nightmountain',
-    displayName: 'Night Mountain',
-    backgroundImage: '/themes/nightmountain.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'nature'
-  },
+
   nightdesert: {
     name: 'nightdesert',
     displayName: 'Night Desert',
@@ -182,6 +174,42 @@ export const themes: Record<ThemeType, ThemeConfig> = {
     buttonGradient: 'from-gray-800 to-gray-700',
     accentColor: 'gray',
     category: 'space'
+  },
+  pinklake: {
+    name: 'pinklake',
+    displayName: 'Pink Lake',
+    backgroundImage: '/themes/pinklake.jpg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'nature'
+  },
+  sunmirror: {
+    name: 'sunmirror',
+    displayName: 'Sun Mirror',
+    backgroundImage: '/themes/sunmirror.jpg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'nature'
+  },
+  forestroad: {
+    name: 'forestroad',
+    displayName: 'Forest Road',
+    backgroundImage: '/themes/forestroad.jpeg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'nature'
+  },
+  cloudvalley: {
+    name: 'cloudvalley',
+    displayName: 'Cloud Valley',
+    backgroundImage: '/themes/cloudvalley.jpg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'nature'
   }
 };
 
@@ -195,7 +223,7 @@ export const themeCategories = {
   nature: {
     name: 'Nature',
     icon: '🌿',
-    themes: ['oceansun', 'foresthires', 'mountains', 'nightmountain', 'nightdesert', 'sunsetbeach'] as ThemeType[]
+    themes: ['oceansun', 'foresthires', 'mountains', 'nightdesert', 'sunsetbeach', 'pinklake', 'sunmirror', 'forestroad', 'cloudvalley'] as ThemeType[]
   },
   spiritual: {
     name: 'Spiritual',
