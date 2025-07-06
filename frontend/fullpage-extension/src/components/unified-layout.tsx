@@ -367,23 +367,20 @@ export default function UnifiedLayout({
                 </p>
               </div>
             </>
-          ) : (
-            // Simple fade-in welcome
-            <div className="text-center animate-in fade-in duration-700">
-              <h1 className="font-light text-white text-5xl mb-8">
-                Hello, {getUserDisplayName()}
-              </h1>
-              <button 
-                onClick={handleStartFocusMode}
-                className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105 mb-8"
-              >
-                Start Focus Mode
-              </button>
-              <p className="text-base text-white leading-relaxed text-center">
-                "I'm connected to my why and focused on the next step."
-              </p>
-            </div>
-          )}
+                      ) : (
+              // Simple fade-in welcome
+              <div className="text-center animate-in fade-in duration-700">
+                <h1 className="font-light text-white text-5xl mb-8">
+                  Hello, {getUserDisplayName()}
+                </h1>
+                <button 
+                  onClick={handleStartFocusMode}
+                  className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105"
+                >
+                  Start Focus Mode
+                </button>
+              </div>
+            )}
         </div>
       )}
 
@@ -655,6 +652,7 @@ export default function UnifiedLayout({
         activeMenu={activeMenu}
         onOpenMenu={openMenu}
         showWelcome={showWelcome}
+        shouldDoBigWelcome={shouldDoBigWelcome}
         compactSettingsButtonRef={compactSettingsButtonRef}
         soundscapesButtonRef={soundscapesButtonRef}
         taskManagerButtonRef={taskManagerButtonRef}

@@ -9,6 +9,7 @@ interface FooterProps {
   activeMenu: string | null;
   onOpenMenu: (menuName: string) => void;
   showWelcome?: boolean;
+  shouldDoBigWelcome?: boolean;
   // Button refs for menu positioning
   compactSettingsButtonRef?: React.RefObject<HTMLButtonElement>;
   soundscapesButtonRef?: React.RefObject<HTMLButtonElement>;
@@ -21,6 +22,7 @@ export default function Footer({
   activeMenu,
   onOpenMenu,
   showWelcome = false,
+  shouldDoBigWelcome = false,
   compactSettingsButtonRef,
   soundscapesButtonRef,
   taskManagerButtonRef
@@ -36,7 +38,7 @@ export default function Footer({
   return (
     <>
       {/* Random Quote - Centered in Footer */}
-      {!showWelcome && (
+      {!showWelcome || !shouldDoBigWelcome && (
         <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40">
           <p className="text-white italic text-lg text-center font-['Poppins']">
             "{randomQuote}"
