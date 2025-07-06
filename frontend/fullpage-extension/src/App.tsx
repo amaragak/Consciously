@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { ThemeProvider } from './components/theme-provider';
 import { TaskProvider } from './context/task-context';
 import { NotesProvider } from './context/notes-context';
 import FullscreenAuth from './components/auth/fullscreen-auth';
@@ -24,8 +23,10 @@ Amplify.configure(awsconfig);
 
 function AppContent() {
   const { user, loading, isAuthenticated } = useAuth();
-  const [showWelcome, setShowWelcome] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(true);
   const [shouldOpenSettings, setShouldOpenSettings] = useState(false);
+
+  console.log('showWelcome', showWelcome);
 
   // Check if welcome should be shown for this session
   useEffect(() => {
@@ -36,19 +37,23 @@ function AppContent() {
       setShowWelcome(shouldShow);
     } else {
       // Reset welcome state when user logs out
-      setShowWelcome(false);
+      setShowWelcome(true);
     }
   }, [isAuthenticated]);
 
   // Show loading state while checking authentication
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#f9f9f9' }}>
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
-          <p className="mt-2 text-gray-600">Loading...</p>
-        </div>
-      </div>
+      <LightDarkProvider>
+        <BackgroundProvider>
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="text-center text-white">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto"></div>
+              <p className="mt-2">Loading...</p>
+            </div>
+          </div>
+        </BackgroundProvider>
+      </LightDarkProvider>
     );
   }
 
@@ -56,14 +61,12 @@ function AppContent() {
   if (!isAuthenticated) {
     return (
       <LightDarkProvider>
-        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-          <BackgroundProvider>
-            <FullscreenAuth onAuthSuccess={() => {
-              // The AuthProvider will handle the state change
-              console.log('Authentication successful');
-            }} />
-          </BackgroundProvider>
-        </ThemeProvider>
+        <BackgroundProvider>
+          <FullscreenAuth onAuthSuccess={() => {
+            // The AuthProvider will handle the state change
+            console.log('Authentication successful');
+          }} />
+        </BackgroundProvider>
       </LightDarkProvider>
     );
   }
@@ -71,18 +74,16 @@ function AppContent() {
   // Show unified layout with conditional content
   return (
     <LightDarkProvider>
-      <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-        <BackgroundProvider>
-          <TaskProvider>
-            <NotesProvider>
-              <UnifiedLayout
-                showWelcome={showWelcome}
-                onStartFocusMode={() => setShowWelcome(false)}
-              />
-            </NotesProvider>
-          </TaskProvider>
-        </BackgroundProvider>
-      </ThemeProvider>
+      <BackgroundProvider>
+        <TaskProvider>
+          <NotesProvider>
+            <UnifiedLayout
+              showWelcome={showWelcome}
+              onStartFocusMode={() => setShowWelcome(false)}
+            />
+          </NotesProvider>
+        </TaskProvider>
+      </BackgroundProvider>
     </LightDarkProvider>
   );
 }

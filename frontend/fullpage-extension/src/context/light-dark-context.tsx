@@ -16,15 +16,31 @@ interface LightDarkContextType {
   hoverBackgroundColor: string;
   menuButtonColor: string;
   menuButtonHoverColor: string;
+  menuButtonBorder: string;
 }
 
 const LightDarkContext = createContext<LightDarkContextType | undefined>(undefined);
 
 export function LightDarkProvider({ children }: { children: ReactNode }) {
-  const [light, setLight] = useState(false);
+  const [light, setLight] = useState(() => {
+    // Initialize from localStorage to prevent flash
+    try {
+      const stored = localStorage.getItem('light-mode');
+      return stored ? JSON.parse(stored) : false;
+    } catch {
+      return false;
+    }
+  });
 
   const toggleMode = () => {
-    setLight(!light);
+    const newLight = !light;
+    setLight(newLight);
+    // Save to localStorage
+    try {
+      localStorage.setItem('light-mode', JSON.stringify(newLight));
+    } catch {
+      // Ignore localStorage errors
+    }
   };
 
   const textColor = light ? 'black' : 'white';
@@ -38,8 +54,9 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
   const selectedBorderColor = light ? 'black' : '#3b82f6';
   const selectedTextColor = light ? 'black' : '#ffffff';
   const hoverBackgroundColor = light ? 'rgba(255, 255, 255, 0.77)' : 'rgba(0, 0, 0, 0.88)';
-  const menuButtonColor = light ? 'rgba(255, 255, 255, 0.67)' : 'rgba(0, 0, 0, 0.42)';
-  const menuButtonHoverColor = light ? 'rgba(255, 255, 255, 0.50)' : 'rgba(0, 0, 0, 0.67)';
+  const menuButtonColor = light ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.42)';
+  const menuButtonHoverColor = light ? 'rgba(255, 255, 255, 0.30)' : 'rgba(0, 0, 0, 0.67)';
+  const menuButtonBorder = light ? 'rgba(255, 255, 255, 0.40)' : '#374151';
 
   const value = {
     light,
@@ -56,7 +73,8 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
     selectedTextColor,
     hoverBackgroundColor,
     menuButtonColor,
-    menuButtonHoverColor
+    menuButtonHoverColor,
+    menuButtonBorder
   };
 
   return (

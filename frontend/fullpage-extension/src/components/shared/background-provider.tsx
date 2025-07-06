@@ -9,6 +9,29 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
   const theme = useTheme();
   const currentTheme = theme.getCurrentTheme();
   const [backgroundLoaded, setBackgroundLoaded] = useState(false);
+  const [themeLoaded, setThemeLoaded] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  // Wait for theme to be loaded from storage
+  useEffect(() => {
+    const checkThemeLoaded = () => {
+      chrome.storage.sync.get(['selectedTheme'], (result) => {
+        setThemeLoaded(true);
+        // Start fade transition if we're moving from empty to a real theme
+        if (theme.currentTheme === 'empty' && result.selectedTheme && result.selectedTheme !== 'empty') {
+          setIsTransitioning(true);
+        }
+      });
+    };
+    
+    // Check immediately
+    checkThemeLoaded();
+    
+    // Also check after a short delay to ensure storage is ready
+    const timer = setTimeout(checkThemeLoaded, 100);
+    
+    return () => clearTimeout(timer);
+  }, [theme.currentTheme]);
 
   // Preload background image to prevent flashing
   useEffect(() => {
@@ -39,7 +62,9 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
 
   return (
     <div 
-      className="min-h-screen w-full relative overflow-hidden"
+      className={`min-h-screen w-full relative overflow-hidden transition-opacity duration-1000 ease-in-out ${
+        theme.currentTheme === 'empty' ? 'opacity-0' : 'opacity-100'
+      }`}
       style={{
         fontFamily: "Poppins, sans-serif",
         ...backgroundStyle,

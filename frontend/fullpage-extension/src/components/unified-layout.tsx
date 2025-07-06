@@ -322,9 +322,8 @@ export default function UnifiedLayout({
         compactSettingsButtonRef={compactSettingsButtonRef}
       />
 
-      {/* Central Content - Conditionally rendered */}
-      {showWelcome ? (
-        // Welcome Content
+      {/* Welcome Content */}
+      {showWelcome && (
         <div className="flex-1 flex flex-col items-center justify-center px-6 relative z-10">
           {/* Welcome Message */}
           <div className={`text-center transition-all duration-[2400ms] ease-in-out ${
@@ -360,8 +359,10 @@ export default function UnifiedLayout({
             </p>
           </div>
         </div>
-      ) : (
-        // Timer Content
+      )}
+
+      {/* Timer Content */}
+      {!showWelcome && (
         <div className="flex-1 flex flex-col items-center justify-center relative z-10">
           <Timer
             mode={mode}
@@ -398,158 +399,163 @@ export default function UnifiedLayout({
         </div>
       )}
 
-      {/* Break Library - Only shown in BREAK mode */}
-      {!showWelcome && mode === "BREAK" && (
+      {/* Timer-related content - Only rendered when not showing welcome */}
+      {!showWelcome && (
         <>
-          {!showBreakLibrary && (
-            <div className="fixed left-6 top-1/2 transform -translate-y-1/2 z-40">
-              <div className="relative group">
+          {/* Break Library - Only shown in BREAK mode */}
+          {mode === "BREAK" && (
+            <>
+              {!showBreakLibrary && (
+                <div className="fixed left-6 top-1/2 transform -translate-y-1/2 z-40">
+                  <div className="relative group">
+                    <button
+                      onClick={toggleBreakLibrary}
+                      style={{
+                        backgroundColor: cardColor,
+                        color: textColor,
+                        borderColor: borderColor
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = hoverBackgroundColor;
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = cardColor;
+                      }}
+                      className="rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
+                    >
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                      Break Library
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              <BreakLibrary
+                isOpen={showBreakLibrary}
+                onToggle={toggleBreakLibrary}
+                onBreakSelect={handleBreakSelect}
+                selectedBreak={selectedBreak}
+                shouldCollapse={shouldCollapseBreakLibrary}
+              />
+            </>
+          )}
+
+          {/* Audio Player */}
+          {showAudioPlayer && selectedBreak && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
+              <div className="relative">
                 <button
-                  onClick={toggleBreakLibrary}
-                  style={{
-                    backgroundColor: cardColor,
-                    color: textColor,
-                    borderColor: borderColor
+                  onClick={() => {
+                    setShowAudioPlayer(false);
+                    setIsAudioMinimized(false);
+                    setSelectedBreak(null);
+                    setSelectedMediaType(null);
+                    setIsRunning(false);
                   }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = hoverBackgroundColor;
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = cardColor;
-                  }}
-                  className="rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
+                  className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
                 >
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <XCircle />
                 </button>
-                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-                  Break Library
+                <AudioPlayer 
+                  breakItem={selectedBreak} 
+                  onPlay={handlePlayerPlay} 
+                  onMinimize={() => {
+                    setIsAudioMinimized(true);
+                    setShowAudioPlayer(false);
+                  }}
+                  onStop={handlePlayerStop}
+                  onPlaybackEvent={(event, position) => {
+                    setPlaybackPosition(position);
+                  }}
+                  currentPosition={playbackPosition}
+                  isActuallyPlaying={isRunning && mode === "BREAK"}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Video Player */}
+          {showVideoPlayer && selectedBreak && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setShowVideoPlayer(false);
+                    setIsVideoMinimized(false);
+                    setSelectedBreak(null);
+                    setSelectedMediaType(null);
+                    setIsRunning(false);
+                  }}
+                  className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
+                >
+                  <XCircle />
+                </button>
+                <VideoPlayer 
+                  breakItem={selectedBreak} 
+                  onPlay={handlePlayerPlay} 
+                  onMinimize={() => {
+                    setIsVideoMinimized(true);
+                    setShowVideoPlayer(false);
+                  }}
+                  onStop={handlePlayerStop}
+                  onPlaybackEvent={(event, position) => {
+                    setPlaybackPosition(position);
+                  }}
+                  currentPosition={playbackPosition}
+                  isActuallyPlaying={isRunning && mode === "BREAK"}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Energy Popup */}
+          {showEnergyPopup && (
+            <QuestionPopup
+              isOpen={showEnergyPopup}
+              onClose={() => {
+                setShowEnergyPopup(false);
+                setEnergyCallback(null);
+              }}
+              question={energyPromptType === "start" ? "Energy before break? (1-10)" : "Energy after break? (1-10)"}
+              options={Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: (i + 1).toString() }))}
+              onSelect={handleEnergySelect}
+              title="Energy Check-in"
+            />
+          )}
+
+          {/* Media Type Selection */}
+          {showMediaTypeSelection && selectedBreak && (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
+              <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                <h3 className="text-lg font-semibold mb-4 text-gray-900">Choose Media Type</h3>
+                <div className="space-y-3">
+                  <button
+                    onClick={() => handleMediaTypeSelect('audio')}
+                    className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Audio
+                  </button>
+                  <button
+                    onClick={() => handleMediaTypeSelect('video')}
+                    className="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Video
+                  </button>
+                  <button
+                    onClick={() => setShowMediaTypeSelection(false)}
+                    className="w-full bg-gray-300 hover:bg-gray-400 text-gray-700 py-3 px-4 rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
                 </div>
               </div>
             </div>
           )}
-          
-          <BreakLibrary
-            isOpen={showBreakLibrary}
-            onToggle={toggleBreakLibrary}
-            onBreakSelect={handleBreakSelect}
-            selectedBreak={selectedBreak}
-            shouldCollapse={shouldCollapseBreakLibrary}
-          />
         </>
-      )}
-
-      {/* Audio Player */}
-      {!showWelcome && showAudioPlayer && selectedBreak && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
-          <div className="relative">
-            <button
-              onClick={() => {
-                setShowAudioPlayer(false);
-                setIsAudioMinimized(false);
-                setSelectedBreak(null);
-                setSelectedMediaType(null);
-                setIsRunning(false);
-              }}
-              className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
-            >
-              <XCircle />
-            </button>
-            <AudioPlayer 
-              breakItem={selectedBreak} 
-              onPlay={handlePlayerPlay} 
-              onMinimize={() => {
-                setIsAudioMinimized(true);
-                setShowAudioPlayer(false);
-              }}
-              onStop={handlePlayerStop}
-              onPlaybackEvent={(event, position) => {
-                setPlaybackPosition(position);
-              }}
-              currentPosition={playbackPosition}
-              isActuallyPlaying={isRunning && mode === "BREAK"}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Video Player */}
-      {!showWelcome && showVideoPlayer && selectedBreak && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
-          <div className="relative">
-            <button
-              onClick={() => {
-                setShowVideoPlayer(false);
-                setIsVideoMinimized(false);
-                setSelectedBreak(null);
-                setSelectedMediaType(null);
-                setIsRunning(false);
-              }}
-              className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
-            >
-              <XCircle />
-            </button>
-            <VideoPlayer 
-              breakItem={selectedBreak} 
-              onPlay={handlePlayerPlay} 
-              onMinimize={() => {
-                setIsVideoMinimized(true);
-                setShowVideoPlayer(false);
-              }}
-              onStop={handlePlayerStop}
-              onPlaybackEvent={(event, position) => {
-                setPlaybackPosition(position);
-              }}
-              currentPosition={playbackPosition}
-              isActuallyPlaying={isRunning && mode === "BREAK"}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Energy Popup */}
-      {!showWelcome && showEnergyPopup && (
-        <QuestionPopup
-          isOpen={showEnergyPopup}
-          onClose={() => {
-            setShowEnergyPopup(false);
-            setEnergyCallback(null);
-          }}
-          question={energyPromptType === "start" ? "Energy before break? (1-10)" : "Energy after break? (1-10)"}
-          options={Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: (i + 1).toString() }))}
-          onSelect={handleEnergySelect}
-          title="Energy Check-in"
-        />
-      )}
-
-      {/* Media Type Selection */}
-      {!showWelcome && showMediaTypeSelection && selectedBreak && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-4 text-gray-900">Choose Media Type</h3>
-            <div className="space-y-3">
-              <button
-                onClick={() => handleMediaTypeSelect('audio')}
-                className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-lg transition-colors"
-              >
-                Audio
-              </button>
-              <button
-                onClick={() => handleMediaTypeSelect('video')}
-                className="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-lg transition-colors"
-              >
-                Video
-              </button>
-              <button
-                onClick={() => setShowMediaTypeSelection(false)}
-                className="w-full bg-gray-300 hover:bg-gray-400 text-gray-700 py-3 px-4 rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* Menu Components */}

@@ -20,7 +20,7 @@ export default function Footer({
   soundscapesButtonRef,
   taskManagerButtonRef
 }: FooterProps) {
-  const { textColor, borderColor, menuButtonColor, menuButtonHoverColor } = useLightDarkMode();
+  const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
   const userData = useUserData();
   
   // Use provided refs or create new ones
@@ -38,9 +38,9 @@ export default function Footer({
             onClick={() => onOpenMenu("compactSettings")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -67,9 +67,9 @@ export default function Footer({
             onClick={() => onOpenMenu("soundscapes")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -140,9 +140,9 @@ export default function Footer({
             onClick={() => onOpenMenu("notesOverlay")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -166,9 +166,9 @@ export default function Footer({
             onClick={() => onOpenMenu("taskManager")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;

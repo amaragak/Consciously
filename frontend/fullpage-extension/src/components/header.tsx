@@ -36,7 +36,7 @@ export default function Header({
   compactSettingsButtonRef
 }: HeaderProps) {
   const { signOut } = useAuth();
-  const { textColor, borderColor, menuButtonColor, menuButtonHoverColor } = useLightDarkMode();
+  const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
   
   // Use provided refs or create new ones
   const widgetsRef = widgetsButtonRef || useRef<HTMLButtonElement>(null);
@@ -58,9 +58,9 @@ export default function Header({
             onClick={() => onOpenMenu("widgets")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -91,9 +91,9 @@ export default function Header({
             onClick={() => onOpenMenu("tabStash")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -124,9 +124,9 @@ export default function Header({
             onClick={() => onOpenMenu("siteBlocker")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -161,9 +161,9 @@ export default function Header({
             onClick={onToggleCalendar}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -194,9 +194,9 @@ export default function Header({
             onClick={() => onOpenMenu("focusStats")}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;
@@ -240,9 +240,9 @@ export default function Header({
             }}
             style={{
               backgroundColor: menuButtonColor,
-              color: textColor,
-              borderColor: borderColor,
-              border: `1px solid ${borderColor}`
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = menuButtonHoverColor;

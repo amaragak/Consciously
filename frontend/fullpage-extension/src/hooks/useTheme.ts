@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 
-export type ThemeType = 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel';
+export type ThemeType = 'empty' | 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel';
 
 export interface ThemeConfig {
   name: string;
@@ -11,11 +11,19 @@ export interface ThemeConfig {
   accentColor: string;
   isDefault?: boolean;
   isTransparent?: boolean;
-  category: 'space' | 'nature' | 'spiritual' | 'illustration';
+  category: 'hidden' | 'space' | 'nature' | 'spiritual' | 'illustration';
   customBackgroundStyle?: React.CSSProperties;
 }
 
 export const themes: Record<ThemeType, ThemeConfig> = {
+  empty: {
+    name: 'empty',
+    displayName: 'Empty',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'hidden'
+  },
   earth: {
     name: 'earth',
     displayName: 'Earth',
@@ -200,7 +208,7 @@ export const themeCategories = {
 };
 
 // Global theme state and listeners
-let currentThemeState: ThemeType = 'foresthires';
+let currentThemeState: ThemeType = 'empty';
 const themeListeners: Set<() => void> = new Set();
 
 const notifyThemeChange = () => {
@@ -213,9 +221,13 @@ export const useTheme = () => {
   useEffect(() => {
     // Load theme from storage on mount
     chrome.storage.sync.get(['selectedTheme'], (result) => {
-      if (result.selectedTheme && themes[result.selectedTheme]) {
-        currentThemeState = result.selectedTheme;
-        setCurrentTheme(result.selectedTheme);
+      if (result.selectedTheme && themes[result.selectedTheme as keyof typeof themes]) {
+        currentThemeState = result.selectedTheme as ThemeType;
+        setCurrentTheme(result.selectedTheme as ThemeType);
+      } else {
+        // Set default theme if none is stored
+        currentThemeState = 'foresthires';
+        setCurrentTheme('foresthires');
       }
     });
 
@@ -224,7 +236,7 @@ export const useTheme = () => {
       if (changes.selectedTheme && changes.selectedTheme.newValue) {
         const newTheme = changes.selectedTheme.newValue as ThemeType;
         console.log('🎨 Storage theme change detected:', newTheme);
-        if (themes[newTheme]) {
+        if (themes[newTheme as keyof typeof themes]) {
           currentThemeState = newTheme;
           setCurrentTheme(newTheme);
           notifyThemeChange();
@@ -258,7 +270,9 @@ export const useTheme = () => {
     }
   }, [currentThemeState]);
 
-  const getCurrentTheme = useCallback(() => themes[currentTheme], [currentTheme]);
+  const getCurrentTheme = useCallback(() => {
+    return themes[currentTheme];
+  }, [currentTheme]);
 
   const getThemeColor = useCallback((colorType: 'primary' | 'secondary' = 'primary') => {
     const colorMap = {
