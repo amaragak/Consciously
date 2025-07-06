@@ -139,6 +139,13 @@ export default function Timer({
                 </div>
               )}
               
+              {/* Selected break name - fixed position below timer */}
+              {mode === "BREAK" && selectedBreak && (
+                <div className="absolute left-1/2 -translate-x-1/2 top-[293px] text-white text-2xl cursor-pointer hover:text-white/80 transition-colors whitespace-nowrap" onClick={onPlayPauseClick}>
+                  {selectedBreak.title}
+                </div>
+              )}
+              
               {/* Choose Break button - fixed position below timer */}
               {mode === "BREAK" && !selectedBreak && (
                 <div className="absolute left-1/2 -translate-x-1/2 top-[285px]">
