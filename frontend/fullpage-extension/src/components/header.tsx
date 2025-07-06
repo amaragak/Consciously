@@ -6,6 +6,7 @@ import { useLightDarkMode } from '../context/light-dark-context';
 import Calendar from './calendar/calendar';
 import FocusStatsCompact from './focus-screen-menus/focus-stats-compact';
 import BreakStatsCompact from './focus-screen-menus/break-stats-compact';
+import MenuButton from './ui/menu-button';
 
 interface HeaderProps {
   mode?: "FOCUS" | "BREAK";
@@ -52,24 +53,10 @@ export default function Header({
     <>
       {/* Top Left Menu Buttons */}
       <div className="fixed top-6 left-6 flex space-x-4 z-50">
-        <div className="relative group">
-          <Button
-            ref={widgetsRef}
-            onClick={() => onOpenMenu("widgets")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
+        <MenuButton
+          ref={widgetsRef}
+          onClick={() => onOpenMenu("widgets")}
+          icon={
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -78,31 +65,17 @@ export default function Header({
                 d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
               />
             </svg>
-          </Button>
-          {activeMenu !== "widgets" && (
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Widgets
-            </div>
-          )}
-        </div>
-        <div className="relative group">
-          <Button
-            ref={tabStashRef}
-            onClick={() => onOpenMenu("tabStash")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
+          }
+          tooltip="Widgets"
+          isActive={activeMenu === "widgets"}
+
+          tooltipPosition="top"
+          className="p-4"
+        />
+        <MenuButton
+          ref={tabStashRef}
+          onClick={() => onOpenMenu("tabStash")}
+          icon={
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -111,31 +84,17 @@ export default function Header({
                 d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"
               />
             </svg>
-          </Button>
-          {activeMenu !== "tabStash" && (
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Tab Stash
-            </div>
-          )}
-        </div>
-        <div className="relative group">
-          <Button
-            ref={siteBlockerRef}
-            onClick={() => onOpenMenu("siteBlocker")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
+          }
+          tooltip="Tab Stash"
+          isActive={activeMenu === "tabStash"}
+
+          tooltipPosition="top"
+          className="p-4"
+        />
+        <MenuButton
+          ref={siteBlockerRef}
+          onClick={() => onOpenMenu("siteBlocker")}
+          icon={
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 strokeLinecap="round"
@@ -144,13 +103,12 @@ export default function Header({
                 d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
               />
             </svg>
-          </Button>
-          {activeMenu !== "siteBlocker" && (
-            <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Site Blocker
-            </div>
-          )}
-        </div>
+          }
+          tooltip="Site Blocker"
+          isActive={activeMenu === "siteBlocker"}
+          tooltipPosition="top"
+          className="p-4"
+        />
       </div>
 
       {/* Top Right Menu Buttons */}

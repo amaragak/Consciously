@@ -113,7 +113,7 @@ export default function UnifiedLayout({
   };
 
   const openMenu = (menuName: string) => {
-    setActiveMenu(menuName);
+    setActiveMenu(activeMenu === menuName ? null : menuName);
   };
 
   const closeAllMenus = () => {

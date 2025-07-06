@@ -4,6 +4,7 @@ import { NotebookText, CheckCircle, Volume2, VolumeX } from 'lucide-react';
 import { useLightDarkMode } from '../context/light-dark-context';
 import { useUserData } from '../hooks/useUserData';
 import { purposeQuotes } from '../lib/constants';
+import MenuButton from './ui/menu-button';
 
 interface FooterProps {
   activeMenu: string | null;
@@ -62,34 +63,19 @@ export default function Footer({
 
       {/* Bottom Left Menu Buttons */}
       <div className="fixed bottom-6 left-6 z-50 flex gap-4">
-        <div className="relative group">
-          <Button
-            ref={compactSettingsRef}
-            onClick={() => onOpenMenu("compactSettings")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
+        <MenuButton
+          ref={compactSettingsRef}
+          onClick={() => onOpenMenu("compactSettings")}
+          icon={
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-          </Button>
-          {activeMenu !== "compactSettings" && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Theme
-            </div>
-          )}
-        </div>
+          }
+          tooltip="Theme"
+          isActive={activeMenu === "compactSettings"}
+          tooltipPosition="bottom"
+          className="p-4"
+        />
         
         <div className="relative group">
           <Button
@@ -165,58 +151,24 @@ export default function Footer({
 
       {/* Bottom Right Menu Buttons */}
       <div className="fixed right-6 bottom-6 z-30 flex gap-4">
-        <div className="relative group">
-          <Button
-            ref={taskManagerRef}
-            onClick={() => onOpenMenu("taskManager")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <CheckCircle className="w-6 h-6" />
-          </Button>
-          {activeMenu !== "taskManager" && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Tasks
-            </div>
-          )}
-        </div>
-        <div className="relative group">
-          <Button
-            ref={notesRef}
-            onClick={() => onOpenMenu("notesOverlay")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <NotebookText className="w-6 h-6" />
-          </Button>
-          {activeMenu !== "notesOverlay" && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Notes
-            </div>
-          )}
-        </div>
+        <MenuButton
+          ref={taskManagerRef}
+          onClick={() => onOpenMenu("taskManager")}
+          icon={<CheckCircle className="w-6 h-6" />}
+          tooltip="Tasks"
+          isActive={activeMenu === "taskManager"}
+          tooltipPosition="bottom"
+          className="p-4"
+        />
+        <MenuButton
+          ref={notesRef}
+          onClick={() => activeMenu === "notesOverlay" ? onOpenMenu("") : onOpenMenu("notesOverlay")}
+          icon={<NotebookText className="w-6 h-6" />}
+          tooltip="Notes"
+          isActive={activeMenu === "notesOverlay"}
+          tooltipPosition="bottom"
+          className="p-4"
+        />
       </div>
     </>
   );
