@@ -7,18 +7,23 @@ import { useUserData } from '../hooks/useUserData';
 interface FooterProps {
   activeMenu: string | null;
   onOpenMenu: (menuName: string) => void;
+  // Button refs for menu positioning
+  compactSettingsButtonRef?: React.RefObject<HTMLButtonElement>;
+  soundscapesButtonRef?: React.RefObject<HTMLButtonElement>;
 }
 
 export default function Footer({
   activeMenu,
-  onOpenMenu
+  onOpenMenu,
+  compactSettingsButtonRef,
+  soundscapesButtonRef
 }: FooterProps) {
   const { textColor, borderColor, menuButtonColor, menuButtonHoverColor } = useLightDarkMode();
   const userData = useUserData();
   
-  // Refs for menu buttons
-  const compactSettingsButtonRef = useRef<HTMLButtonElement>(null);
-  const soundscapesButtonRef = useRef<HTMLButtonElement>(null);
+  // Use provided refs or create new ones
+  const compactSettingsRef = compactSettingsButtonRef || useRef<HTMLButtonElement>(null);
+  const soundscapesRef = soundscapesButtonRef || useRef<HTMLButtonElement>(null);
 
   return (
     <>
@@ -26,7 +31,7 @@ export default function Footer({
       <div className="fixed bottom-6 left-6 z-50 flex gap-4">
         <div className="relative group">
           <Button
-            ref={compactSettingsButtonRef}
+            ref={compactSettingsRef}
             onClick={() => onOpenMenu("compactSettings")}
             style={{
               backgroundColor: menuButtonColor,
@@ -55,7 +60,7 @@ export default function Footer({
         
         <div className="relative group">
           <Button
-            ref={soundscapesButtonRef}
+            ref={soundscapesRef}
             onClick={() => onOpenMenu("soundscapes")}
             style={{
               backgroundColor: menuButtonColor,

@@ -12,6 +12,16 @@ import { onboardingUtils } from '../utils/onboarding';
 import { useSessionTracking } from '../hooks/use-session-tracking';
 import { useTaskContext } from '../context/task-context';
 import { useLightDarkMode } from '../context/light-dark-context';
+import { useTheme } from '../hooks/useTheme';
+import { useUserData } from '../hooks/useUserData';
+import { Menu } from './ui/menu';
+import WidgetsMenu from './focus-screen-menus/widgets-menu';
+import TabStashMenu from './focus-screen-menus/tab-stash-menu';
+import SiteBlockerMenu from './focus-screen-menus/site-blocker-menu';
+import CompactSettingsMenu from './focus-screen-menus/compact-settings-menu';
+import TaskManager from './task-panel/task-manager';
+import NotesOverlay from './notes-panel/notes-overlay';
+import SoundscapesMenu from './focus-screen-menus/soundscapes-menu';
 
 interface UnifiedLayoutProps {
   showWelcome: boolean;
@@ -28,6 +38,8 @@ export default function UnifiedLayout({
   const { user } = useAuth();
   const { getCurrentTask } = useTaskContext();
   const { textColor, cardColor, borderColor, hoverBackgroundColor } = useLightDarkMode();
+  const theme = useTheme();
+  const userData = useUserData();
 
   // Timer state
   const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS");
@@ -53,6 +65,9 @@ export default function UnifiedLayout({
   const [energyCallback, setEnergyCallback] = useState<((energy: number) => void) | null>(null);
   const [showMediaTypeSelection, setShowMediaTypeSelection] = useState(false);
 
+  // Menu state
+  const [isSettingsMinimized, setIsSettingsMinimized] = useState(false);
+
   // Session tracking
   const {
     session,
@@ -66,6 +81,11 @@ export default function UnifiedLayout({
   } = useSessionTracking();
 
   const intentionInputRef = useRef<HTMLInputElement>(null);
+  const widgetsButtonRef = useRef<HTMLButtonElement>(null);
+  const tabStashButtonRef = useRef<HTMLButtonElement>(null);
+  const siteBlockerButtonRef = useRef<HTMLButtonElement>(null);
+  const compactSettingsButtonRef = useRef<HTMLButtonElement>(null);
+  const soundscapesButtonRef = useRef<HTMLButtonElement>(null);
 
   // Welcome animation logic
   useEffect(() => {
@@ -158,13 +178,13 @@ export default function UnifiedLayout({
           resumeSession();
           setIsRunning(true);
         } else {
-          // Start break with default energy level
-          try {
-            await startBreakSession(5 * 60, selectedBreak?.id);
-            setIsRunning(true);
-          } catch (err) {
-            console.error('Failed to start break session:', err);
-          }
+                  // Start break with default energy level
+        try {
+          await startBreakSession(5 * 60, selectedBreak?.category as any || 'Other');
+          setIsRunning(true);
+        } catch (err) {
+          console.error('Failed to start break session:', err);
+        }
         }
       }
     }
@@ -295,6 +315,10 @@ export default function UnifiedLayout({
         onCloseMenu={closeAllMenus}
         onToggleCalendar={() => setShowCalendar(!showCalendar)}
         onCloseCalendar={() => setShowCalendar(false)}
+        widgetsButtonRef={widgetsButtonRef}
+        tabStashButtonRef={tabStashButtonRef}
+        siteBlockerButtonRef={siteBlockerButtonRef}
+        compactSettingsButtonRef={compactSettingsButtonRef}
       />
 
       {/* Central Content - Conditionally rendered */}
@@ -527,10 +551,77 @@ export default function UnifiedLayout({
         </div>
       )}
 
+      {/* Menu Components */}
+      <Menu 
+        isOpen={activeMenu === "widgets"} 
+        onClose={closeAllMenus}
+        title="Widgets"
+        content={<WidgetsMenu isOpen={activeMenu === "widgets"} onClose={closeAllMenus} />}
+        buttonRef={widgetsButtonRef}
+      />
+      <Menu 
+        isOpen={activeMenu === "tabStash"} 
+        onClose={closeAllMenus}
+        title="Tab Stash"
+        content={
+          <TabStashMenu isOpen={activeMenu === "tabStash"} onClose={closeAllMenus} />
+        }
+        buttonRef={tabStashButtonRef}
+      />
+      <Menu 
+        isOpen={activeMenu === "siteBlocker"} 
+        onClose={closeAllMenus}
+        title="Site Control"
+        content={
+          <SiteBlockerMenu
+            isOpen={activeMenu === "siteBlocker"}
+            onClose={closeAllMenus}
+          />
+        }
+        buttonRef={siteBlockerButtonRef}
+        customWidth="384px"
+      />
+      <CompactSettingsMenu
+        isOpen={activeMenu === "compactSettings"}
+        onClose={() => setActiveMenu(null)}
+        isMinimized={isSettingsMinimized}
+        onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
+        soundscapes={[]}
+        selectedSoundscape=""
+        onSoundscapeChange={() => {}}
+        currentTheme={theme.currentTheme}
+        onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
+        buttonRef={compactSettingsButtonRef}
+      />
+              <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} />
+        <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
+        <Menu 
+          isOpen={activeMenu === "soundscapes"} 
+          onClose={closeAllMenus}
+          title="Ambient Sounds"
+          content={
+            <SoundscapesMenu
+              isOpen={activeMenu === "soundscapes"}
+              onClose={closeAllMenus}
+              soundEnabled={userData.soundEnabled}
+              activeSound={userData.activeSound}
+              onToggleSound={userData.toggleSound}
+              onToggleSoundEnabled={userData.toggleSoundMute}
+              onClearActiveSound={userData.clearActiveSound}
+            />
+          }
+          position="bottom-left"
+          buttonRef={soundscapesButtonRef}
+          fixedHeight={true}
+          customWidth="480px"
+        />
+
       {/* Footer - Always rendered, never re-rendered */}
       <Footer
         activeMenu={activeMenu}
         onOpenMenu={openMenu}
+        compactSettingsButtonRef={compactSettingsButtonRef}
+        soundscapesButtonRef={soundscapesButtonRef}
       />
     </div>
   );

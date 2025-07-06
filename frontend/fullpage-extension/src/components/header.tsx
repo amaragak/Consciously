@@ -15,6 +15,11 @@ interface HeaderProps {
   onCloseMenu: () => void;
   onToggleCalendar: () => void;
   onCloseCalendar: () => void;
+  // Button refs for menu positioning
+  widgetsButtonRef?: React.RefObject<HTMLButtonElement>;
+  tabStashButtonRef?: React.RefObject<HTMLButtonElement>;
+  siteBlockerButtonRef?: React.RefObject<HTMLButtonElement>;
+  compactSettingsButtonRef?: React.RefObject<HTMLButtonElement>;
 }
 
 export default function Header({
@@ -24,15 +29,22 @@ export default function Header({
   onOpenMenu,
   onCloseMenu,
   onToggleCalendar,
-  onCloseCalendar
+  onCloseCalendar,
+  widgetsButtonRef,
+  tabStashButtonRef,
+  siteBlockerButtonRef,
+  compactSettingsButtonRef
 }: HeaderProps) {
   const { signOut } = useAuth();
   const { textColor, borderColor, menuButtonColor, menuButtonHoverColor } = useLightDarkMode();
   
-  // Refs for menu buttons
-  const widgetsButtonRef = useRef<HTMLButtonElement>(null);
-  const tabStashButtonRef = useRef<HTMLButtonElement>(null);
-  const siteBlockerButtonRef = useRef<HTMLButtonElement>(null);
+  // Use provided refs or create new ones
+  const widgetsRef = widgetsButtonRef || useRef<HTMLButtonElement>(null);
+  const tabStashRef = tabStashButtonRef || useRef<HTMLButtonElement>(null);
+  const siteBlockerRef = siteBlockerButtonRef || useRef<HTMLButtonElement>(null);
+  const compactSettingsRef = compactSettingsButtonRef || useRef<HTMLButtonElement>(null);
+  
+  // Refs for menu buttons that are only in header
   const calendarButtonRef = useRef<HTMLButtonElement>(null);
   const focusStatsButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -42,7 +54,7 @@ export default function Header({
       <div className="fixed top-6 left-6 flex space-x-4 z-50">
         <div className="relative group">
           <Button
-            ref={widgetsButtonRef}
+            ref={widgetsRef}
             onClick={() => onOpenMenu("widgets")}
             style={{
               backgroundColor: menuButtonColor,
@@ -75,7 +87,7 @@ export default function Header({
         </div>
         <div className="relative group">
           <Button
-            ref={tabStashButtonRef}
+            ref={tabStashRef}
             onClick={() => onOpenMenu("tabStash")}
             style={{
               backgroundColor: menuButtonColor,
@@ -108,7 +120,7 @@ export default function Header({
         </div>
         <div className="relative group">
           <Button
-            ref={siteBlockerButtonRef}
+            ref={siteBlockerRef}
             onClick={() => onOpenMenu("siteBlocker")}
             style={{
               backgroundColor: menuButtonColor,
