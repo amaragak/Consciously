@@ -79,8 +79,9 @@ function AppContent() {
           <NotesProvider>
               <UnifiedLayout
                 showWelcome={showWelcome}
-                onStartFocusMode={() => setShowWelcome(false)}
+                onStartFocusMode={(mode?: "FOCUS" | "BREAK") => setShowWelcome(false)}
                 onExit={() => setShowWelcome(true)}
+                setShowWelcome={setShowWelcome}
               />
           </NotesProvider>
         </TaskProvider>

@@ -4,6 +4,7 @@ import { useLightDarkMode } from '../../context/light-dark-context';
 
 interface MenuButtonProps {
   onClick: () => void;
+  onDoubleClick?: () => void;
   icon: React.ReactNode;
   tooltip: string;
   isActive?: boolean;
@@ -11,17 +12,20 @@ interface MenuButtonProps {
   tooltipPosition?: 'top' | 'bottom';
   className?: string;
   children?: React.ReactNode;
+  style?: React.CSSProperties;
 }
 
 const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(({
   onClick,
+  onDoubleClick,
   icon,
   tooltip,
   isActive = false,
   showTooltip = true,
   tooltipPosition = 'top',
   className = '',
-  children
+  children,
+  style
 }, ref) => {
   const { menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
 
@@ -34,17 +38,19 @@ const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(({
       <Button
         ref={ref}
         onClick={onClick}
+        onDoubleClick={onDoubleClick}
         style={{
-          backgroundColor: menuButtonColor,
+          backgroundColor: style?.backgroundColor || menuButtonColor,
           color: 'white',
           borderColor: menuButtonBorder,
-          border: `1px solid ${menuButtonBorder}`
+          border: `1px solid ${menuButtonBorder}`,
+          ...style
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+          e.currentTarget.style.backgroundColor = style?.backgroundColor || menuButtonHoverColor;
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = menuButtonColor;
+          e.currentTarget.style.backgroundColor = style?.backgroundColor || menuButtonColor;
         }}
         className={`rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${className}`}
       >

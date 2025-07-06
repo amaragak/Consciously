@@ -28,14 +28,16 @@ const shouldDoBigWelcome = false;
 
 interface UnifiedLayoutProps {
   showWelcome: boolean;
-  onStartFocusMode: () => void;
+  onStartFocusMode: (mode?: "FOCUS" | "BREAK") => void;
   onExit: () => void;
+  setShowWelcome: (show: boolean) => void;
 }
 
 export default function UnifiedLayout({
   showWelcome,
   onStartFocusMode,
   onExit,
+  setShowWelcome,
 }: UnifiedLayoutProps) {
   const [animationStage, setAnimationStage] = useState(0);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -109,6 +111,8 @@ export default function UnifiedLayout({
 
   const handleStartFocusMode = () => {
     onboardingUtils.markWelcomeShown();
+    setMode("FOCUS");
+    setTime(25 * 60);
     onStartFocusMode();
   };
 
@@ -243,6 +247,13 @@ export default function UnifiedLayout({
     } else {
       setTime(5 * 60); // Default break time
     }
+
+    // If on welcome page, exit to timer
+    if (showWelcome) {
+      onboardingUtils.markWelcomeShown();
+      // Set showWelcome to false to show the timer
+      setShowWelcome(false);
+    }
   };
 
   const handleSetIntention = (newIntention: string) => {
@@ -318,10 +329,13 @@ export default function UnifiedLayout({
         mode={mode}
         activeMenu={activeMenu}
         showCalendar={showCalendar}
+        showWelcome={showWelcome}
         onOpenMenu={openMenu}
         onCloseMenu={closeAllMenus}
         onToggleCalendar={() => setShowCalendar(!showCalendar)}
         onCloseCalendar={() => setShowCalendar(false)}
+        onModeChange={handleModeChange}
+        onExitToWelcome={onExit}
         widgetsButtonRef={widgetsButtonRef}
         tabStashButtonRef={tabStashButtonRef}
         siteBlockerButtonRef={siteBlockerButtonRef}

@@ -12,10 +12,13 @@ interface HeaderProps {
   mode?: "FOCUS" | "BREAK";
   activeMenu: string | null;
   showCalendar: boolean;
+  showWelcome?: boolean;
   onOpenMenu: (menuName: string) => void;
   onCloseMenu: () => void;
   onToggleCalendar: () => void;
   onCloseCalendar: () => void;
+  onModeChange?: (mode: "FOCUS" | "BREAK") => void;
+  onExitToWelcome?: () => void;
   // Button refs for menu positioning
   widgetsButtonRef?: React.RefObject<HTMLButtonElement>;
   tabStashButtonRef?: React.RefObject<HTMLButtonElement>;
@@ -27,17 +30,20 @@ export default function Header({
   mode = "FOCUS",
   activeMenu,
   showCalendar,
+  showWelcome = false,
   onOpenMenu,
   onCloseMenu,
   onToggleCalendar,
   onCloseCalendar,
+  onModeChange,
+  onExitToWelcome,
   widgetsButtonRef,
   tabStashButtonRef,
   siteBlockerButtonRef,
   compactSettingsButtonRef
 }: HeaderProps) {
   const { signOut } = useAuth();
-  const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
+  const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder, selectedMenuButtonColor, menuButtonSelectedBorder } = useLightDarkMode();
   
   // Use provided refs or create new ones
   const widgetsRef = widgetsButtonRef || useRef<HTMLButtonElement>(null);
@@ -48,6 +54,27 @@ export default function Header({
   // Refs for menu buttons that are only in header
   const calendarButtonRef = useRef<HTMLButtonElement>(null);
   const focusStatsButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Single-click handlers for mode buttons
+  const handleFocusClick = () => {
+    if (!showWelcome && mode === "FOCUS" && onExitToWelcome) {
+      // If already in Focus mode and not on welcome page, go back to welcome
+      onExitToWelcome();
+    } else if (onModeChange) {
+      // Otherwise switch to Focus mode
+      onModeChange("FOCUS");
+    }
+  };
+
+  const handleBreakClick = () => {
+    if (!showWelcome && mode === "BREAK" && onExitToWelcome) {
+      // If already in Break mode and not on welcome page, go back to welcome
+      onExitToWelcome();
+    } else if (onModeChange) {
+      // Otherwise switch to Break mode
+      onModeChange("BREAK");
+    }
+  };
 
   return (
     <>
@@ -108,6 +135,34 @@ export default function Header({
           isActive={activeMenu === "siteBlocker"}
           tooltipPosition="top"
           className="p-4"
+        />
+      </div>
+
+      {/* Center Mode Switching Buttons */}
+      <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 flex gap-4">
+        <MenuButton
+          onClick={handleFocusClick}
+          icon={<span className="text-sm font-medium">Focus</span>}
+          tooltip=""
+          isActive={!showWelcome && mode === "FOCUS"}
+          showTooltip={false}
+          className="px-6 py-3"
+          style={!showWelcome && mode === "FOCUS" ? { 
+            backgroundColor: selectedMenuButtonColor,
+            borderColor: menuButtonSelectedBorder
+          } : undefined}
+        />
+        <MenuButton
+          onClick={handleBreakClick}
+          icon={<span className="text-sm font-medium">Break</span>}
+          tooltip=""
+          isActive={!showWelcome && mode === "BREAK"}
+          showTooltip={false}
+          className="px-6 py-3"
+          style={!showWelcome && mode === "BREAK" ? { 
+            backgroundColor: selectedMenuButtonColor,
+            borderColor: menuButtonSelectedBorder
+          } : undefined}
         />
       </div>
 
