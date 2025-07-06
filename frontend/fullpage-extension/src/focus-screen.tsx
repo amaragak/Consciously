@@ -972,25 +972,6 @@ function FocusScreenContent({ shouldOpenSettings, onSettingsOpened }: FocusScree
         </div>
       </div>
       <div className="fixed top-6 right-6 z-50 flex gap-4">
-        {/* Logout Button */}
-        <div className="relative group">
-          <Button
-            onClick={async () => {
-              try {
-                await signOut();
-              } catch (error) {
-                console.error('Error signing out:', error);
-              }
-            }}
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <LogOut className="w-6 h-6" />
-          </Button>
-          <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-            Logout
-          </div>
-        </div>
-        
         <div className="relative group">
           <Button
             ref={calendarButtonRef}
@@ -1062,6 +1043,37 @@ function FocusScreenContent({ shouldOpenSettings, onSettingsOpened }: FocusScree
               buttonRef={focusStatsButtonRef}
             />
           )}
+        </div>
+        
+        {/* Logout Button */}
+        <div className="relative group">
+          <Button
+            onClick={async () => {
+              try {
+                await signOut();
+              } catch (error) {
+                console.error('Error signing out:', error);
+              }
+            }}
+            style={{
+              backgroundColor: menuButtonColor,
+              color: textColor,
+              borderColor: borderColor,
+              border: `1px solid ${borderColor}`
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = menuButtonColor;
+            }}
+            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+          >
+            <LogOut className="w-6 h-6" />
+          </Button>
+          <div className="absolute top-full right-0 mt-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+            Logout
+          </div>
         </div>
       </div>
 

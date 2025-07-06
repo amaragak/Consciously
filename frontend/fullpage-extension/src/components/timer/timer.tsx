@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react'
 import { Play, Pause, Square, Volume2, Video, Clock, XCircle } from 'lucide-react'
 import { useLightDarkMode } from '../../context/light-dark-context'
+import { Button } from '../ui/button'
 
 type FocusMode = "FOCUS" | "BREAK"
 
