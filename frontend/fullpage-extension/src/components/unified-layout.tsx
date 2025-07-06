@@ -62,6 +62,7 @@ export default function UnifiedLayout({
   const [playbackPosition, setPlaybackPosition] = useState(0);
   const [currentTask, setCurrentTask] = useState<any>(null);
   const [showCompleteTaskButton, setShowCompleteTaskButton] = useState(false);
+  const [showTimerFade, setShowTimerFade] = useState(false);
 
   // Break library state
   const [showBreakLibrary, setShowBreakLibrary] = useState(false);
@@ -235,6 +236,8 @@ export default function UnifiedLayout({
   };
 
   const handleModeChange = (newMode: "FOCUS" | "BREAK") => {
+    const wasOnWelcome = showWelcome;
+    
     setMode(newMode);
     setIsRunning(false);
     setElapsedTime(0);
@@ -248,11 +251,14 @@ export default function UnifiedLayout({
       setTime(5 * 60); // Default break time
     }
 
-    // If on welcome page, exit to timer
-    if (showWelcome) {
+    // If on welcome page, exit to timer with fade
+    if (wasOnWelcome) {
       onboardingUtils.markWelcomeShown();
-      // Set showWelcome to false to show the timer
       setShowWelcome(false);
+      setShowTimerFade(true);
+    } else {
+      // If switching between modes, reset fade state
+      setShowTimerFade(false);
     }
   };
 
@@ -401,7 +407,9 @@ export default function UnifiedLayout({
 
       {/* Timer Content */}
       {!showWelcome && (
-        <div className="flex-1 flex flex-col items-center justify-center relative z-10">
+        <div className={`flex-1 flex flex-col items-center justify-center relative z-10 ${
+          showTimerFade ? 'animate-in fade-in duration-700' : ''
+        }`}>
           <Timer
             mode={mode}
             time={time}
