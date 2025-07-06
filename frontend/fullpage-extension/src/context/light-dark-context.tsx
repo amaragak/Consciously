@@ -57,10 +57,11 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
   const selectedTextColor = light ? 'black' : '#ffffff';
   const hoverBackgroundColor = light ? 'rgba(255, 255, 255, 0.77)' : 'rgba(0, 0, 0, 0.88)';
   const menuButtonColor = light ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.42)';
-  const menuButtonHoverColor = light ? 'rgba(255, 255, 255, 0.30)' : 'rgba(0, 0, 0, 0.67)';
+  // const menuButtonHoverColor = light ? 'rgba(255, 255, 255, 0.30)' : 'rgba(0, 0, 0, 0.67)';
   const menuButtonBorder = light ? 'rgba(255, 255, 255, 0.40)' : '#374151';
-  const selectedMenuButtonColor = light ? 'rgba(59, 130, 246, 0.8)' : 'rgba(0, 0, 0, 0.25)';
-  const menuButtonSelectedBorder = light ? 'black' : 'white';
+  const selectedMenuButtonColor = light ? 'rgba(128, 128, 128, 0.3)' : 'rgba(0, 0, 0, 0.15)';
+  const menuButtonSelectedBorder = light ? 'white' : 'white';
+  const menuButtonHoverColor = selectedMenuButtonColor;
 
   const value = {
     light,

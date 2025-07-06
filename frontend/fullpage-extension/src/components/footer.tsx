@@ -77,27 +77,11 @@ export default function Footer({
           className="p-4"
         />
         
-        <div className="relative group">
-          <Button
-            ref={soundscapesRef}
-            onClick={() => onOpenMenu("soundscapes")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className={`rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${
-              userData.activeSound ? 'p-3 flex items-center gap-2' : 'p-4'
-            }`}
-          >
-            <div className="relative group/music">
+        <MenuButton
+          ref={soundscapesRef}
+          onClick={() => onOpenMenu("soundscapes")}
+          icon={
+            <div className="flex items-center gap-2">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -106,21 +90,11 @@ export default function Footer({
                   d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
                 />
               </svg>
-              <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover/music:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
-                Sounds menu
-              </div>
-            </div>
-            {userData.activeSound && (
-              <>
-                <div className="relative group/soundname">
+              {userData.activeSound && (
+                <>
                   <span className="text-sm font-medium truncate max-w-24">
                     {userData.activeSound}
                   </span>
-                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover/soundname:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
-                    Sounds menu
-                  </div>
-                </div>
-                <div className="relative group/mute">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -134,19 +108,15 @@ export default function Footer({
                       <Volume2 className="w-4 h-4" />
                     )}
                   </button>
-                  <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover/mute:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
-                    {userData.soundMuted ? 'Unmute' : 'Mute'}
-                  </div>
-                </div>
-              </>
-            )}
-          </Button>
-          {!userData.activeSound && activeMenu !== "soundscapes" && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none">
-              Ambient Sounds
+                </>
+              )}
             </div>
-          )}
-        </div>
+          }
+          tooltip="Ambient Sounds"
+          isActive={activeMenu === "soundscapes"}
+          tooltipPosition="bottom"
+          className={userData.activeSound ? 'p-3' : 'p-4'}
+        />
       </div>
 
       {/* Bottom Right Menu Buttons */}

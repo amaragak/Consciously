@@ -27,7 +27,7 @@ const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(({
   children,
   style
 }, ref) => {
-  const { menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
+  const { menuButtonColor, menuButtonHoverColor, menuButtonBorder, selectedMenuButtonColor, menuButtonSelectedBorder } = useLightDarkMode();
 
   const tooltipClasses = tooltipPosition === 'top' 
     ? 'absolute top-full left-1/2 transform -translate-x-1/2 mt-2'
@@ -40,17 +40,17 @@ const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(({
         onClick={onClick}
         onDoubleClick={onDoubleClick}
         style={{
-          backgroundColor: style?.backgroundColor || menuButtonColor,
+          backgroundColor: isActive ? selectedMenuButtonColor : (style?.backgroundColor || menuButtonColor),
           color: 'white',
-          borderColor: menuButtonBorder,
-          border: `1px solid ${menuButtonBorder}`,
+          borderColor: isActive ? menuButtonSelectedBorder : menuButtonBorder,
+          border: `1px solid ${isActive ? menuButtonSelectedBorder : menuButtonBorder}`,
           ...style
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = style?.backgroundColor || menuButtonHoverColor;
+          e.currentTarget.style.backgroundColor = isActive ? selectedMenuButtonColor : (style?.backgroundColor || menuButtonHoverColor);
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = style?.backgroundColor || menuButtonColor;
+          e.currentTarget.style.backgroundColor = isActive ? selectedMenuButtonColor : (style?.backgroundColor || menuButtonColor);
         }}
         className={`rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${className}`}
       >

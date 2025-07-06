@@ -95,7 +95,6 @@ export default function Header({
           }
           tooltip="Widgets"
           isActive={activeMenu === "widgets"}
-
           tooltipPosition="top"
           className="p-4"
         />
@@ -114,7 +113,6 @@ export default function Header({
           }
           tooltip="Tab Stash"
           isActive={activeMenu === "tabStash"}
-
           tooltipPosition="top"
           className="p-4"
         />
@@ -147,10 +145,6 @@ export default function Header({
           isActive={!showWelcome && mode === "FOCUS"}
           showTooltip={false}
           className="px-6 py-3"
-          style={!showWelcome && mode === "FOCUS" ? { 
-            backgroundColor: selectedMenuButtonColor,
-            borderColor: menuButtonSelectedBorder
-          } : undefined}
         />
         <MenuButton
           onClick={handleBreakClick}
@@ -159,10 +153,6 @@ export default function Header({
           isActive={!showWelcome && mode === "BREAK"}
           showTooltip={false}
           className="px-6 py-3"
-          style={!showWelcome && mode === "BREAK" ? { 
-            backgroundColor: selectedMenuButtonColor,
-            borderColor: menuButtonSelectedBorder
-          } : undefined}
         />
       </div>
 
