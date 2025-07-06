@@ -92,6 +92,7 @@ export default function UnifiedLayout({
   const compactSettingsButtonRef = useRef<HTMLButtonElement>(null);
   const soundscapesButtonRef = useRef<HTMLButtonElement>(null);
   const taskManagerButtonRef = useRef<HTMLButtonElement>(null);
+  const notesButtonRef = useRef<HTMLButtonElement>(null);
 
   // Welcome animation logic
   useEffect(() => {
@@ -625,7 +626,7 @@ export default function UnifiedLayout({
         buttonRef={compactSettingsButtonRef}
       />
               <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} buttonRef={taskManagerButtonRef} />
-        <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} />
+        <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} buttonRef={notesButtonRef} />
         <Menu 
           isOpen={activeMenu === "soundscapes"} 
           onClose={closeAllMenus}
@@ -656,6 +657,7 @@ export default function UnifiedLayout({
         compactSettingsButtonRef={compactSettingsButtonRef}
         soundscapesButtonRef={soundscapesButtonRef}
         taskManagerButtonRef={taskManagerButtonRef}
+        notesButtonRef={notesButtonRef}
       />
     </div>
   );

@@ -14,6 +14,7 @@ interface FooterProps {
   compactSettingsButtonRef?: React.RefObject<HTMLButtonElement>;
   soundscapesButtonRef?: React.RefObject<HTMLButtonElement>;
   taskManagerButtonRef?: React.RefObject<HTMLButtonElement>;
+  notesButtonRef?: React.RefObject<HTMLButtonElement>;
 }
 
 const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];
@@ -25,7 +26,8 @@ export default function Footer({
   shouldDoBigWelcome = false,
   compactSettingsButtonRef,
   soundscapesButtonRef,
-  taskManagerButtonRef
+  taskManagerButtonRef,
+  notesButtonRef
 }: FooterProps) {
   const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
   const userData = useUserData();
@@ -35,6 +37,7 @@ export default function Footer({
   const compactSettingsRef = compactSettingsButtonRef || useRef<HTMLButtonElement>(null);
   const soundscapesRef = soundscapesButtonRef || useRef<HTMLButtonElement>(null);
   const taskManagerRef = taskManagerButtonRef || useRef<HTMLButtonElement>(null);
+  const notesRef = notesButtonRef || useRef<HTMLButtonElement>(null);
 
   // Trigger quote fade-in
   useEffect(() => {
@@ -164,31 +167,6 @@ export default function Footer({
       <div className="fixed right-6 bottom-6 z-30 flex gap-4">
         <div className="relative group">
           <Button
-            onClick={() => onOpenMenu("notesOverlay")}
-            style={{
-              backgroundColor: menuButtonColor,
-              color: 'white',
-              borderColor: menuButtonBorder,
-              border: `1px solid ${menuButtonBorder}`
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = menuButtonColor;
-            }}
-            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
-          >
-            <NotebookText className="w-6 h-6" />
-          </Button>
-          {activeMenu !== "notesOverlay" && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-              Notes
-            </div>
-          )}
-        </div>
-        <div className="relative group">
-          <Button
             ref={taskManagerRef}
             onClick={() => onOpenMenu("taskManager")}
             style={{
@@ -210,6 +188,32 @@ export default function Footer({
           {activeMenu !== "taskManager" && (
             <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
               Tasks
+            </div>
+          )}
+        </div>
+        <div className="relative group">
+          <Button
+            ref={notesRef}
+            onClick={() => onOpenMenu("notesOverlay")}
+            style={{
+              backgroundColor: menuButtonColor,
+              color: 'white',
+              borderColor: menuButtonBorder,
+              border: `1px solid ${menuButtonBorder}`
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = menuButtonHoverColor;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = menuButtonColor;
+            }}
+            className="rounded-2xl p-4 transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105"
+          >
+            <NotebookText className="w-6 h-6" />
+          </Button>
+          {activeMenu !== "notesOverlay" && (
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+              Notes
             </div>
           )}
         </div>

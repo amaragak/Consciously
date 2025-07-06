@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useRef, useEffect } from "react"
 import { X, Plus } from "lucide-react"
 import NotesPanel, { type NotesPanelRef } from "./notes-panel"
 import { useLightDarkMode } from '@/context/light-dark-context'
@@ -6,11 +6,44 @@ import { useLightDarkMode } from '@/context/light-dark-context'
 interface NotesOverlayProps {
   isOpen: boolean
   onClose: () => void
+  buttonRef?: React.RefObject<HTMLElement>
 }
 
-export default function NotesOverlay({ isOpen, onClose }: NotesOverlayProps) {
+export default function NotesOverlay({ isOpen, onClose, buttonRef }: NotesOverlayProps) {
   const notesPanelRef = useRef<NotesPanelRef>(null)
-  const { cardColor, textColor, borderColor } = useLightDarkMode()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const mouseDownTargetRef = useRef<EventTarget | null>(null)
+  const { cardColor, textColor, borderColor, scrollBarColor } = useLightDarkMode()
+
+  // Click outside to close functionality
+  useEffect(() => {
+    function handleMouseDown(event: MouseEvent) {
+      mouseDownTargetRef.current = event.target
+    }
+
+    function handleMouseUp(event: MouseEvent) {
+      if (
+        mouseDownTargetRef.current && 
+        menuRef.current && 
+        !menuRef.current.contains(mouseDownTargetRef.current as Node) &&
+        !menuRef.current.contains(event.target as Node) &&
+        !buttonRef?.current?.contains(mouseDownTargetRef.current as Node) &&
+        !buttonRef?.current?.contains(event.target as Node)
+      ) {
+        onClose()
+      }
+      mouseDownTargetRef.current = null
+    }
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleMouseDown)
+      document.addEventListener("mouseup", handleMouseUp)
+      return () => {
+        document.removeEventListener("mousedown", handleMouseDown)
+        document.removeEventListener("mouseup", handleMouseUp)
+      }
+    }
+  }, [isOpen, onClose, buttonRef])
 
   if (!isOpen) return null
 
@@ -18,14 +51,40 @@ export default function NotesOverlay({ isOpen, onClose }: NotesOverlayProps) {
     notesPanelRef.current?.addNote()
   }
 
+  // Calculate position relative to button
+  const getPositionStyle = () => {
+    if (!buttonRef?.current) {
+      // Fallback to fixed positioning
+      return {
+        position: 'fixed' as const,
+        bottom: '5rem',
+        right: '1.5rem'
+      }
+    }
+
+    const buttonRect = buttonRef.current.getBoundingClientRect()
+    const offset = 8 // Gap between button and menu
+
+    return {
+      position: 'fixed' as const,
+      bottom: window.innerHeight - buttonRect.top + offset,
+      right: window.innerWidth - buttonRect.right
+    }
+  }
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="rounded-2xl shadow-2xl w-[90%] h-[90%] flex flex-col overflow-hidden" style={{ background: cardColor }}>
+    <div ref={menuRef} className="z-50" style={getPositionStyle()}>
+      <div 
+        className="rounded-2xl shadow-2xl border w-[800px] h-[600px] flex flex-col overflow-hidden" 
+        style={{ 
+          backgroundColor: cardColor,
+          borderColor: borderColor
+        }}
+      >
         {/* Header */}
         <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: borderColor }}>
           <div className="flex items-center gap-4">
             <h2 className="text-xl font-bold" style={{ color: textColor }}>Notes</h2>
-            {/* Only the Add Note button remains */}
             <div className="flex gap-2">
               <button
                 onClick={handleAddNote}
@@ -43,7 +102,7 @@ export default function NotesOverlay({ isOpen, onClose }: NotesOverlayProps) {
         </div>
 
         {/* Content */}
-        <div className="flex-1 flex">
+        <div className="flex-1 flex overflow-hidden" style={{ scrollbarWidth: 'thin', scrollbarColor: scrollBarColor }}>
           <NotesPanel ref={notesPanelRef} />
         </div>
       </div>
