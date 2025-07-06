@@ -81,7 +81,7 @@ export default function EnhancedTaskPopup({ isOpen, onClose, onSave, labels, sta
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl p-6 w-[500px] max-h-[80vh] overflow-y-auto shadow-2xl">
+              <div className="bg-white rounded-2xl p-6 w-[500px] max-h-[80vh] overflow-y-auto shadow-2xl">
         <div className="flex justify-between items-center mb-6">
           <h3 className="text-xl font-semibold text-gray-900">Create New Task</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">

@@ -120,7 +120,7 @@ export function Menu({
   return (
     <div ref={menuRef} className={`z-50 ${className}`} style={getPositionStyle()}>
       <div 
-        className={`rounded-2xl p-4 shadow-2xl border ${
+        className={`rounded-2xl p-4 shadow-2xl border backdrop-blur-md ${
           fixedWidth ? 'w-80' : 'max-w-md w-full'
         }`} 
         style={{

@@ -75,7 +75,7 @@ export default function NotesOverlay({ isOpen, onClose, buttonRef }: NotesOverla
   return (
     <div ref={menuRef} className="z-50" style={getPositionStyle()}>
       <div 
-        className="rounded-2xl shadow-2xl border w-[800px] h-[600px] flex flex-col overflow-hidden" 
+        className="rounded-2xl shadow-2xl border backdrop-blur-md w-[800px] h-[600px] flex flex-col overflow-hidden" 
         style={{ 
           backgroundColor: cardColor,
           borderColor: borderColor

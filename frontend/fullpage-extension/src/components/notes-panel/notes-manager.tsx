@@ -10,7 +10,7 @@ export default function NotesManager({ isOpen, onClose }: NotesManagerProps) {
   if (!isOpen) return null
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 w-[480px] h-[500px] bg-white rounded-2xl shadow-lg overflow-hidden flex">
+    <div className="fixed bottom-6 right-6 z-50 w-[480px] h-[500px] bg-white backdrop-blur-md rounded-2xl shadow-lg overflow-hidden flex">
       {/* Left Vertical Navigation (Placeholder for future Notes filters/views) */}
       <div className="w-14 bg-gray-50 flex flex-col items-center py-6 gap-3">
         <div className="w-9 h-9 rounded-xl flex items-center justify-center text-teal-600" title="All Notes">
