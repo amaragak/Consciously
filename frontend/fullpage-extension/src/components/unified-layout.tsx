@@ -114,6 +114,7 @@ export default function UnifiedLayout({
     onboardingUtils.markWelcomeShown();
     setMode("FOCUS");
     setTime(25 * 60);
+    setShowTimerFade(true);
     onStartFocusMode();
   };
 
