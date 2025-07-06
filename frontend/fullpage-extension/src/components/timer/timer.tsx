@@ -37,6 +37,7 @@ interface TimerProps {
   onIntentionChange: (value: string) => void
   onIntentionBlur: () => void
   onSetIsFocused: (focused: boolean) => void
+  onExit?: () => void
 }
 
 export default function Timer({
@@ -69,7 +70,8 @@ export default function Timer({
   onFocusIntention,
   onIntentionChange,
   onIntentionBlur,
-  onSetIsFocused
+  onSetIsFocused,
+  onExit
 }: TimerProps) {
   const theme = useLightDarkMode()
 
@@ -81,13 +83,20 @@ export default function Timer({
 
   return (
     <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-6 min-h-screen">
-      {/* Top Focus/Break Button - Centered and Styled */}
-      <FocusButton
-        onClick={() => onModeChange(mode === "FOCUS" ? "BREAK" : "FOCUS")}
-        className="fixed top-10 left-1/2 -translate-x-1/2 z-50"
-      >
-        {mode === "FOCUS" ? "Switch to Break" : "Switch to Focus"}
-      </FocusButton>
+      {/* Top Buttons - Centered and Styled */}
+      <div className="fixed top-10 left-1/2 -translate-x-1/2 z-50 flex gap-4">
+        <FocusButton
+          onClick={() => onModeChange(mode === "FOCUS" ? "BREAK" : "FOCUS")}
+          className="w-[210px]"
+        >
+          {mode === "FOCUS" ? "Switch to Break" : "Switch to Focus"}
+        </FocusButton>
+        {onExit && (
+          <FocusButton onClick={onExit}>
+            Exit
+          </FocusButton>
+        )}
+      </div>
       
       {/* Timer Circle - Absolutely positioned in center */}
       <div className="absolute inset-0 flex items-center justify-center">

@@ -23,14 +23,19 @@ import TaskManager from './task-panel/task-manager';
 import NotesOverlay from './notes-panel/notes-overlay';
 import SoundscapesMenu from './focus-screen-menus/soundscapes-menu';
 
+// Dummy variable to control animation style
+const shouldDoBigWelcome = false;
+
 interface UnifiedLayoutProps {
   showWelcome: boolean;
   onStartFocusMode: () => void;
+  onExit: () => void;
 }
 
 export default function UnifiedLayout({
   showWelcome,
   onStartFocusMode,
+  onExit,
 }: UnifiedLayoutProps) {
   const [animationStage, setAnimationStage] = useState(0);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -325,39 +330,60 @@ export default function UnifiedLayout({
       {/* Welcome Content */}
       {showWelcome && (
         <div className="flex-1 flex flex-col items-center justify-center px-6 relative z-10">
-          {/* Welcome Message */}
-          <div className={`text-center transition-all duration-[2400ms] ease-in-out ${
-            animationStage >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-0'
-          } ${
-            animationStage >= 2 ? 'transform -translate-y-12 mb-8' : 'mb-0'
-          }`}>
-            <h1 className={`font-light text-white transition-all duration-800 ease-in-out ${
-              animationStage >= 2 ? 'text-5xl' : 'text-7xl'
-            }`}>
-              Hello, {getUserDisplayName()}
-            </h1>
-          </div>
+          {shouldDoBigWelcome ? (
+            // Big animation welcome
+            <>
+              {/* Welcome Message */}
+              <div className={`text-center transition-all duration-[2400ms] ease-in-out ${
+                animationStage >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-0'
+              } ${
+                animationStage >= 2 ? 'transform -translate-y-12 mb-8' : 'mb-0'
+              }`}>
+                <h1 className={`font-light text-white transition-all duration-800 ease-in-out ${
+                  animationStage >= 2 ? 'text-5xl' : 'text-7xl'
+                }`}>
+                  Hello, {getUserDisplayName()}
+                </h1>
+              </div>
 
-          {/* Start Focus Mode Button */}
-          <div className={`mb-8 transition-all duration-800 delay-160 ${
-            animationStage >= 2 ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
-          }`}>
-            <button 
-              onClick={handleStartFocusMode}
-              className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105"
-            >
-              Start Focus Mode
-            </button>
-          </div>
+              {/* Start Focus Mode Button */}
+              <div className={`mb-8 transition-all duration-800 delay-160 ${
+                animationStage >= 2 ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
+              }`}>
+                <button 
+                  onClick={handleStartFocusMode}
+                  className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105"
+                >
+                  Start Focus Mode
+                </button>
+              </div>
 
-          {/* Quote */}
-          <div className={`transition-all duration-800 delay-240 ${
-            animationStage >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-          }`}>
-            <p className="text-base text-white leading-relaxed text-center">
-              "I'm connected to my why and focused on the next step."
-            </p>
-          </div>
+              {/* Quote */}
+              <div className={`transition-all duration-800 delay-240 ${
+                animationStage >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+              }`}>
+                <p className="text-base text-white leading-relaxed text-center">
+                  "I'm connected to my why and focused on the next step."
+                </p>
+              </div>
+            </>
+          ) : (
+            // Simple fade-in welcome
+            <div className="text-center animate-in fade-in duration-700">
+              <h1 className="font-light text-white text-5xl mb-8">
+                Hello, {getUserDisplayName()}
+              </h1>
+              <button 
+                onClick={handleStartFocusMode}
+                className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105 mb-8"
+              >
+                Start Focus Mode
+              </button>
+              <p className="text-base text-white leading-relaxed text-center">
+                "I'm connected to my why and focused on the next step."
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -395,6 +421,7 @@ export default function UnifiedLayout({
             onIntentionChange={handleSetIntention}
             onIntentionBlur={handleIntentionBlur}
             onSetIsFocused={handleSetIsFocused}
+            onExit={onExit}
           />
         </div>
       )}

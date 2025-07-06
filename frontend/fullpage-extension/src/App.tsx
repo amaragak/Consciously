@@ -77,10 +77,11 @@ function AppContent() {
       <BackgroundProvider>
         <TaskProvider>
           <NotesProvider>
-            <UnifiedLayout
-              showWelcome={showWelcome}
-              onStartFocusMode={() => setShowWelcome(false)}
-            />
+              <UnifiedLayout
+                showWelcome={showWelcome}
+                onStartFocusMode={() => setShowWelcome(false)}
+                onExit={() => setShowWelcome(true)}
+              />
           </NotesProvider>
         </TaskProvider>
       </BackgroundProvider>
