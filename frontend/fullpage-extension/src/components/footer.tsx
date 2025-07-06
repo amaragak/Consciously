@@ -29,17 +29,28 @@ export default function Footer({
 }: FooterProps) {
   const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
   const userData = useUserData();
+  const [showQuote, setShowQuote] = useState(false);
   
   // Use provided refs or create new ones
   const compactSettingsRef = compactSettingsButtonRef || useRef<HTMLButtonElement>(null);
   const soundscapesRef = soundscapesButtonRef || useRef<HTMLButtonElement>(null);
   const taskManagerRef = taskManagerButtonRef || useRef<HTMLButtonElement>(null);
 
+  // Trigger quote fade-in
+  useEffect(() => {
+    if (!shouldDoBigWelcome) {
+      const timer = setTimeout(() => setShowQuote(true), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [shouldDoBigWelcome]);
+
   return (
     <>
       {/* Random Quote - Centered in Footer */}
-      {!showWelcome || !shouldDoBigWelcome && (
-        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40">
+      {!shouldDoBigWelcome && (
+        <div className={`fixed bottom-6 left-1/2 transform -translate-x-1/2 z-40 transition-opacity duration-700 ease-in-out ${
+          showQuote ? 'opacity-100' : 'opacity-0'
+        }`}>
           <p className="text-white italic text-lg text-center font-['Poppins']">
             "{randomQuote}"
           </p>
