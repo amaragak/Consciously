@@ -73,18 +73,21 @@ export const useUserData = () => {
   // Sync UI state from chrome storage (popup is main state manager)
   const syncWithStoredState = async () => {
     try {
-      // Get active sound from chrome storage
-      const result = await chrome.storage.local.get(['activeSound']);
+      // Get active sound and mute state from chrome storage
+      const result = await chrome.storage.local.get(['activeSound', 'soundMuted']);
       const storedSound = result.activeSound || '';
+      const storedMuted = result.soundMuted || false;
       
       if (storedSound) {
         setActiveSound(storedSound);
-        setSoundMuted(false);
+        setSoundMuted(storedMuted);
       } else {
         setActiveSound('');
+        setSoundMuted(false);
       }
     } catch (error) {
       setActiveSound('');
+      setSoundMuted(false);
     }
   };
 
@@ -92,8 +95,9 @@ export const useUserData = () => {
   const toggleSound = async (soundName: string, soundUrl?: string): Promise<void> => {
     if (activeSound === soundName) {
       setActiveSound('');
+      setSoundMuted(false);
       await BackgroundAudioService.stopBackgroundSoundscape();
-      await chrome.storage.local.remove(['activeSound']);
+      await chrome.storage.local.remove(['activeSound', 'soundMuted']);
       await UserPreferencesService.updateSoundPreferences({
         soundEnabled,
         volume,
@@ -102,7 +106,10 @@ export const useUserData = () => {
     } else {
       setActiveSound(soundName);
       setSoundMuted(false);
-      await chrome.storage.local.set({ activeSound: soundName });
+      await chrome.storage.local.set({ 
+        activeSound: soundName,
+        soundMuted: false 
+      });
       try {
         await UserPreferencesService.updateSoundPreferences({
           soundEnabled,
@@ -146,6 +153,9 @@ export const useUserData = () => {
     const newMuted = !soundMuted;
     setSoundMuted(newMuted);
     
+    // Store the mute state in chrome storage for cross-tab sync
+    await chrome.storage.local.set({ soundMuted: newMuted });
+    
     if (newMuted) {
       await BackgroundAudioService.pauseBackgroundSoundscape();
     } else {
@@ -155,8 +165,9 @@ export const useUserData = () => {
 
   const clearActiveSound = async (): Promise<void> => {
     setActiveSound('');
+    setSoundMuted(false);
     await BackgroundAudioService.stopBackgroundSoundscape();
-    await chrome.storage.local.remove(['activeSound']);
+    await chrome.storage.local.remove(['activeSound', 'soundMuted']);
     await UserPreferencesService.updateSoundPreferences({
       soundEnabled,
       volume,
@@ -198,7 +209,35 @@ export const useUserData = () => {
         await syncWithStoredState();
       }, delay);
     });
-  }, []);
+    
+    // Listen for chrome storage changes for cross-tab sync
+    const handleStorageChange = (changes: { [key: string]: any }) => {
+      if (changes.activeSound) {
+        console.log('🎵 Storage change detected for activeSound:', changes.activeSound);
+        const newActiveSound = changes.activeSound.newValue || '';
+        setActiveSound(newActiveSound);
+        if (newActiveSound) {
+          // Keep existing mute state when sound changes
+          const currentMuted = soundMuted;
+          setSoundMuted(currentMuted);
+        } else {
+          setSoundMuted(false);
+        }
+      }
+      if (changes.soundMuted) {
+        console.log('🎵 Storage change detected for soundMuted:', changes.soundMuted);
+        const newMuted = changes.soundMuted.newValue || false;
+        setSoundMuted(newMuted);
+      }
+    };
+    
+    chrome.storage.onChanged.addListener(handleStorageChange);
+    
+    // Cleanup listener on unmount
+    return () => {
+      chrome.storage.onChanged.removeListener(handleStorageChange);
+    };
+  }, [soundMuted]); // Include soundMuted in dependencies to avoid stale closure
 
   // Update active sound index for animation
   useEffect(() => {

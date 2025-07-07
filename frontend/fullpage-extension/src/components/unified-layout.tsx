@@ -13,7 +13,7 @@ import { useSessionTracking } from '../hooks/use-session-tracking';
 import { useTaskContext } from '../context/task-context';
 import { useLightDarkMode } from '../context/light-dark-context';
 import { useTheme } from '../hooks/useTheme';
-import { useUserData } from '../hooks/useUserData';
+import { UserDataProvider, useUserDataContext } from '../context/user-data-context';
 import { Menu } from './ui/menu';
 import WidgetDashboard from './widgets/widget-dashboard';
 import TabStashMenu from './focus-screen-menus/tab-stash-menu';
@@ -39,6 +39,25 @@ export default function UnifiedLayout({
   onExit,
   setShowWelcome,
 }: UnifiedLayoutProps) {
+  return (
+    <UserDataProvider>
+      <UnifiedLayoutContent 
+        showWelcome={showWelcome}
+        onStartFocusMode={onStartFocusMode}
+        onExit={onExit}
+        setShowWelcome={setShowWelcome}
+      />
+    </UserDataProvider>
+  );
+}
+
+// Separate component for the content that uses the context
+function UnifiedLayoutContent({
+  showWelcome,
+  onStartFocusMode,
+  onExit,
+  setShowWelcome,
+}: UnifiedLayoutProps) {
   const [animationStage, setAnimationStage] = useState(0);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
@@ -46,7 +65,7 @@ export default function UnifiedLayout({
   const { getCurrentTask } = useTaskContext();
   const { textColor, cardColor, borderColor, hoverBackgroundColor } = useLightDarkMode();
   const theme = useTheme();
-  const userData = useUserData();
+  const userData = useUserDataContext();
 
   // Timer state - initialize from localStorage or defaults
   const [mode, setMode] = useState<"FOCUS" | "BREAK">(() => {

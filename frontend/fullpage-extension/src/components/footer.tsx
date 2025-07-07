@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { NotebookText, CheckCircle, Volume2, VolumeX } from 'lucide-react';
 import { useLightDarkMode } from '../context/light-dark-context';
-import { useUserData } from '../hooks/useUserData';
+import { useUserDataContext } from '../context/user-data-context';
 import { purposeQuotes } from '../lib/constants';
 import MenuButton from './ui/menu-button';
 
@@ -31,7 +31,7 @@ export default function Footer({
   notesButtonRef
 }: FooterProps) {
   const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
-  const userData = useUserData();
+  const userData = useUserDataContext();
   const [showQuote, setShowQuote] = useState(false);
   
   // Use provided refs or create new ones

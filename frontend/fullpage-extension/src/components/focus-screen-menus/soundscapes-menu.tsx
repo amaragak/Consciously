@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ChevronLeft, X, Volume2, VolumeX } from 'lucide-react';
 import { useLightDarkMode } from '../../context/light-dark-context';
 
@@ -366,6 +366,46 @@ const SoundscapesPanel = ({
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof soundCategories>('original');
   const { subCardColor, selectedColor, selectedBorderColor, selectedTextColor, textColor } = useLightDarkMode();
   const mediaUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
+  const soundGridRef = useRef<HTMLDivElement>(null);
+
+  console.log(activeSound);
+
+  // Function to find which category contains the active sound
+  const findCategoryForSound = (soundName: string): keyof typeof soundCategories | null => {
+    for (const [key, category] of Object.entries(soundCategories)) {
+      if (category.sounds.some(sound => sound.name === soundName)) {
+        return key as keyof typeof soundCategories;
+      }
+    }
+    return null;
+  };
+
+  // Set the correct category when panel opens or active sound changes
+  useEffect(() => {
+    if (isOpen && activeSound) {
+      const categoryForActiveSound = findCategoryForSound(activeSound);
+      if (categoryForActiveSound) {
+        setSelectedCategory(categoryForActiveSound);
+      }
+    }
+  }, [isOpen, activeSound]);
+
+  // Scroll to active sound when category changes and there's an active sound
+  useEffect(() => {
+    if (isOpen && activeSound && soundGridRef.current) {
+      // Small delay to ensure the DOM has updated with the new category
+      setTimeout(() => {
+        const activeSoundElement = soundGridRef.current?.querySelector(`[data-sound-name="${activeSound}"]`);
+        if (activeSoundElement) {
+          activeSoundElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+            inline: 'nearest'
+          });
+        }
+      }, 100);
+    }
+  }, [selectedCategory, isOpen, activeSound]);
 
   if (!isOpen) return null;
 
@@ -409,7 +449,10 @@ const SoundscapesPanel = ({
       </div>
 
       {/* Sound Grid */}
-      <div className="grid grid-cols-3 gap-2">
+      <div ref={soundGridRef} className="grid grid-cols-3 gap-2 max-h-96 overflow-y-auto" style={{
+        scrollbarWidth: 'thin',
+        scrollbarColor: '#d1d5db #f3f4f6'
+      }}>
         {soundCategories[selectedCategory].sounds.map((sound) => {
           const isSelected = activeSound === sound.name;
           const soundPath = sound.path || undefined;
@@ -417,6 +460,7 @@ const SoundscapesPanel = ({
           return (
             <button
               key={sound.name}
+              data-sound-name={sound.name}
               onClick={() => handleSoundSelect(sound.name, soundPath)}
               className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
                 isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : 'hover:scale-105'
