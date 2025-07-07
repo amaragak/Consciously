@@ -15,62 +15,47 @@ function copyExtensionFiles() {
         'newtab.html',
         'audio-player.html'
       ];
-      
+
       filesToCopy.forEach(file => {
         const srcPath = resolve(__dirname, file);
         const destPath = resolve(__dirname, 'dist', file);
-        
+
         if (existsSync(srcPath)) {
-          // Ensure dist directory exists
           const distDir = resolve(__dirname, 'dist');
           if (!existsSync(distDir)) {
             mkdirSync(distDir, { recursive: true });
           }
-          
-          copyFileSync(srcPath, destPath);
-          console.log(`✅ Copied ${file} to dist/`);
+
+          // ✏️ Rewriting offscreen.html to use correct script path
+          if (file === 'offscreen.html') {
+            let html = readFileSync(srcPath, 'utf8');
+            html = html.replace(
+              /<script type="module" src="[^"]+">/,
+              '<script type="module" src="./offscreen.js">'
+            );
+            writeFileSync(destPath, html);
+            console.log(`✅ Rewrote and copied ${file} to dist/`);
+          } else {
+            copyFileSync(srcPath, destPath);
+            console.log(`✅ Copied ${file} to dist/`);
+          }
         } else {
           console.warn(`⚠️  ${file} not found in root directory`);
         }
       });
 
-      // Copy src directory for offscreen.ts
-      const srcDir = resolve(__dirname, 'src');
-      const distSrcDir = resolve(__dirname, 'dist', 'src');
-      
-      if (existsSync(srcDir)) {
-        if (!existsSync(distSrcDir)) {
-          mkdirSync(distSrcDir, { recursive: true });
-        }
-        
-        // Copy offscreen.ts specifically
-        const offscreenSrc = resolve(srcDir, 'offscreen.ts');
-        const offscreenDest = resolve(distSrcDir, 'offscreen.ts');
-        
-        if (existsSync(offscreenSrc)) {
-          copyFileSync(offscreenSrc, offscreenDest);
-          console.log(`✅ Copied src/offscreen.ts to dist/src/offscreen.ts`);
-        }
-      }
-
-      // Find the built CSS file and inject it into newtab.html
+      // ✅ Inject CSS into newtab.html if needed
       const distDir = resolve(__dirname, 'dist');
-      
-      // Read the dist directory to find the CSS file dynamically
       const distFiles = readdirSync(distDir);
       const cssFile = distFiles.find(file => file.endsWith('.css') && file.startsWith('index-'));
-      
+
       if (cssFile) {
         const newtabPath = resolve(distDir, 'newtab.html');
         if (existsSync(newtabPath)) {
           let newtabContent = readFileSync(newtabPath, 'utf8');
-          
-          // Check if CSS is already injected
           if (!newtabContent.includes('<link rel="stylesheet"')) {
-            // Add CSS link before the closing </head> tag
             const cssLink = `  <link rel="stylesheet" href="./${cssFile}" />\n`;
             newtabContent = newtabContent.replace('</head>', cssLink + '</head>');
-            
             writeFileSync(newtabPath, newtabContent);
             console.log(`✅ Injected ${cssFile} into newtab.html`);
           } else {
@@ -117,8 +102,8 @@ export default defineConfig(({ mode }) => {
           entryFileNames: (chunkInfo) => {
             if (chunkInfo.name === 'background') return 'background.js';
             if (chunkInfo.name === 'newtab') return 'newtab.js';
-            if (chunkInfo.name === 'content') return 'src/content.js';
-            if (chunkInfo.name === 'offscreen') return 'src/offscreen.js';
+            if (chunkInfo.name === 'content') return 'content.js';        // ✅ flatten it
+            if (chunkInfo.name === 'offscreen') return 'offscreen.js';
             return '[name]-[hash].js';
           },
           chunkFileNames: '[name]-[hash].js',

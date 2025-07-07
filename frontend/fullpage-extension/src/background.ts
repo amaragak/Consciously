@@ -555,6 +555,7 @@ async function updateOverlayMuteStateOnAllTabs(isMuted: boolean): Promise<void> 
 async function ensureOffscreen() {
   try {
     const exists = await (chrome as any).offscreen.hasDocument();
+    console.log('🔍 Offscreen document exists:', exists);
     if (!exists) {
       await createOffscreenDocument();
     }
