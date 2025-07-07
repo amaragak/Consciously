@@ -36,6 +36,8 @@ interface BreaksResponse {
 
 export class BreaksService {
   private static isConfigured = true; // Always use backend now
+  private static CACHE_KEY = 'conciously_breaks_cache';
+  private static CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
   // Default break library for fallback/mock mode
   private static defaultBreaks: BreakActivity[] = [
@@ -197,7 +199,32 @@ export class BreaksService {
     }
   ];
 
+  private static saveCache(data: BreakActivity[]) {
+    const record = { timestamp: Date.now(), data };
+    try {
+      localStorage.setItem(this.CACHE_KEY, JSON.stringify(record));
+    } catch {}
+  }
+
+  private static loadCache(): BreakActivity[] | null {
+    try {
+      const raw = localStorage.getItem(this.CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (Date.now() - parsed.timestamp < this.CACHE_TTL_MS && Array.isArray(parsed.data)) {
+        return parsed.data;
+      }
+    } catch {}
+    return null;
+  }
+
   static async getAllBreaks(): Promise<{ success: boolean; data?: BreakActivity[]; error?: string }> {
+    // Try cache first
+    const cached = this.loadCache();
+    if (cached) {
+      return { success: true, data: cached };
+    }
+
     try {
       const authHeaders = await ServiceUtils.getAuthHeaders();
       const response = await fetch(ServiceUtils.buildUrl('/breaks'), {
@@ -213,11 +240,13 @@ export class BreaksService {
       }
 
       const result = await response.json();
-      console.log('result', result);
+      console.log('BreaksService fresh fetch', result);
+      this.saveCache(result);
       return { success: true, data: result };
     } catch (error: any) {
       console.error('Error getting breaks:', error);
       // Fallback to default breaks if API fails
+      this.saveCache(this.defaultBreaks);
       return { success: true, data: this.defaultBreaks };
     }
   }

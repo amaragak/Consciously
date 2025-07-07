@@ -15,7 +15,7 @@ import { useLightDarkMode } from '../context/light-dark-context';
 import { useTheme } from '../hooks/useTheme';
 import { useUserData } from '../hooks/useUserData';
 import { Menu } from './ui/menu';
-import WidgetsMenu from './focus-screen-menus/widgets-menu';
+import WidgetDashboard from './widgets/widget-dashboard';
 import TabStashMenu from './focus-screen-menus/tab-stash-menu';
 import SiteBlockerMenu from './focus-screen-menus/site-blocker-menu';
 import CompactSettingsMenu from './focus-screen-menus/compact-settings-menu';
@@ -48,12 +48,31 @@ export default function UnifiedLayout({
   const theme = useTheme();
   const userData = useUserData();
 
-  // Timer state
-  const [mode, setMode] = useState<"FOCUS" | "BREAK">("FOCUS");
-  const [time, setTime] = useState(25 * 60);
-  const [initialTime, setInitialTime] = useState(25 * 60);
-  const [isRunning, setIsRunning] = useState(false);
-  const [intention, setIntention] = useState("");
+  // Timer state - initialize from localStorage or defaults
+  const [mode, setMode] = useState<"FOCUS" | "BREAK">(() => {
+    const saved = localStorage.getItem('conciously_timer_mode');
+    return saved ? saved as "FOCUS" | "BREAK" : "FOCUS";
+  });
+  const [time, setTime] = useState(() => {
+    const saved = localStorage.getItem('conciously_timer_time');
+    return saved ? parseInt(saved) : 25 * 60;
+  });
+  const [initialTime, setInitialTime] = useState(() => {
+    const saved = localStorage.getItem('conciously_timer_initialTime');
+    return saved ? parseInt(saved) : 25 * 60;
+  });
+  const [isRunning, setIsRunning] = useState(() => {
+    const saved = localStorage.getItem('conciously_timer_isRunning');
+    return saved ? saved === 'true' : false;
+  });
+  const [intention, setIntention] = useState(() => {
+    const saved = localStorage.getItem('conciously_timer_intention');
+    return saved || "";
+  });
+  const [startTime, setStartTime] = useState(() => {
+    const saved = localStorage.getItem('conciously_timer_startTime');
+    return saved ? parseInt(saved) : Date.now();
+  });
   const [isFocused, setIsFocused] = useState(false);
   const [selectedBreak, setSelectedBreak] = useState<Break | null>(null);
   const [selectedMediaType, setSelectedMediaType] = useState<'audio' | 'video' | null>(null);
@@ -64,6 +83,16 @@ export default function UnifiedLayout({
   const [currentTask, setCurrentTask] = useState<any>(null);
   const [showCompleteTaskButton, setShowCompleteTaskButton] = useState(false);
   const [showTimerFade, setShowTimerFade] = useState(false);
+
+  // UI state - initialize from localStorage or defaults
+  const [localShowWelcome, setLocalShowWelcome] = useState(() => {
+    const saved = localStorage.getItem('conciously_showWelcome');
+    return saved !== null ? saved === 'true' : true; // Default to true (show introduction)
+  });
+  const [localActiveMenu, setLocalActiveMenu] = useState<string | null>(() => {
+    const saved = localStorage.getItem('conciously_activeMenu');
+    return saved !== null ? saved : null;
+  });
 
   // Break library state
   const [showBreakLibrary, setShowBreakLibrary] = useState(false);
@@ -76,6 +105,7 @@ export default function UnifiedLayout({
 
   // Menu state
   const [isSettingsMinimized, setIsSettingsMinimized] = useState(false);
+  const [widgetPanelTitle, setWidgetPanelTitle] = useState('Widgets');
 
   // Session tracking
   const {
@@ -98,9 +128,100 @@ export default function UnifiedLayout({
   const taskManagerButtonRef = useRef<HTMLButtonElement>(null);
   const notesButtonRef = useRef<HTMLButtonElement>(null);
 
+  // Track if we're mounted (to prevent writing to localStorage on initial load)
+  const isMountedRef = useRef(false);
+
+  // Sync state across tabs
+  useEffect(() => {
+    isMountedRef.current = true;
+    
+    function handleStorage(event: StorageEvent) {
+      if (event.key === 'conciously_showWelcome' && event.newValue !== null) {
+        setLocalShowWelcome(event.newValue === 'true');
+      }
+      if (event.key === 'conciously_activeMenu' && event.newValue !== null) {
+        setLocalActiveMenu(event.newValue);
+      }
+      if (event.key === 'conciously_timer_mode' && event.newValue !== null) {
+        setMode(event.newValue as "FOCUS" | "BREAK");
+      }
+      if (event.key === 'conciously_timer_time' && event.newValue !== null) {
+        setTime(parseInt(event.newValue));
+      }
+      if (event.key === 'conciously_timer_initialTime' && event.newValue !== null) {
+        setInitialTime(parseInt(event.newValue));
+      }
+      if (event.key === 'conciously_timer_isRunning' && event.newValue !== null) {
+        setIsRunning(event.newValue === 'true');
+      }
+      if (event.key === 'conciously_timer_intention' && event.newValue !== null) {
+        setIntention(event.newValue);
+      }
+      if (event.key === 'conciously_timer_startTime' && event.newValue !== null) {
+        setStartTime(parseInt(event.newValue));
+      }
+    }
+    
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  // Save state to localStorage when it changes (only after mount)
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_showWelcome', localShowWelcome.toString());
+    }
+  }, [localShowWelcome]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      if (localActiveMenu !== null) {
+        localStorage.setItem('conciously_activeMenu', localActiveMenu);
+      } else {
+        localStorage.removeItem('conciously_activeMenu');
+      }
+    }
+  }, [localActiveMenu]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_timer_mode', mode);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_timer_time', time.toString());
+    }
+  }, [time]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_timer_initialTime', initialTime.toString());
+    }
+  }, [initialTime]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_timer_isRunning', isRunning.toString());
+    }
+  }, [isRunning]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_timer_intention', intention);
+    }
+  }, [intention]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_timer_startTime', startTime.toString());
+    }
+  }, [startTime]);
+
   // Welcome animation logic
   useEffect(() => {
-    if (showWelcome) {
+    if (localShowWelcome) {
       const timeouts = [
         setTimeout(() => setAnimationStage(1), 80),
         setTimeout(() => setAnimationStage(2), 2400),
@@ -109,25 +230,27 @@ export default function UnifiedLayout({
       ];
       return () => timeouts.forEach(clearTimeout);
     }
-  }, [showWelcome]);
+  }, [localShowWelcome]);
 
-  // Timer countdown effect
+  // Timer countdown effect with accurate time sync
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     
     if (isRunning && time > 0) {
       interval = setInterval(() => {
-        setTime(prev => {
-          const newTime = prev - 1;
-          if (newTime <= 0) {
-            // Timer completed
-            setIsRunning(false);
-            setElapsedTime(0);
-            setPlaybackPosition(0);
-            return 0;
-          }
-          return newTime;
-        });
+        const now = Date.now();
+        const elapsed = Math.floor((now - startTime) / 1000);
+        const newTime = Math.max(0, initialTime - elapsed);
+        
+        if (newTime <= 0) {
+          // Timer completed
+          setIsRunning(false);
+          setElapsedTime(0);
+          setPlaybackPosition(0);
+          setTime(0);
+        } else {
+          setTime(newTime);
+        }
       }, 1000);
     }
 
@@ -136,7 +259,7 @@ export default function UnifiedLayout({
         clearInterval(interval);
       }
     };
-  }, [isRunning, time]);
+  }, [isRunning, startTime, initialTime]);
 
   // Handle timer completion
   useEffect(() => {
@@ -144,60 +267,65 @@ export default function UnifiedLayout({
       // Handle timer completion
       if (mode === "FOCUS") {
         // Switch to break mode when focus timer completes
-        const wasOnWelcome = showWelcome;
+        const wasOnWelcome = localShowWelcome;
         setMode("BREAK");
         setIsRunning(false);
         setElapsedTime(0);
         setPlaybackPosition(0);
         setTime(5 * 60);
         setInitialTime(5 * 60);
+        setStartTime(Date.now());
         setSelectedBreak(null);
         setSelectedMediaType(null);
         
         if (wasOnWelcome) {
           onboardingUtils.markWelcomeShown();
-          setShowWelcome(false);
+          setLocalShowWelcome(false);
           setShowTimerFade(true);
         } else {
           setShowTimerFade(false);
         }
       } else {
         // Break timer completed, switch back to focus
-        const wasOnWelcome = showWelcome;
+        const wasOnWelcome = localShowWelcome;
         setMode("FOCUS");
         setIsRunning(false);
         setElapsedTime(0);
         setPlaybackPosition(0);
         setTime(25 * 60);
         setInitialTime(25 * 60);
+        setStartTime(Date.now());
         setSelectedBreak(null);
         setSelectedMediaType(null);
         
         if (wasOnWelcome) {
           onboardingUtils.markWelcomeShown();
-          setShowWelcome(false);
+          setLocalShowWelcome(false);
           setShowTimerFade(true);
         } else {
           setShowTimerFade(false);
         }
       }
     }
-  }, [time, isRunning, mode, showWelcome]);
+  }, [time, isRunning, mode, localShowWelcome]);
 
   const handleStartFocusMode = () => {
     onboardingUtils.markWelcomeShown();
     setMode("FOCUS");
     setTime(25 * 60);
+    setInitialTime(25 * 60);
+    setStartTime(Date.now());
+    setLocalShowWelcome(false);
     setShowTimerFade(true);
     onStartFocusMode();
   };
 
   const openMenu = (menuName: string) => {
-    setActiveMenu(activeMenu === menuName ? null : menuName);
+    setLocalActiveMenu(localActiveMenu === menuName ? null : menuName);
   };
 
   const closeAllMenus = () => {
-    setActiveMenu(null);
+    setLocalActiveMenu(null);
   };
 
   const getUserDisplayName = () => {
@@ -218,9 +346,10 @@ export default function UnifiedLayout({
     setShowBreakLibrary(false);
     setTime(breakItem.duration * 60);
     setInitialTime(breakItem.duration * 60);
+    setStartTime(Date.now());
   };
 
-  const shouldCollapseBreakLibrary = activeMenu !== null && activeMenu !== "focusStats";
+  const shouldCollapseBreakLibrary = localActiveMenu !== null && localActiveMenu !== "focusStats";
 
   // Timer handlers
   const handlePlayPauseClick = async () => {
@@ -236,6 +365,7 @@ export default function UnifiedLayout({
           const currentTask = getCurrentTask();
           const goalMinutes = Math.round(time / 60);
           await startFocusSession(goalMinutes, currentTask?.id);
+          setStartTime(Date.now());
           setIsRunning(true);
           setIsFocused(true);
         } catch (err) {
@@ -248,6 +378,7 @@ export default function UnifiedLayout({
       } else if (session.status === 'paused') {
         // Resuming focus session
         resumeSession();
+        setStartTime(Date.now() - (initialTime - time) * 1000);
         setIsRunning(true);
       }
     } else {
@@ -264,15 +395,17 @@ export default function UnifiedLayout({
 
         if (isTracking && session.status === 'paused') {
           resumeSession();
+          setStartTime(Date.now() - (initialTime - time) * 1000);
           setIsRunning(true);
         } else {
-                  // Start break with default energy level
-        try {
-          await startBreakSession(5 * 60, selectedBreak?.category as any || 'Other');
-          setIsRunning(true);
-        } catch (err) {
-          console.error('Failed to start break session:', err);
-        }
+          // Start break with default energy level
+          try {
+            await startBreakSession(5 * 60, selectedBreak?.category as any || 'Other');
+            setStartTime(Date.now());
+            setIsRunning(true);
+          } catch (err) {
+            console.error('Failed to start break session:', err);
+          }
         }
       }
     }
@@ -312,7 +445,7 @@ export default function UnifiedLayout({
   };
 
   const handleModeChange = (newMode: "FOCUS" | "BREAK") => {
-    const wasOnWelcome = showWelcome;
+    const wasOnWelcome = localShowWelcome;
     
     setMode(newMode);
     setIsRunning(false);
@@ -322,17 +455,19 @@ export default function UnifiedLayout({
     if (newMode === "FOCUS") {
       setTime(25 * 60);
       setInitialTime(25 * 60);
+      setStartTime(Date.now());
       setSelectedBreak(null);
       setSelectedMediaType(null);
     } else {
       setTime(5 * 60); // Default break time
       setInitialTime(5 * 60);
+      setStartTime(Date.now());
     }
 
     // If on welcome page, exit to timer with fade
     if (wasOnWelcome) {
       onboardingUtils.markWelcomeShown();
-      setShowWelcome(false);
+      setLocalShowWelcome(false);
       setShowTimerFade(true);
     } else {
       // If switching between modes, reset fade state
@@ -406,20 +541,29 @@ export default function UnifiedLayout({
     }
   };
 
+  const handleExitToWelcome = () => {
+    setIsRunning(false);
+    setLocalShowWelcome(true);
+    setShowWelcome(true); // Inform parent
+    setShowTimerFade(false);
+    setLocalActiveMenu(null);
+    // Optionally reset break library etc.
+  };
+
   return (
     <div className="min-h-screen w-full text-white flex flex-col relative overflow-hidden">
       {/* Header - Always rendered, never re-rendered */}
       <Header
         mode={mode}
-        activeMenu={activeMenu}
+        activeMenu={localActiveMenu}
         showCalendar={showCalendar}
-        showWelcome={showWelcome}
+        showWelcome={localShowWelcome}
         onOpenMenu={openMenu}
         onCloseMenu={closeAllMenus}
         onToggleCalendar={() => setShowCalendar(!showCalendar)}
         onCloseCalendar={() => setShowCalendar(false)}
         onModeChange={handleModeChange}
-        onExitToWelcome={onExit}
+        onExitToWelcome={handleExitToWelcome}
         widgetsButtonRef={widgetsButtonRef}
         tabStashButtonRef={tabStashButtonRef}
         siteBlockerButtonRef={siteBlockerButtonRef}
@@ -427,7 +571,7 @@ export default function UnifiedLayout({
       />
 
       {/* Welcome Content */}
-      {showWelcome && (
+      {localShowWelcome && (
         <div className="flex-1 flex flex-col items-center justify-center px-6 relative z-10">
           {shouldDoBigWelcome ? (
             // Big animation welcome
@@ -484,7 +628,7 @@ export default function UnifiedLayout({
       )}
 
       {/* Timer Content */}
-      {!showWelcome && (
+      {!localShowWelcome && (
         <div className={`flex-1 flex flex-col items-center justify-center relative z-10 ${
           showTimerFade ? 'animate-in fade-in duration-700' : ''
         }`}> 
@@ -525,7 +669,7 @@ export default function UnifiedLayout({
       )}
 
       {/* Timer-related content - Only rendered when not showing welcome */}
-      {!showWelcome && (
+      {!localShowWelcome && (
         <>
           {/* Break Library - Only shown in BREAK mode */}
           {mode === "BREAK" && (
@@ -685,28 +829,29 @@ export default function UnifiedLayout({
 
       {/* Menu Components */}
       <Menu 
-        isOpen={activeMenu === "widgets"} 
+        isOpen={localActiveMenu === "widgets"} 
         onClose={closeAllMenus}
-        title="Widgets"
-        content={<WidgetsMenu isOpen={activeMenu === "widgets"} onClose={closeAllMenus} />}
+        title={widgetPanelTitle}
+        content={<WidgetDashboard onClose={closeAllMenus} />}
         buttonRef={widgetsButtonRef}
+        customWidth="640px"
       />
       <Menu 
-        isOpen={activeMenu === "tabStash"} 
+        isOpen={localActiveMenu === "tabStash"} 
         onClose={closeAllMenus}
         title="Tab Stash"
         content={
-          <TabStashMenu isOpen={activeMenu === "tabStash"} onClose={closeAllMenus} />
+          <TabStashMenu isOpen={localActiveMenu === "tabStash"} onClose={closeAllMenus} />
         }
         buttonRef={tabStashButtonRef}
       />
       <Menu 
-        isOpen={activeMenu === "siteBlocker"} 
+        isOpen={localActiveMenu === "siteBlocker"} 
         onClose={closeAllMenus}
         title="Site Control"
         content={
           <SiteBlockerMenu
-            isOpen={activeMenu === "siteBlocker"}
+            isOpen={localActiveMenu === "siteBlocker"}
             onClose={closeAllMenus}
           />
         }
@@ -714,8 +859,8 @@ export default function UnifiedLayout({
         customWidth="384px"
       />
       <CompactSettingsMenu
-        isOpen={activeMenu === "compactSettings"}
-        onClose={() => setActiveMenu(null)}
+        isOpen={localActiveMenu === "compactSettings"}
+        onClose={() => setLocalActiveMenu(null)}
         isMinimized={isSettingsMinimized}
         onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
         soundscapes={[]}
@@ -725,15 +870,15 @@ export default function UnifiedLayout({
         onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
         buttonRef={compactSettingsButtonRef}
       />
-              <TaskManager isOpen={activeMenu === "taskManager"} onClose={() => setActiveMenu(null)} buttonRef={taskManagerButtonRef} />
-        <NotesOverlay isOpen={activeMenu === "notesOverlay"} onClose={() => setActiveMenu(null)} buttonRef={notesButtonRef} />
+              <TaskManager isOpen={localActiveMenu === "taskManager"} onClose={() => setLocalActiveMenu(null)} buttonRef={taskManagerButtonRef} />
+        <NotesOverlay isOpen={localActiveMenu === "notesOverlay"} onClose={() => setLocalActiveMenu(null)} buttonRef={notesButtonRef} />
         <Menu 
-          isOpen={activeMenu === "soundscapes"} 
+          isOpen={localActiveMenu === "soundscapes"} 
           onClose={closeAllMenus}
           title="Ambient Sounds"
           content={
             <SoundscapesMenu
-              isOpen={activeMenu === "soundscapes"}
+              isOpen={localActiveMenu === "soundscapes"}
               onClose={closeAllMenus}
               soundEnabled={userData.soundEnabled}
               activeSound={userData.activeSound}
@@ -750,9 +895,9 @@ export default function UnifiedLayout({
 
       {/* Footer - Always rendered, never re-rendered */}
       <Footer
-        activeMenu={activeMenu}
+        activeMenu={localActiveMenu}
         onOpenMenu={openMenu}
-        showWelcome={showWelcome}
+        showWelcome={localShowWelcome}
         shouldDoBigWelcome={shouldDoBigWelcome}
         compactSettingsButtonRef={compactSettingsButtonRef}
         soundscapesButtonRef={soundscapesButtonRef}

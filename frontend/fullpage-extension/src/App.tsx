@@ -8,6 +8,7 @@ import BackgroundProvider from './components/shared/background-provider';
 import UnifiedLayout from './components/unified-layout';
 import { onboardingUtils } from './utils/onboarding';
 import { Amplify } from 'aws-amplify';
+import ClipboardService from './services/ClipboardService';
 
 const awsconfig = {
   Auth: {
@@ -35,6 +36,9 @@ function AppContent() {
       onboardingUtils.initializeSession();
       const shouldShow = onboardingUtils.shouldShowWelcome();
       setShowWelcome(shouldShow);
+      
+      // Initialize clipboard service
+      ClipboardService.getInstance();
     } else {
       // Reset welcome state when user logs out
       setShowWelcome(true);

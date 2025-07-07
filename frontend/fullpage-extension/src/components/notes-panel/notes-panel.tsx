@@ -71,6 +71,12 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
   const [currentNoteTitle, setCurrentNoteTitle] = useState("")
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   
+  // Tag input state
+  const [showTagInput, setShowTagInput] = useState(false)
+  const [tagInput, setTagInput] = useState("")
+  
+  const [currentNoteTags, setCurrentNoteTags] = useState<string[]>([])
+  
   const quillRef = useRef<ReactQuill>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const notesService = NotesService.getInstance()
@@ -189,6 +195,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
       setSelectedNoteId(newId)
       setCurrentNoteContent(localNote.content)
       setCurrentNoteTitle(localNote.title)
+      setCurrentNoteTags(localNote.tags || [])
       setHasUnsavedChanges(false)
     } else if (!loading && notes.length > 0 && !selectedNoteId) {
       // Notes exist but none selected, select the most recent one
@@ -212,6 +219,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
       setSelectedNoteId(noteId)
       setCurrentNoteContent(newSelectedNote.content)
       setCurrentNoteTitle(newSelectedNote.title)
+      setCurrentNoteTags(newSelectedNote.tags || [])
       setHasUnsavedChanges(false)
     }
   }, [selectedNoteId, hasUnsavedChanges, notes, saveCurrentNote])
@@ -242,6 +250,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
         setSelectedNoteId(newNote.noteId)
         setCurrentNoteContent(newNote.content)
         setCurrentNoteTitle(newNote.title)
+        setCurrentNoteTags(newNote.tags || [])
         setHasUnsavedChanges(false)
         console.log('NotesPanel: Note selected and ready for editing')
       } catch (err) {
@@ -263,6 +272,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
         setSelectedNoteId(newId)
         setCurrentNoteContent(localNote.content)
         setCurrentNoteTitle(localNote.title)
+        setCurrentNoteTags(localNote.tags || [])
         setHasUnsavedChanges(false)
       }
     },
@@ -300,6 +310,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
         setSelectedNoteId(null)
         setCurrentNoteContent("")
         setCurrentNoteTitle("")
+        setCurrentNoteTags([])
         setHasUnsavedChanges(false)
       }
     } catch (err) {
@@ -426,7 +437,13 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     }
   }
 
-  const filteredNotes = notes.filter((note) => note.title.toLowerCase().includes(searchTerm.toLowerCase()))
+  const filteredNotes = notes.filter((note) => {
+    const lower = searchTerm.toLowerCase()
+    return (
+      note.title.toLowerCase().includes(lower) ||
+      (note.tags || []).some((t) => t.toLowerCase().includes(lower))
+    )
+  })
 
   // Quill modules configuration
   const modules = {
@@ -442,6 +459,12 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     'link', 'image', 'code-block', 'code'
   ]
 
+  useEffect(() => {
+    if (selectedNote) {
+      setCurrentNoteTags(selectedNote.tags || [])
+    }
+  }, [selectedNote?.tags])
+
   return (
     <>
       {/* Left Sidebar - Note List */}
@@ -450,7 +473,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
         <div className="relative mb-4">
           <input
             type="text"
-            placeholder="Search notes..."
+            placeholder="Search notes or tags..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-3 py-2 pl-8 border rounded-lg text-sm focus:outline-none focus:ring-2 notes-panel-search-input"
@@ -520,15 +543,64 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
       <div className="flex-1 p-4 flex flex-col">
         {selectedNote ? (
           <>
-            {/* Title Input */}
-            <input
-              type="text"
-              value={currentNoteTitle}
-              onChange={(e) => updateNoteTitle(e.target.value)}
-              placeholder="Note title"
-              className="text-2xl font-bold mb-4 bg-transparent border-b focus:outline-none focus:border-teal-400 pb-2"
-              style={{ color: textColor, borderColor: borderColor }}
-            />
+            {/* Title Input & Tag Button */}
+            <div className="flex items-center gap-2 mb-4">
+              <input
+                type="text"
+                value={currentNoteTitle}
+                onChange={(e) => updateNoteTitle(e.target.value)}
+                placeholder="Note title"
+                className="flex-1 text-2xl font-bold bg-transparent border-b focus:outline-none focus:border-teal-400 pb-2"
+                style={{ color: textColor, borderColor: borderColor }}
+              />
+              <button
+                onClick={() => {
+                  setShowTagInput(!showTagInput)
+                  setTimeout(() => {
+                    if (showTagInput) return
+                    // focus later
+                  }, 0)
+                }}
+                className="px-3 py-1 text-xs rounded-lg border"
+                style={{ borderColor: borderColor, color: textColor }}
+              >
+                Add Tag
+              </button>
+              {showTagInput && (
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && tagInput.trim() !== '') {
+                      const newTag = tagInput.trim()
+                      if (selectedNoteId) {
+                        const newTags = Array.from(new Set([...(currentNoteTags || []), newTag]))
+                        setCurrentNoteTags(newTags)
+                        updateNoteInContext(selectedNoteId, { tags: newTags })
+                        notesService.updateNote(selectedNoteId, { tags: newTags })
+                      }
+                      setTagInput('')
+                      setShowTagInput(false)
+                    }
+                  }}
+                  placeholder="Tag"
+                  className="ml-2 px-2 py-1 border rounded-lg text-sm"
+                  style={{ borderColor: borderColor, color: textColor, backgroundColor: cardColor, width: '120px' }}
+                  autoFocus
+                />
+              )}
+            </div>
+            {/* Tags Display */}
+            {currentNoteTags && currentNoteTags.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-4">
+                {currentNoteTags.map((t) => (
+                  <span key={t} className="px-2 py-1 text-xs rounded-lg" style={{ backgroundColor: subCardColor, color: textColor }}>
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
 
             {/* Custom Toolbar */}
             <div className="flex flex-wrap gap-2 mb-4 p-2 rounded-lg relative" style={{ backgroundColor: subCardColor }}>

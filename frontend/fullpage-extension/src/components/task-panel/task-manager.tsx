@@ -12,9 +12,11 @@ import {
   Plus,
   List,
   CheckCircle,
+  Target,
 } from "lucide-react"
 import { TasksService, Task as ServiceTask, Subtask as ServiceSubtask } from '../../services/TasksService'
 import { useLightDarkMode } from '../../context/light-dark-context'
+import ReactDOM from 'react-dom'
 
 // Type definitions
 interface Subtask {
@@ -208,7 +210,7 @@ interface TaskManagerProps {
 }
 
 const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef }) => {
-  const { textColor, cardColor, borderColor, textSecondaryColor, sideBarColor, subCardColor } = useLightDarkMode()
+  const { light, textColor, cardColor, borderColor, textSecondaryColor, sideBarColor, subCardColor } = useLightDarkMode()
   const [allTasks, setAllTasks] = useState<Task[]>([])
   const menuRef = useRef<HTMLDivElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
@@ -216,6 +218,7 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
   const [error, setError] = useState<string | null>(null)
   const [currentView, setCurrentView] = useState<string | null>("today")
   const tasksService = TasksService.getInstance()
+  const [showMilestoneMenu, setShowMilestoneMenu] = useState(false)
 
   // Fetch tasks each time panel is opened
   useEffect(() => {
@@ -1386,6 +1389,8 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
         return "Tomorrow Tasks"
       case "later":
         return "Later Tasks"
+      case "milestone":
+        return "Milestone"
       default:
         return "Tasks"
     }
@@ -1423,9 +1428,10 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
     <div 
       ref={menuRef}
       style={{
-        backgroundColor: cardColor,
+        backgroundColor: light ? 'rgba(255,255,255,0.95)' : 'rgba(0,0,0,0.8)',
         color: textColor,
         borderColor: borderColor,
+        backdropFilter: 'blur(8px)',
         ...getPositionStyle()
       }}
       className="z-50 w-[480px] h-[500px] rounded-2xl shadow-lg overflow-hidden flex"
@@ -1479,13 +1485,16 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
 
         <div className="flex-1" />
 
-        {/* Daily Log / Coming Soon Placeholder */}
-        <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400"
-          title="Daily Log (Coming Soon)"
+        {/* Milestone Menu */}
+        <button
+          onClick={() => setCurrentView(currentView === 'milestone' ? 'today' : 'milestone')}
+          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+            currentView === 'milestone' ? "bg-purple-600 text-white" : "text-purple-600 hover:bg-purple-100"
+          }`}
+          title="Milestone Progress"
         >
-          <CheckCircle className="w-5 h-5" />
-        </div>
+          <Target className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Main Content */}
@@ -1517,132 +1526,180 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
         </div>
 
         {/* Content */}
-        <div className="p-4 flex-1 overflow-y-auto min-h-[300px]">
-          {/* Active Tasks */}
-          <div className="space-y-2 mb-4">
-            {activeTasks.length === 0 && currentView === "today" && (
-              <div 
-                style={{ color: textSecondaryColor }}
-                className="text-center py-8"
-              >
-                <div className="mb-2">{getDateIcon(currentView, true)}</div>
-                <p className="text-sm">
-                  No tasks for {dateOptions.find((d) => d.value === currentView)?.label.toLowerCase()}
-                </p>
+        {currentView === 'milestone' ? (
+          <div className="flex flex-col items-start flex-1 p-4">
+            <div className="w-full max-w-md mx-auto">
+              {/* Focus Goal Progress */}
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-base font-medium">Focus Goal</span>
+                  <span className="text-xs">45/90 mins</span>
+                </div>
+                <div className="w-full h-3 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
+                  <div className="h-full bg-blue-500 transition-all duration-300" style={{ width: '50%' }} />
+                </div>
               </div>
-            )}
-            {activeTasks.length === 0 && currentView !== "today" && (
-              <div 
-                style={{ color: textSecondaryColor }}
-                className="text-center py-8"
-              >
-                <div className="mb-2">{getDateIcon(currentView, true)}</div>
-                <p className="text-sm">
-                  No tasks for {dateOptions.find((d) => d.value === currentView)?.label.toLowerCase()} yet.
-                </p>
+              {/* Break Goal Progress */}
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-base font-medium">Break Goal</span>
+                  <span className="text-xs">25/40 mins</span>
+                </div>
+                <div className="w-full h-3 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
+                  <div className="h-full bg-green-500 transition-all duration-300" style={{ width: '62.5%' }} />
+                </div>
               </div>
-            )}
-            {activeTasks.map((task, index) => renderTask(task, false, index, activeTasks.length))}
+              {/* Tasks Completed */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-base font-medium">Tasks Completed</span>
+                  <span className="text-xs">{completedTasks.length} tasks</span>
+                </div>
+                <div className="space-y-1">
+                  {completedTasks.slice(0, 3).map((task, index) => (
+                    <div key={task.id} className="flex items-center gap-2">
+                      <CheckCircle className="w-3 h-3 text-green-500 flex-shrink-0" />
+                      <span className="text-xs truncate">{task.title}</span>
+                    </div>
+                  ))}
+                  {completedTasks.length > 3 && (
+                    <div className="text-xs text-center pt-1">+{completedTasks.length - 3} more</div>
+                  )}
+                  {completedTasks.length === 0 && (
+                    <div className="text-xs text-center py-2">No tasks completed yet</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 flex-1 overflow-y-auto min-h-[300px]">
+            {/* Active Tasks */}
+            <div className="space-y-2 mb-4">
+              {activeTasks.length === 0 && currentView === "today" && (
+                <div 
+                  style={{ color: textSecondaryColor }}
+                  className="text-center py-8"
+                >
+                  <div className="mb-2">{getDateIcon(currentView, true)}</div>
+                  <p className="text-sm">
+                    No tasks for {dateOptions.find((d) => d.value === currentView)?.label.toLowerCase()}
+                  </p>
+                </div>
+              )}
+              {activeTasks.length === 0 && currentView !== "today" && (
+                <div 
+                  style={{ color: textSecondaryColor }}
+                  className="text-center py-8"
+                >
+                  <div className="mb-2">{getDateIcon(currentView, true)}</div>
+                  <p className="text-sm">
+                    No tasks for {dateOptions.find((d) => d.value === currentView)?.label.toLowerCase()} yet.
+                  </p>
+                </div>
+              )}
+              {activeTasks.map((task, index) => renderTask(task, false, index, activeTasks.length))}
 
-            {/* New Task Input */}
-            {addingNewTask ? (
-              <div 
-                style={{
-                  backgroundColor: subCardColor
-                }}
-                className="mt-2 rounded-lg shadow-sm p-3"
-              >
-                <div className="flex items-center gap-2 py-1 px-0.5">
-                  <Circle
-                    className={`w-4 h-4 ${getStatusColor("todo")} flex-shrink-0`}
-                    fill="currentColor"
-                    strokeWidth={0}
-                  />
-                  <input
-                    ref={newTaskRef}
-                    type="text"
-                    value={newTaskTitle}
-                    onChange={(e) => setNewTaskTitle(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleNewTask()
-                      if (e.key === "Escape") {
-                        setAddingNewTask(false)
-                        setNewTaskTitle("")
-                        setNewTaskPriority(null)
-                        setNewTaskDate(null)
-                      }
-                    }}
-                    onBlur={(e) => {
-                      // Only clear if input is empty and not submitting
-                      if (
-                        !e.relatedTarget ||
-                        (e.relatedTarget && !(e.relatedTarget as HTMLElement).closest(".add-task-controls"))
-                      ) {
-                        if (!newTaskTitle.trim()) {
+              {/* New Task Input */}
+              {addingNewTask ? (
+                <div 
+                  style={{
+                    backgroundColor: subCardColor
+                  }}
+                  className="mt-2 rounded-lg shadow-sm p-3"
+                >
+                  <div className="flex items-center gap-2 py-1 px-0.5">
+                    <Circle
+                      className={`w-4 h-4 ${getStatusColor("todo")} flex-shrink-0`}
+                      fill="currentColor"
+                      strokeWidth={0}
+                    />
+                    <input
+                      ref={newTaskRef}
+                      type="text"
+                      value={newTaskTitle}
+                      onChange={(e) => setNewTaskTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleNewTask()
+                        if (e.key === "Escape") {
                           setAddingNewTask(false)
                           setNewTaskTitle("")
                           setNewTaskPriority(null)
                           setNewTaskDate(null)
                         }
-                      }
-                    }}
-                    placeholder="Add task"
-                    style={{
-                      color: textColor
-                    }}
-                    className="text-sm placeholder-slate-400 bg-transparent focus:outline-none flex-1 py-0"
-                  />
+                      }}
+                      onBlur={(e) => {
+                        // Only clear if input is empty and not submitting
+                        if (
+                          !e.relatedTarget ||
+                          (e.relatedTarget && !(e.relatedTarget as HTMLElement).closest(".add-task-controls"))
+                        ) {
+                          if (!newTaskTitle.trim()) {
+                            setAddingNewTask(false)
+                            setNewTaskTitle("")
+                            setNewTaskPriority(null)
+                            setNewTaskDate(null)
+                          }
+                        }
+                      }}
+                      placeholder="Add task"
+                      style={{
+                        color: textColor
+                      }}
+                      className="text-sm placeholder-slate-400 bg-transparent focus:outline-none flex-1 py-0"
+                    />
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <button
-                onClick={() => setAddingNewTask(true)}
-                style={{
-                  backgroundColor: sideBarColor,
-                  color: textColor
-                }}
-                className="flex items-center gap-2 w-full text-left px-4 py-2 rounded-lg transition-colors hover:opacity-80"
-              >
-                <Plus className="w-4 h-4" />
-                <span className="text-sm font-medium">Add Task</span>
-              </button>
+              ) : (
+                <button
+                  onClick={() => setAddingNewTask(true)}
+                  style={{
+                    backgroundColor: sideBarColor,
+                    color: textColor
+                  }}
+                  className="flex items-center gap-2 w-full text-left px-4 py-2 rounded-lg transition-colors hover:opacity-80"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="text-sm font-medium">Add Task</span>
+                </button>
+              )}
+            </div>
+
+            {/* Completed Section */}
+            {completedTasks.length > 0 && (
+              <>
+                <div className="relative my-4">
+                  <div 
+                    style={{ borderColor: borderColor }}
+                    className="absolute inset-0 flex items-center"
+                  >
+                    <div className="w-full border-t"></div>
+                  </div>
+                  <div className="relative flex justify-center">
+                    <span 
+                      style={{
+                        backgroundColor: cardColor,
+                        color: textSecondaryColor
+                      }}
+                      className="px-3 text-xs font-medium"
+                    >
+                      Completed
+                    </span>
+                  </div>
+                </div>
+
+                <div 
+                  style={{
+                    backgroundColor: sideBarColor
+                  }}
+                  className="space-y-2 rounded-lg p-2"
+                >
+                  {completedTasks.map((task, index) => renderTask(task, true, index, completedTasks.length))}
+                </div>
+              </>
             )}
           </div>
-
-          {/* Completed Section */}
-          {completedTasks.length > 0 && (
-            <>
-              <div className="relative my-4">
-                <div 
-                  style={{ borderColor: borderColor }}
-                  className="absolute inset-0 flex items-center"
-                >
-                  <div className="w-full border-t"></div>
-                </div>
-                <div className="relative flex justify-center">
-                  <span 
-                    style={{
-                      backgroundColor: cardColor,
-                      color: textSecondaryColor
-                    }}
-                    className="px-3 text-xs font-medium"
-                  >
-                    Completed
-                  </span>
-                </div>
-              </div>
-
-              <div 
-                style={{
-                  backgroundColor: sideBarColor
-                }}
-                className="space-y-2 rounded-lg p-2"
-              >
-                {completedTasks.map((task, index) => renderTask(task, true, index, completedTasks.length))}
-              </div>
-            </>
-          )}
-        </div>
+        )}
       </div>
     </div>
   )

@@ -288,25 +288,77 @@ function showBreakReminderOverlay(message: string, type: string) {
   });
 }
 
+function resolveThemeBackground(callback: (style: string) => void) {
+  const fallback = 'linear-gradient(135deg, #1e293b 0%, #334155 100%)';
+
+  const themeBackgrounds: Record<string, string | undefined> = {
+    earth: '/themes/earth.png',
+    nebula: '/themes/nebula.jpg',
+    oceansun: '/themes/oceansun.jpg',
+    foresthires: '/themes/foresthires.jpeg',
+    mountains: '/themes/mountains.jpg',
+    nightmountain: '/themes/nightmountain.jpg',
+    nightdesert: '/themes/nightdesert.jpg',
+    ayahuasca: '/themes/ayahuasca.jpg',
+    buddha: '/themes/buddha.jpg',
+    tibetan: '/themes/tibetan.jpeg',
+    sunsetbeach: '/themes/sunsetbeach.jpg',
+    moon: '/themes/moon.jpg',
+    sun: '/themes/sun.jpg',
+    heaven: '/themes/heaven.jpg',
+    'sistine-chapel': '/themes/sistine-chapel.jpg',
+    suncartoon: '/themes/suncartoon.png',
+    milkyway: '/themes/milkyway.jpg'
+  };
+
+  try {
+    chrome.storage.sync.get(['selectedTheme'], (result) => {
+      const themeName = (result.selectedTheme || 'mountains') as string;
+      console.log('Content script: Theme name:', themeName);
+      const relativePath = themeBackgrounds[themeName];
+      console.log('Content script: Relative path:', relativePath);
+      if (relativePath) {
+        const url = chrome.runtime.getURL(relativePath.startsWith('/') ? relativePath.slice(1) : relativePath);
+        console.log('Content script: Full URL:', url);
+        
+        // Test if image loads
+        const img = new Image();
+        img.onload = () => {
+          console.log('Content script: Image loaded successfully');
+          callback(`url(${url}) center / cover no-repeat fixed`);
+        };
+        img.onerror = () => {
+          console.log('Content script: Image failed to load, using fallback');
+          callback(fallback);
+        };
+        img.src = url;
+      } else {
+        console.log('Content script: Using fallback gradient');
+        callback(fallback);
+      }
+    });
+  } catch {
+    console.log('Content script: Error, using fallback gradient');
+    callback(fallback);
+  }
+}
+
 // Show blocked site overlay
 function showBlockedSiteOverlay() {
-  // Remove existing overlay if present
   const existingOverlay = document.getElementById('conciously-blocked-site');
-  if (existingOverlay) {
-    existingOverlay.remove();
-  }
+  if (existingOverlay) existingOverlay.remove();
 
-  const overlay = document.createElement('div');
-  overlay.id = 'conciously-blocked-site';
-  
-  overlay.innerHTML = `
-    <div style="
+  resolveThemeBackground((bgStyle) => {
+    console.log('Content script: Final background style:', bgStyle);
+    const overlay = document.createElement('div');
+    overlay.id = 'conciously-blocked-site';
+    overlay.style.cssText = `
       position: fixed;
       top: 0;
       left: 0;
       width: 100%;
       height: 100%;
-      background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+      background: ${bgStyle};
       color: white;
       display: flex;
       flex-direction: column;
@@ -316,29 +368,26 @@ function showBlockedSiteOverlay() {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       text-align: center;
       padding: 20px;
-    ">
+    `;
+
+    overlay.innerHTML = `
       <div style="font-size: 64px; margin-bottom: 24px;">🚫</div>
-      <h1 style="font-size: 32px; font-weight: 700; margin-bottom: 16px;">Site Blocked</h1>
-      <p style="font-size: 18px; opacity: 0.8; margin-bottom: 32px; max-width: 500px;">
-        This site has been blocked to help you stay focused. 
-        You can manage your blocking settings in the conciously extension.
-      </p>
+      <h1 style="font-size: 28px; font-weight: 700; margin-bottom: 12px; max-width:80%; line-height:1.3;">Don't get distracted, you got this!</h1>
+      <p style="font-size: 18px; opacity: 0.9; margin-bottom: 28px; max-width: 600px;">Stay focused and finish what matters most.</p>
       <div style="
-        background: rgba(255, 255, 255, 0.1);
-        padding: 16px 24px;
+        background: rgba(255, 255, 255, 0.15);
+        padding: 14px 22px;
         border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.25);
       ">
-        <div style="font-size: 14px; opacity: 0.7; margin-bottom: 8px;">Current Site</div>
+        <div style="font-size: 14px; opacity: 0.8; margin-bottom: 6px;">Current Site</div>
         <div style="font-size: 16px; font-weight: 600;">${window.location.hostname}</div>
       </div>
-      <div style="margin-top: 32px; font-size: 14px; opacity: 0.6;">
-        Click the conciously extension icon to manage settings
-      </div>
-    </div>
-  `;
+      <div style="margin-top: 28px; font-size: 13px; opacity: 0.7;">Open the Consciously extension to manage your blockers.</div>
+    `;
 
-  document.body.appendChild(overlay);
+    document.body.appendChild(overlay);
+  });
 }
 
 // Remove blocked site overlay
@@ -354,6 +403,11 @@ function checkAndApplyBlocking(siteGroups?: any, blockerMode?: string, enabledSi
   const currentDomain = window.location.hostname;
   let shouldBlock = false;
 
+  console.log('Content script: Checking blocking for domain:', currentDomain);
+  console.log('Content script: Blocker mode:', blockerMode);
+  console.log('Content script: Site groups:', siteGroups);
+  console.log('Content script: Enabled sites:', enabledSites);
+
   if (blockerMode === 'blocker') {
     // Block mode - check if current site is in any enabled group
     if (siteGroups) {
@@ -362,6 +416,7 @@ function checkAndApplyBlocking(siteGroups?: any, blockerMode?: string, enabledSi
           group.sites.forEach((site: string) => {
             if (currentDomain.includes(site)) {
               shouldBlock = true;
+              console.log('Content script: Site blocked by group:', site);
             }
           });
         }
@@ -374,15 +429,20 @@ function checkAndApplyBlocking(siteGroups?: any, blockerMode?: string, enabledSi
       enabledSites.forEach((site: string) => {
         if (currentDomain.includes(site)) {
           shouldBlock = false;
+          console.log('Content script: Site allowed:', site);
         }
       });
     }
   }
 
+  console.log('Content script: Should block:', shouldBlock);
+
   // Apply blocking
   if (shouldBlock) {
+    console.log('Content script: Showing blocked site overlay');
     showBlockedSiteOverlay();
   } else {
+    console.log('Content script: Removing blocked site overlay');
     removeBlockedSiteOverlay();
   }
 

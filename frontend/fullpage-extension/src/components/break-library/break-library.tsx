@@ -41,8 +41,8 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
   const [currentPage, setCurrentPage] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
 
-  // Calculate pagination
-  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE)
+  // Calculate pagination dynamically from breaks length
+  const totalPages = Math.ceil((totalCount || breaks.length) / ITEMS_PER_PAGE)
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
 
   // Fetch breaks from AWS backend
@@ -60,13 +60,8 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
           filteredBreaks = result.data.filter(breakItem => breakItem.breakType === breakType);
         }
         
-        // Apply pagination
-        const startIndex = (page - 1) * ITEMS_PER_PAGE;
-        const endIndex = startIndex + ITEMS_PER_PAGE;
-        const paginatedBreaks = filteredBreaks.slice(startIndex, endIndex);
-        
-        // Convert BreakActivity to Break format
-        const convertedBreaks: Break[] = paginatedBreaks.map(breakActivity => {
+        // Convert BreakActivity to Break format (for ALL filtered breaks)
+        const convertedBreaks: Break[] = filteredBreaks.map(breakActivity => {
           // Debug: Log the raw break data to see what fields are available
           console.log('Raw break data:', breakActivity);
           
@@ -92,7 +87,7 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
         });
         
         setBreaks(convertedBreaks);
-        setTotalCount(filteredBreaks.length);
+        setTotalCount(convertedBreaks.length);
       } else {
         console.error('Failed to fetch breaks:', result.error);
         setBreaks([]);
@@ -109,9 +104,10 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
 
   useEffect(() => {
     if (isOpen) {
-      fetchBreaks(selectedFilter, currentPage)
+      fetchBreaks(selectedFilter, 1);
+      setCurrentPage(1);
     }
-  }, [isOpen, selectedFilter, currentPage])
+  }, [isOpen, selectedFilter])
 
   const handleFilterChange = (filter: string) => {
     setSelectedFilter(filter)
@@ -204,7 +200,7 @@ export default function BreakLibrary({ isOpen, onToggle, onBreakSelect, selected
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 mb-4">
-                {breaks.map((breakItem) => (
+                {breaks.slice(startIndex, startIndex + ITEMS_PER_PAGE).map((breakItem) => (
                   <div
                     key={breakItem.id}
                     onClick={() => onBreakSelect(breakItem)}

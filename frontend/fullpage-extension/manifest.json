@@ -39,6 +39,7 @@
       "resources": [
         "images/*",
         "sounds/*",
+        "themes/*",
         "auth-success.html",
         "offscreen.html",
         "offscreen.html",

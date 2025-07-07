@@ -82,6 +82,25 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
     }
   }, [session]);
 
+  // Listen for localStorage changes in other tabs and sync session state
+  useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      if (event.key === STORAGE_KEY && event.newValue) {
+        try {
+          const parsed = JSON.parse(event.newValue);
+          if (parsed.startTime) {
+            parsed.startTime = new Date(parsed.startTime);
+          }
+          setSession(parsed);
+        } catch (error) {
+          console.error('Failed to sync session from storage event:', error);
+        }
+      }
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   // Timer effect
   useEffect(() => {
     if (session.status === 'active' && session.startTime) {
