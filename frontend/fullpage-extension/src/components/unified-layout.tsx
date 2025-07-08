@@ -3,10 +3,8 @@ import Header from './header';
 import Footer from './footer';
 import Timer from './timer/timer';
 import BreakLibrary, { Break } from './break-library/break-library';
-import AudioPlayer from './media-player/audio-player';
-import VideoPlayer from './media-player/video-player';
 import QuestionPopup from './popups/question-popup';
-import { XCircle } from 'lucide-react';
+import { XCircle, NotebookText } from 'lucide-react';
 import { useAuth } from '../context/auth-context';
 import { onboardingUtils } from '../utils/onboarding';
 import { useSessionTracking } from '../hooks/use-session-tracking';
@@ -115,12 +113,9 @@ function UnifiedLayoutContent({
 
   // Break library state
   const [showBreakLibrary, setShowBreakLibrary] = useState(false);
-  const [showAudioPlayer, setShowAudioPlayer] = useState(false);
-  const [showVideoPlayer, setShowVideoPlayer] = useState(false);
   const [showEnergyPopup, setShowEnergyPopup] = useState(false);
   const [energyPromptType, setEnergyPromptType] = useState<"start" | "end">("start");
   const [energyCallback, setEnergyCallback] = useState<((energy: number) => void) | null>(null);
-  const [showMediaTypeSelection, setShowMediaTypeSelection] = useState(false);
 
   // Menu state
   const [isSettingsMinimized, setIsSettingsMinimized] = useState(false);
@@ -146,6 +141,9 @@ function UnifiedLayoutContent({
   const soundscapesButtonRef = useRef<HTMLButtonElement>(null);
   const taskManagerButtonRef = useRef<HTMLButtonElement>(null);
   const notesButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Add state to control timer visibility
+  const [showTimer, setShowTimer] = useState(true);
 
   // Track if we're mounted (to prevent writing to localStorage on initial load)
   const isMountedRef = useRef(false);
@@ -336,6 +334,8 @@ function UnifiedLayoutContent({
     setStartTime(Date.now());
     setLocalShowWelcome(false);
     setShowTimerFade(true);
+    setShowTimer(true);
+    setShowBreakLibrary(false);
     onStartFocusMode();
   };
 
@@ -360,9 +360,29 @@ function UnifiedLayoutContent({
     setShowBreakLibrary(!showBreakLibrary);
   };
 
+  // When book icon is clicked, toggle break library
+  const handleBookIconClick = () => {
+    if (showBreakLibrary) {
+      // If library is open, close it and show timer
+      setShowBreakLibrary(false);
+      setShowTimer(true);
+    } else {
+      // If library is closed, open it
+      setShowBreakLibrary(true);
+      setShowTimer(false);
+    }
+  };
+
+  const handleCloseBreakLibrary = () => {
+    setShowBreakLibrary(false);
+    setShowTimer(true);
+  };
+
   const handleBreakSelect = (breakItem: Break) => {
     setSelectedBreak(breakItem);
     setShowBreakLibrary(false);
+    setShowTimer(true);
+    setMode("BREAK");
     setTime(breakItem.duration * 60);
     setInitialTime(breakItem.duration * 60);
     setStartTime(Date.now());
@@ -374,6 +394,7 @@ function UnifiedLayoutContent({
   const handlePlayPauseClick = async () => {
     if (!selectedBreak && mode === "BREAK") {
       setShowBreakLibrary(true);
+      setShowTimer(false);
       return;
     }
 
@@ -401,25 +422,20 @@ function UnifiedLayoutContent({
         setIsRunning(true);
       }
     } else {
-      // BREAK mode
+      // BREAK mode - simplified without audio/video
       if (isRunning) {
         pauseSession();
         setIsRunning(false);
       } else {
-        // If no media type selected yet, prompt for selection popup
-        if (!selectedMediaType) {
-          setShowMediaTypeSelection(true);
-          return;
-        }
-
         if (isTracking && session.status === 'paused') {
           resumeSession();
           setStartTime(Date.now() - (initialTime - time) * 1000);
           setIsRunning(true);
         } else {
-          // Start break with default energy level
+          // Start break session
           try {
-            await startBreakSession(5 * 60, selectedBreak?.category as any || 'Other');
+            const breakDuration = selectedBreak ? selectedBreak.duration * 60 : 5 * 60;
+            await startBreakSession(breakDuration, selectedBreak?.category as any || 'Other');
             setStartTime(Date.now());
             setIsRunning(true);
           } catch (err) {
@@ -430,19 +446,7 @@ function UnifiedLayoutContent({
     }
   };
 
-  const handleMediaTypeSelect = (mediaType: 'audio' | 'video') => {
-    setSelectedMediaType(mediaType);
-    setShowMediaTypeSelection(false);
-    
-    // Open the respective player popup
-    if (mediaType === 'video') {
-      setShowVideoPlayer(true);
-      setIsVideoMinimized(false);
-    } else {
-      setShowAudioPlayer(true);
-      setIsAudioMinimized(false);
-    }
-  };
+  // Media type selection handler removed - no longer needed
 
   const handleStop = async () => {
     if (isTracking) {
@@ -465,22 +469,25 @@ function UnifiedLayoutContent({
 
   const handleModeChange = (newMode: "FOCUS" | "BREAK") => {
     const wasOnWelcome = localShowWelcome;
-    
     setMode(newMode);
     setIsRunning(false);
     setElapsedTime(0);
     setPlaybackPosition(0);
-    
+
     if (newMode === "FOCUS") {
       setTime(25 * 60);
       setInitialTime(25 * 60);
       setStartTime(Date.now());
       setSelectedBreak(null);
       setSelectedMediaType(null);
+      setShowBreakLibrary(false);
+      setShowTimer(true);
     } else {
       setTime(5 * 60); // Default break time
       setInitialTime(5 * 60);
       setStartTime(Date.now());
+      setShowBreakLibrary(true);
+      setShowTimer(false);
     }
 
     // If on welcome page, exit to timer with fade
@@ -507,36 +514,14 @@ function UnifiedLayoutContent({
     console.log('Task completed');
   };
 
-  const handleAudioButtonClick = () => {
-    setSelectedMediaType('audio');
-    setShowAudioPlayer(true);
-    setIsAudioMinimized(false);
-  };
+  // Audio and video handlers removed - no longer needed for break mode
 
-  const handleVideoButtonClick = () => {
-    setSelectedMediaType('video');
-    setShowVideoPlayer(true);
-    setIsVideoMinimized(false);
-  };
-
-  const handleMaximizeAudio = () => {
-    setIsAudioMinimized(false);
-    setShowAudioPlayer(true);
-  };
-
-  const handleMaximizeVideo = () => {
-    setIsVideoMinimized(false);
-    setShowVideoPlayer(true);
-  };
+  // Audio/video handlers removed - no longer needed
 
   const handlePlayerStop = () => {
     setIsRunning(false);
     setElapsedTime(0);
     setPlaybackPosition(0);
-    setShowAudioPlayer(false);
-    setShowVideoPlayer(false);
-    setIsAudioMinimized(false);
-    setIsVideoMinimized(false);
     setSelectedBreak(null);
     setSelectedMediaType(null);
     handleModeChange("FOCUS");
@@ -587,6 +572,7 @@ function UnifiedLayoutContent({
         tabStashButtonRef={tabStashButtonRef}
         siteBlockerButtonRef={siteBlockerButtonRef}
         compactSettingsButtonRef={compactSettingsButtonRef}
+        onBookLibraryClick={handleBookIconClick}
       />
 
       {/* Welcome Content */}
@@ -648,42 +634,50 @@ function UnifiedLayoutContent({
 
       {/* Timer Content */}
       {!localShowWelcome && (
-        <div className={`flex-1 flex flex-col items-center justify-center relative z-10 ${
-          showTimerFade ? 'animate-in fade-in duration-700' : ''
-        }`}> 
-          <Timer
-            mode={mode}
-            time={time}
-            progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
-            isRunning={isRunning}
-            selectedBreak={selectedBreak}
-            selectedMediaType={selectedMediaType}
-            isAudioMinimized={isAudioMinimized}
-            isVideoMinimized={isVideoMinimized}
-            elapsedTime={elapsedTime}
-            playbackPosition={playbackPosition}
-            showCompleteTaskButton={showCompleteTaskButton}
-            currentTask={currentTask}
-            intention={intention}
-            isFocused={isFocused}
-            intentionInputRef={intentionInputRef}
-            onModeChange={handleModeChange}
-            onPlayPauseClick={handlePlayPauseClick}
-            onStop={handleStop}
-            onCompleteTask={handleCompleteTask}
-            onAudioButtonClick={handleAudioButtonClick}
-            onVideoButtonClick={handleVideoButtonClick}
-            onMaximizeAudio={handleMaximizeAudio}
-            onMaximizeVideo={handleMaximizeVideo}
-            onSnooze={handleSnooze}
-            onPlayerStop={handlePlayerStop}
-            onPlayerPlay={handlePlayerPlay}
-            onFocusIntention={handleFocusIntention}
-            onIntentionChange={handleSetIntention}
-            onIntentionBlur={handleIntentionBlur}
-            onSetIsFocused={handleSetIsFocused}
-            onExit={onExit}
-          />
+        <div className="flex-1 flex flex-col items-center justify-center relative z-10">
+          {showTimer ? (
+            <Timer
+              mode={mode}
+              time={time}
+              progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
+              isRunning={isRunning}
+              selectedBreak={selectedBreak}
+              selectedMediaType={selectedMediaType}
+              isAudioMinimized={isAudioMinimized}
+              isVideoMinimized={isVideoMinimized}
+              elapsedTime={elapsedTime}
+              playbackPosition={playbackPosition}
+              showCompleteTaskButton={showCompleteTaskButton}
+              currentTask={currentTask}
+              intention={intention}
+              isFocused={isFocused}
+              intentionInputRef={intentionInputRef}
+              onModeChange={handleModeChange}
+              onPlayPauseClick={handlePlayPauseClick}
+              onStop={handleStop}
+              onCompleteTask={handleCompleteTask}
+              onAudioButtonClick={() => {}}
+              onVideoButtonClick={() => {}}
+              onMaximizeAudio={() => {}}
+              onMaximizeVideo={() => {}}
+              onSnooze={handleSnooze}
+              onPlayerStop={handlePlayerStop}
+              onPlayerPlay={handlePlayerPlay}
+              onFocusIntention={handleFocusIntention}
+              onIntentionChange={handleSetIntention}
+              onIntentionBlur={handleIntentionBlur}
+              onSetIsFocused={handleSetIsFocused}
+              onExit={onExit}
+            />
+          ) : (
+            <BreakLibrary
+              isOpen={true}
+              onToggle={handleCloseBreakLibrary}
+              onBreakSelect={handleBreakSelect}
+              selectedBreak={selectedBreak}
+              shouldCollapse={shouldCollapseBreakLibrary}
+            />
+          )}
         </div>
       )}
 
@@ -691,114 +685,9 @@ function UnifiedLayoutContent({
       {!localShowWelcome && (
         <>
           {/* Break Library - Only shown in BREAK mode */}
-          {mode === "BREAK" && (
-            <>
-              {!showBreakLibrary && (
-                <div className="fixed left-6 top-1/2 transform -translate-y-1/2 z-40">
-                  <div className="relative group">
-                    <button
-                      onClick={toggleBreakLibrary}
-                      style={{
-                        backgroundColor: cardColor,
-                        color: textColor,
-                        borderColor: borderColor
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = hoverBackgroundColor;
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = cardColor;
-                      }}
-                      className="rounded-full p-3 transition-all duration-300 shadow-lg hover:shadow-xl hover:scale-105"
-                    >
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </button>
-                    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-                      Break Library
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              <BreakLibrary
-                isOpen={showBreakLibrary}
-                onToggle={toggleBreakLibrary}
-                onBreakSelect={handleBreakSelect}
-                selectedBreak={selectedBreak}
-                shouldCollapse={shouldCollapseBreakLibrary}
-              />
-            </>
-          )}
+          {/* (BreakLibrary is now rendered in the center above) */}
 
-          {/* Audio Player */}
-          {showAudioPlayer && selectedBreak && (
-            <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    setShowAudioPlayer(false);
-                    setIsAudioMinimized(false);
-                    setSelectedBreak(null);
-                    setSelectedMediaType(null);
-                    setIsRunning(false);
-                  }}
-                  className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
-                >
-                  <XCircle />
-                </button>
-                <AudioPlayer 
-                  breakItem={selectedBreak} 
-                  onPlay={handlePlayerPlay} 
-                  onMinimize={() => {
-                    setIsAudioMinimized(true);
-                    setShowAudioPlayer(false);
-                  }}
-                  onStop={handlePlayerStop}
-                  onPlaybackEvent={(event, position) => {
-                    setPlaybackPosition(position);
-                  }}
-                  currentPosition={playbackPosition}
-                  isActuallyPlaying={isRunning && mode === "BREAK"}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Video Player */}
-          {showVideoPlayer && selectedBreak && (
-            <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    setShowVideoPlayer(false);
-                    setIsVideoMinimized(false);
-                    setSelectedBreak(null);
-                    setSelectedMediaType(null);
-                    setIsRunning(false);
-                  }}
-                  className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
-                >
-                  <XCircle />
-                </button>
-                <VideoPlayer 
-                  breakItem={selectedBreak} 
-                  onPlay={handlePlayerPlay} 
-                  onMinimize={() => {
-                    setIsVideoMinimized(true);
-                    setShowVideoPlayer(false);
-                  }}
-                  onStop={handlePlayerStop}
-                  onPlaybackEvent={(event, position) => {
-                    setPlaybackPosition(position);
-                  }}
-                  currentPosition={playbackPosition}
-                  isActuallyPlaying={isRunning && mode === "BREAK"}
-                />
-              </div>
-            </div>
-          )}
+          {/* Audio and Video Players removed - no longer needed */}
 
           {/* Energy Popup */}
           {showEnergyPopup && (
@@ -815,34 +704,7 @@ function UnifiedLayoutContent({
             />
           )}
 
-          {/* Media Type Selection */}
-          {showMediaTypeSelection && selectedBreak && (
-            <div className="fixed inset-0 bg-black/50 backdrop-blur-md flex items-center justify-center z-50">
-              <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-                <h3 className="text-lg font-semibold mb-4 text-gray-900">Choose Media Type</h3>
-                <div className="space-y-3">
-                  <button
-                    onClick={() => handleMediaTypeSelect('audio')}
-                    className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-lg transition-colors"
-                  >
-                    Audio
-                  </button>
-                  <button
-                    onClick={() => handleMediaTypeSelect('video')}
-                    className="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-lg transition-colors"
-                  >
-                    Video
-                  </button>
-                  <button
-                    onClick={() => setShowMediaTypeSelection(false)}
-                    className="w-full bg-gray-300 hover:bg-gray-400 text-gray-700 py-3 px-4 rounded-lg transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Media Type Selection removed - no longer needed */}
         </>
       )}
 

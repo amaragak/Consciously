@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react"
-import { Play, Pause, Volume2, Square } from "lucide-react"
-import { Break } from "../break-library/break-library"
+import { Play, Pause, Volume2, Square, X } from "lucide-react"
+import { Break as BreakType } from "../break-library/break-library"
 
 export interface AudioPlayerProps {
-  breakItem: Break
+  breakItem: BreakType & { audio_url?: string }
   onPlay: () => void
   onMinimize?: () => void
   onPlaybackEvent?: (event: string, position: number) => void
@@ -17,7 +17,6 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   breakItem, 
   onPlay, 
   onMinimize, 
-  onPlaybackEvent,
   onStop,
   currentPosition = 0,
   isActuallyPlaying = false,
@@ -31,6 +30,7 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
   const [animationFrame, setAnimationFrame] = useState(0)
   const audioRef = useRef<HTMLAudioElement>(null)
+  const [currentTime, setCurrentTime] = useState(0)
 
   const totalDurationSeconds = breakItem.duration * 60
   const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
@@ -71,6 +71,46 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
   }, [isPlaying])
 
+  // Add effect to update currentTime from audio element
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const update = () => setCurrentTime(audio.currentTime);
+    audio.addEventListener('timeupdate', update);
+    return () => audio.removeEventListener('timeupdate', update);
+  }, [audioRef.current]);
+
+  // Fast forward 10s
+  const handleFastForward = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.currentTime = Math.min(audio.currentTime + 10, totalDurationSeconds);
+    }
+  };
+  // Rewind 10s
+  const handleRewind = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.currentTime = Math.max(audio.currentTime - 10, 0);
+    }
+  };
+  // Stop
+  const handleStop = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    if (onStop) onStop();
+  };
+  // Snooze (pause)
+  const handleSnooze = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+    }
+  };
+
   const handlePlay = () => {
     if (!isPlaying) {
       // Only trigger the onPlay callback (energy prompt) - don't start audio yet
@@ -80,37 +120,11 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
       if (audioRef.current) {
         audioRef.current.pause();
       }
-      onPlaybackEvent?.('pause', currentPosition)
     }
   }
 
   const handleSeek = (newPosition: number) => {
     const seekPosition = Math.max(0, Math.min(newPosition, totalDurationSeconds))
-    onPlaybackEvent?.('seek', seekPosition)
-  }
-
-  const handleFastForward = () => {
-    const newPosition = Math.min(currentPosition + 10, totalDurationSeconds)
-    onPlaybackEvent?.('fast_forward', newPosition)
-  }
-
-  const handleRewind = () => {
-    const newPosition = Math.max(currentPosition - 10, 0)
-    onPlaybackEvent?.('rewind', newPosition)
-  }
-
-  const handleStop = () => {
-    // Stop audio playback
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
-    
-    // Always call onStop to stop the break timer
-    if (onStop) {
-      onStop()
-    }
-    onPlaybackEvent?.('stop', currentPosition)
   }
 
   // Handle volume change
@@ -155,6 +169,14 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   }
   return (
     <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8 relative">
+      {/* X Close Button */}
+      <button
+        onClick={handleStop}
+        className="absolute top-4 right-4 z-20 bg-black/60 hover:bg-black/80 text-white rounded-full p-2"
+        title="Close"
+      >
+        <X className="w-5 h-5" />
+      </button>
       {/* Hidden audio element */}
       <audio
         ref={audioRef}
@@ -167,9 +189,9 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
         }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
+        onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
         onError={(e) => {
           console.error('Audio playback error:', e);
-          // Fallback to default audio if the break-specific audio fails
           if (audioRef.current && !breakItem.audio_url) {
             audioRef.current.src = `${import.meta.env.VITE_MEDIA_URL}/audio/paradise.mp3`;
           }
@@ -302,26 +324,29 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
           </div>
           
           {/* Progress Bar with Time Labels */}
-          <span className="text-sm font-medium text-gray-600">{formatTime(currentTimeSeconds)}</span>
+          <span className="text-sm font-medium text-gray-600">{formatTime(currentTime)}</span>
           <div className="flex-1 bg-gray-200 rounded-full h-2 relative">
             <div 
               className="bg-black h-2 rounded-full transition-all duration-300" 
-              style={{ width: `${progressPercentage}%` }}
+              style={{ width: `${(currentTime / totalDurationSeconds) * 100}%` }}
             ></div>
             <input
               type="range"
               min="0"
               max={totalDurationSeconds}
-              value={currentTimeSeconds}
-              onChange={(e) => handleSeek(Number(e.target.value))}
+              value={currentTime}
+              onChange={(e) => {
+                const audio = audioRef.current;
+                if (audio) audio.currentTime = Number(e.target.value);
+              }}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
             <div 
               className="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-black rounded-full shadow-md pointer-events-none"
-              style={{ left: `${progressPercentage}%`, marginLeft: '-8px' }}
+              style={{ left: `${(currentTime / totalDurationSeconds) * 100}%`, marginLeft: '-8px' }}
             ></div>
           </div>
-          <span className="text-sm font-medium text-gray-600">-{formatTime(remainingSeconds)}</span>
+          <span className="text-sm font-medium text-gray-600">-{formatTime(totalDurationSeconds - currentTime)}</span>
         </div>
       </div>
 
@@ -364,7 +389,7 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
         </button>
 
         {/* Sleep/Snooze Button */}
-        <button className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
+        <button onClick={handleSnooze} className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
           <span className="text-lg font-bold text-gray-700">Z</span>
         </button>
       </div>

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react"
-import { Play, Pause, Volume2, Square } from "lucide-react"
-import { Break } from "../break-library/break-library"
+import { Play, Pause, Volume2, Square, X } from "lucide-react"
+import { Break as BreakType } from "../break-library/break-library"
 
 export interface VideoPlayerProps {
-  breakItem: Break
+  breakItem: BreakType & { video_url?: string }
   onPlay: () => void
   onMinimize?: () => void
   onPlaybackEvent?: (event: string, position: number) => void
@@ -17,7 +17,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   breakItem, 
   onPlay, 
   onMinimize,
-  onPlaybackEvent,
   onStop,
   currentPosition = 0,
   isActuallyPlaying = false,
@@ -30,6 +29,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [currentTime, setCurrentTime] = useState(0)
 
   const totalDurationSeconds = breakItem.duration * 60
   const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
@@ -58,6 +58,15 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   }, [isPlaying]);
 
+  // Add effect to update currentTime from video element
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const update = () => setCurrentTime(video.currentTime);
+    video.addEventListener('timeupdate', update);
+    return () => video.removeEventListener('timeupdate', update);
+  }, [videoRef.current]);
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = Math.floor(seconds % 60)
@@ -78,44 +87,48 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
       // Update local state so UI swaps to video element right away
       setIsPlaying(true);
-      onPlaybackEvent?.('play', currentPosition);
     } else {
       // Handle pause
       if (videoRef.current) {
         videoRef.current.pause();
       }
-      onPlaybackEvent?.('pause', currentPosition);
     }
   }
 
   const handleSeek = (newPosition: number) => {
     const seekPosition = Math.max(0, Math.min(newPosition, totalDurationSeconds))
-    onPlaybackEvent?.('seek', seekPosition)
   }
 
+  // Fast forward 10s
   const handleFastForward = () => {
-    const newPosition = Math.min(currentPosition + 10, totalDurationSeconds)
-    onPlaybackEvent?.('fast_forward', newPosition)
-  }
-
+    const video = videoRef.current;
+    if (video) {
+      video.currentTime = Math.min(video.currentTime + 10, totalDurationSeconds);
+    }
+  };
+  // Rewind 10s
   const handleRewind = () => {
-    const newPosition = Math.max(currentPosition - 10, 0)
-    onPlaybackEvent?.('rewind', newPosition)
-  }
-
+    const video = videoRef.current;
+    if (video) {
+      video.currentTime = Math.max(video.currentTime - 10, 0);
+    }
+  };
+  // Stop
   const handleStop = () => {
-    // Stop video playback
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+      video.currentTime = 0;
     }
-    
-    // Always call onStop to stop the break timer
-    if (onStop) {
-      onStop()
+    if (onStop) onStop();
+  };
+  // Snooze (pause)
+  const handleSnooze = () => {
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
     }
-    onPlaybackEvent?.('stop', currentPosition)
-  }
+  };
 
   if (mini) {
     // Mini player UI
@@ -143,6 +156,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   return (
     <div className="max-w-lg mx-auto bg-white rounded-3xl shadow-lg p-8 relative">
+      {/* X Close Button */}
+      <button
+        onClick={handleStop}
+        className="absolute top-4 right-4 z-20 bg-black/60 hover:bg-black/80 text-white rounded-full p-2"
+        title="Close"
+      >
+        <X className="w-5 h-5" />
+      </button>
       {/* Minimize button */}
       {onMinimize && (
         <button
@@ -196,7 +217,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             }}
             onTimeUpdate={() => {
               if (videoRef.current) {
-                onPlaybackEvent?.('timeupdate', videoRef.current.currentTime);
+                // onPlaybackEvent?.('timeupdate', videoRef.current.currentTime); // Removed as per edit hint
               }
             }}
           >
@@ -256,21 +277,24 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             </div>
           )}
         </div>
-        <span className="text-sm text-gray-600 font-mono leading-none">{formatTime(currentTimeSeconds)}</span>
+        <span className="text-sm text-gray-600 font-mono leading-none">{formatTime(currentTime)}</span>
         <div className="flex-1 flex items-center">
           <input
             type="range"
             min="0"
             max={totalDurationSeconds}
-            value={currentTimeSeconds}
-            onChange={(e) => handleSeek(Number(e.target.value))}
+            value={currentTime}
+            onChange={(e) => {
+              const video = videoRef.current;
+              if (video) video.currentTime = Number(e.target.value);
+            }}
             className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer slider"
             style={{
-              background: `linear-gradient(to right, #000000 0%, #000000 ${progressPercentage}%, #e5e7eb ${progressPercentage}%, #e5e7eb 100%)`
+              background: `linear-gradient(to right, #000000 0%, #000000 ${(currentTime / totalDurationSeconds) * 100}%, #e5e7eb ${(currentTime / totalDurationSeconds) * 100}%, #e5e7eb 100%)`
             }}
           />
         </div>
-        <span className="text-sm text-gray-600 font-mono leading-none">-{formatTime(remainingSeconds)}</span>
+        <span className="text-sm text-gray-600 font-mono leading-none">-{formatTime(totalDurationSeconds - currentTime)}</span>
       </div>
 
       {/* Control Buttons */}
@@ -307,7 +331,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           +10
         </button>
         
-        <button className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors">
+        <button onClick={handleSnooze} className="px-3 py-2 bg-gray-100 rounded-lg text-gray-700 text-sm font-medium hover:bg-gray-200 transition-colors">
           Z
         </button>
       </div>

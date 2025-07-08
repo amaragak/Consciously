@@ -85,6 +85,7 @@ export default function Timer({
 
   return (
     <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-6 min-h-screen">
+      {/* Book Icon removed - no longer needed */}
       {/* Top Buttons - Centered and Styled */}
       {/* <div className="fixed top-10 left-1/2 -translate-x-1/2 z-50 flex gap-4">
         <FocusButton
@@ -177,13 +178,7 @@ export default function Timer({
 >
   <button
     id="timer-play-button"
-    onClick={
-      mode === 'BREAK' && isRunning && isAudioMinimized
-        ? onMaximizeAudio
-        : mode === 'BREAK' && isRunning && isVideoMinimized
-        ? onMaximizeVideo
-        : onPlayPauseClick
-    }
+    onClick={onPlayPauseClick}
     className={`
       w-full h-full rounded-full 
       border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)]
@@ -196,11 +191,7 @@ export default function Timer({
     }}
   >
     <div className="flex items-center justify-center">
-      {mode === 'BREAK' && isRunning && isAudioMinimized ? (
-        <Volume2 className="w-9 h-9 text-white" />
-      ) : mode === 'BREAK' && isRunning && isVideoMinimized ? (
-        <Video className="w-9 h-9 text-white" />
-      ) : isRunning ? (
+      {isRunning ? (
         <Pause className="w-10 h-10 text-white" fill="currentColor" />
       ) : (
         <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
@@ -244,27 +235,7 @@ export default function Timer({
         </div>
       )}
 
-      {/* Break Mode Controls - Positioned below center */}
-      {mode === "BREAK" && selectedBreak && !isRunning && (
-        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex gap-6">
-          <button
-            onClick={onAudioButtonClick}
-            className={`bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
-              selectedMediaType === 'audio' ? 'scale-110 bg-white/30' : ''
-            }`}
-          >
-            <Volume2 className="w-7 h-7" />
-          </button>
-          <button
-            onClick={onVideoButtonClick}
-            className={`bg-white/20 hover:bg-white/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl ${
-              selectedMediaType === 'video' ? 'scale-110 bg-white/30' : ''
-            }`}
-          >
-            <Video className="w-7 h-7" />
-          </button>
-        </div>
-      )}
+      {/* Break Mode Controls - Removed audio/video buttons */}
 
       {/* Break Mode Running Controls - Positioned below center */}
       {isRunning && mode === 'BREAK' && (
