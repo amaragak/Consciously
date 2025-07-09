@@ -69,7 +69,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
               content: note.content,
               createdAt: new Date(note.createdAt).toISOString(),
               updatedAt: new Date(note.updatedAt).toISOString(),
-              tags: [],
+              tags: note.tags || [],
               archived: false
             }))
             console.log('NotesProvider: Local notes loaded:', localNotes.length)
@@ -93,7 +93,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
               content: note.content,
               createdAt: new Date(note.createdAt).toISOString(),
               updatedAt: new Date(note.updatedAt).toISOString(),
-              tags: [],
+              tags: note.tags || [],
               archived: false
             }))
           } catch (parseErr) {
@@ -129,7 +129,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
           content: note.content,
           createdAt: new Date(note.createdAt).toISOString(),
           updatedAt: new Date(note.updatedAt).toISOString(),
-          tags: [],
+          tags: note.tags || [],
           archived: false
         }))
         setNotes(convertedNotes)
@@ -197,6 +197,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
         id: note.noteId,
         title: note.title,
         content: note.content,
+        tags: note.tags || [],
         createdAt: new Date(note.createdAt).getTime(),
         updatedAt: new Date(note.updatedAt).getTime()
       }))

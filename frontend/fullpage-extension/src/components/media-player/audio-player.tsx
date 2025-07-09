@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react"
 import { Play, Pause, Volume2, Square, X } from "lucide-react"
 import { Break as BreakType } from "../break-library/break-library"
+import { useLightDarkMode } from "../../context/light-dark-context"
+import { BreakStatsService } from "../../services/BreakStatsService"
 
 export interface AudioPlayerProps {
   breakItem: BreakType & { audio_url?: string }
@@ -11,6 +13,7 @@ export interface AudioPlayerProps {
   currentPosition?: number
   isActuallyPlaying?: boolean
   mini?: boolean
+  onDirectMediaPlay?: (breakItem: BreakType, mediaType: 'audio' | 'video') => void
 }
 
 const AudioPlayer: React.FC<AudioPlayerProps> = ({ 
@@ -20,8 +23,12 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   onStop,
   currentPosition = 0,
   isActuallyPlaying = false,
-  mini = false
+  mini = false,
+  onDirectMediaPlay
 }) => {
+  const theme = useLightDarkMode();
+  const breakStatsService = BreakStatsService.getInstance();
+  
   // Debug: Log the break item to see what audio URL is available
   console.log('Audio Player - Break Item:', breakItem);
   console.log('Audio Player - Audio URL:', breakItem.audio_url);
@@ -31,6 +38,16 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const [animationFrame, setAnimationFrame] = useState(0)
   const audioRef = useRef<HTMLAudioElement>(null)
   const [currentTime, setCurrentTime] = useState(0)
+  const [audioDuration, setAudioDuration] = useState(0)
+  const [hasStarted, setHasStarted] = useState(false)
+
+  // Break stats tracking
+  const [sessionStartTime, setSessionStartTime] = useState<Date | null>(null);
+  const [totalPlayTime, setTotalPlayTime] = useState(0);
+  const [totalPauseTime, setTotalPauseTime] = useState(0);
+  const [pauseStartTime, setPauseStartTime] = useState<Date | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [statsRecorded, setStatsRecorded] = useState(false);
 
   const totalDurationSeconds = breakItem.duration * 60
   const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
@@ -80,13 +97,70 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
     return () => audio.removeEventListener('timeupdate', update);
   }, [audioRef.current]);
 
+  // Track play time for stats
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (isPlaying && sessionStartTime) {
+      interval = setInterval(() => {
+        setTotalPlayTime(prev => prev + 1);
+      }, 1000);
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isPlaying, sessionStartTime]);
+
+  // Track pause time for stats
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (!isPlaying && pauseStartTime) {
+      interval = setInterval(() => {
+        setTotalPauseTime(prev => prev + 1);
+      }, 1000);
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isPlaying, pauseStartTime]);
+
+  // Record break stats
+  const recordBreakStats = async (action: string, duration?: number) => {
+    if (statsRecorded) return;
+    
+    try {
+      const actualDuration = duration || totalPlayTime;
+      const breakType = breakItem.category as any || 'Other';
+      
+      await breakStatsService.trackBreakSession(
+        actualDuration,
+        breakType,
+        'completed',
+        {
+          breakGoal: breakItem.duration,
+          notes: `Audio player - ${action}. Play time: ${totalPlayTime}s, Pause time: ${totalPauseTime}s, Total duration: ${actualDuration}s`
+        }
+      );
+      
+      setStatsRecorded(true);
+      console.log('Break stats recorded:', { action, duration: actualDuration, breakType });
+    } catch (error) {
+      console.error('Failed to record break stats:', error);
+    }
+  };
+
   // Fast forward 10s
   const handleFastForward = () => {
     const audio = audioRef.current;
     if (audio) {
-      audio.currentTime = Math.min(audio.currentTime + 10, totalDurationSeconds);
+      const maxTime = audioDuration || totalDurationSeconds;
+      audio.currentTime = Math.min(audio.currentTime + 10, maxTime);
     }
   };
+  
   // Rewind 10s
   const handleRewind = () => {
     const audio = audioRef.current;
@@ -94,6 +168,7 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
       audio.currentTime = Math.max(audio.currentTime - 10, 0);
     }
   };
+  
   // Stop
   const handleStop = () => {
     const audio = audioRef.current;
@@ -101,30 +176,60 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
       audio.pause();
       audio.currentTime = 0;
     }
-    if (onStop) onStop();
-  };
-  // Snooze (pause)
-  const handleSnooze = () => {
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
+    setHasStarted(false);
+    
+    // Record stats for stop action
+    if (sessionStartTime && !statsRecorded) {
+      recordBreakStats('stopped', totalPlayTime);
     }
+    
+    // Reset stats tracking
+    setSessionStartTime(null);
+    setTotalPlayTime(0);
+    setTotalPauseTime(0);
+    setPauseStartTime(null);
+    setSessionId(null);
+    setStatsRecorded(false);
+    
+    if (onStop) onStop();
   };
 
   const handlePlay = () => {
     if (!isPlaying) {
-      // Only trigger the onPlay callback (energy prompt) - don't start audio yet
-      onPlay()
+      // Start playing
+      if (!hasStarted) {
+        // First time starting
+        onPlay();
+        setHasStarted(true);
+        setSessionStartTime(new Date());
+        setSessionId(`audio_${Date.now()}`);
+        
+        // Call onDirectMediaPlay if provided
+        if (onDirectMediaPlay) {
+          onDirectMediaPlay(breakItem, 'audio');
+        }
+      } else {
+        // Resuming from pause
+        if (pauseStartTime) {
+          const pauseDuration = Math.floor((Date.now() - pauseStartTime.getTime()) / 1000);
+          setTotalPauseTime(prev => prev + pauseDuration);
+          setPauseStartTime(null);
+        }
+      }
+
+      // Play the audio
+      if (audioRef.current) {
+        audioRef.current.play().catch(err => console.error('Audio play() failed:', err));
+      }
     } else {
-      // Handle pause
+      // Pause
       if (audioRef.current) {
         audioRef.current.pause();
       }
+      
+      // Track pause start
+      setPauseStartTime(new Date());
     }
-  }
-
-  const handleSeek = (newPosition: number) => {
-    const seekPosition = Math.max(0, Math.min(newPosition, totalDurationSeconds))
   }
 
   // Handle volume change
@@ -147,28 +252,56 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   if (mini) {
     // Mini player UI
     return (
-      <div className="flex items-center gap-2 p-2 w-full">
-        <button onClick={isPlaying ? handlePlay : onPlay} className="bg-indigo-100 hover:bg-indigo-200 rounded-full p-2">
-          {isPlaying ? <Pause className="w-5 h-5 text-indigo-700" /> : <Play className="w-5 h-5 text-indigo-700" />}
+      <div className={`flex items-center gap-2 p-2 w-full ${!theme.light ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}`}>
+        <button 
+          onClick={handlePlay} 
+          className={`rounded-full p-2 transition-colors ${
+            !theme.light 
+              ? 'bg-gray-700 hover:bg-gray-600 text-white' 
+              : 'bg-indigo-100 hover:bg-indigo-200 text-indigo-700'
+          }`}
+        >
+          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
         </button>
-        <span className="font-medium text-gray-900 truncate max-w-[90px]">{breakItem.title}</span>
-        <span className="text-xs text-gray-500">{formatTime(currentTimeSeconds)} / {formatTime(totalDurationSeconds)}</span>
+        <span className={`font-medium truncate max-w-[90px] ${!theme.light ? 'text-white' : 'text-gray-900'}`}>
+          {breakItem.title}
+        </span>
+        <span className={`text-xs ${!theme.light ? 'text-gray-400' : 'text-gray-500'}`}>
+          {formatTime(currentTime)} / {audioDuration ? formatTime(audioDuration) : formatTime(totalDurationSeconds)}
+        </span>
         <input
           type="range"
           min={0}
-          max={totalDurationSeconds}
-          value={currentTimeSeconds}
-          onChange={e => handleSeek(Number(e.target.value))}
+          max={audioDuration || totalDurationSeconds}
+          value={currentTime}
+          onChange={e => {
+            const audio = audioRef.current;
+            if (audio) {
+              const newTime = Number(e.target.value);
+              audio.currentTime = newTime;
+              setCurrentTime(newTime);
+            }
+          }}
           className="flex-1 mx-2"
         />
-        <button onClick={onMinimize} className="ml-2 bg-gray-200 hover:bg-gray-300 rounded-full p-1" title="Restore">
-          <Square className="w-4 h-4 text-gray-700" />
+        <button 
+          onClick={onMinimize} 
+          className={`ml-2 rounded-full p-1 transition-colors ${
+            !theme.light 
+              ? 'bg-gray-700 hover:bg-gray-600 text-white' 
+              : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
+          }`} 
+          title="Restore"
+        >
+          <Square className="w-4 h-4" />
         </button>
       </div>
     )
   }
   return (
-    <div className="max-w-md mx-auto bg-white rounded-2xl shadow-lg p-8 relative">
+    <div className={`max-w-md mx-auto rounded-2xl shadow-lg p-8 relative ${
+      !theme.light ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'
+    }`}>
       {/* X Close Button */}
       <button
         onClick={handleStop}
@@ -185,11 +318,28 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
         onLoadedData={() => {
           if (audioRef.current) {
             audioRef.current.volume = volume / 100;
+            // Set duration when audio metadata is loaded
+            const duration = audioRef.current.duration;
+            if (duration && duration > 0) {
+              setAudioDuration(duration);
+            }
           }
         }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
-        onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
+        onTimeUpdate={() => {
+          if (audioRef.current) {
+            setCurrentTime(audioRef.current.currentTime);
+          }
+        }}
+        onDurationChange={() => {
+          if (audioRef.current) {
+            const duration = audioRef.current.duration;
+            if (duration && duration > 0) {
+              setAudioDuration(duration);
+            }
+          }
+        }}
         onError={(e) => {
           console.error('Audio playback error:', e);
           if (audioRef.current && !breakItem.audio_url) {
@@ -202,27 +352,33 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
       {onMinimize && (
         <button
           onClick={onMinimize}
-          className="absolute top-4 left-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 transition-colors"
+          className={`absolute top-4 left-4 z-10 rounded-full p-2 transition-colors ${
+            !theme.light 
+              ? 'bg-gray-700 hover:bg-gray-600 text-white' 
+              : 'bg-gray-100 hover:bg-gray-200 text-gray-600'
+          }`}
           title="Minimize"
         >
-          <svg className="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
           </svg>
         </button>
       )}
 
-      {/* Header Section */}
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Poppins, sans-serif' }}>
+      {/* Header Section - with proper spacing to avoid button overlap */}
+      <div className="text-center mb-8 pt-8">
+        <h1 className={`text-3xl font-bold mb-2 ${!theme.light ? 'text-white' : 'text-gray-900'}`} style={{ fontFamily: 'Poppins, sans-serif' }}>
           {breakItem.title}
         </h1>
-        <p className="text-gray-500 text-lg">
+        <p className={`text-lg ${!theme.light ? 'text-gray-300' : 'text-gray-500'}`}>
           Follow along with the audio
         </p>
       </div>
 
       {/* Waveform Section */}
-      <div className="bg-gray-50 rounded-2xl p-6 mb-8">
+      <div className={`rounded-2xl p-6 mb-8 ${
+        !theme.light ? 'bg-gray-700' : 'bg-gray-50'
+      }`}>
         <div className="flex items-end justify-center space-x-1 h-24" style={{ perspective: '1000px' }}>
           {/* Dynamic 3D waveform bars */}
           {[20, 35, 25, 45, 30, 55, 25, 65, 40, 30, 50, 35, 70, 45, 25, 60, 35, 45, 30, 55, 25, 40, 35, 65, 30, 45, 25, 55, 35].map((baseHeight, index) => {
@@ -271,17 +427,25 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
           <div className="relative">
             <button 
               onClick={() => setShowVolumeSlider(!showVolumeSlider)}
-              className="hover:bg-gray-100 rounded-full p-2 transition-colors"
+              className={`hover:bg-gray-100 rounded-full p-2 transition-colors ${
+                !theme.light ? 'hover:bg-gray-600' : 'hover:bg-gray-100'
+              }`}
             >
-              <Volume2 className="w-5 h-5 text-gray-600" />
+              <Volume2 className={`w-5 h-5 ${!theme.light ? 'text-gray-300' : 'text-gray-600'}`} />
             </button>
             
             {/* Enhanced Vertical Volume Slider */}
             {showVolumeSlider && (
-              <div className="absolute left-1/2 transform -translate-x-1/2 bottom-full mb-3 bg-white rounded-2xl shadow-xl p-4 z-20 border border-gray-100">
+              <div className={`absolute left-1/2 transform -translate-x-1/2 bottom-full mb-3 rounded-2xl shadow-xl p-4 z-20 border ${
+                !theme.light 
+                  ? 'bg-gray-800 border-gray-600' 
+                  : 'bg-white border-gray-100'
+              }`}>
                 {/* Volume Level Display */}
                 <div className="text-center mb-3">
-                  <span className="text-sm font-semibold text-gray-700">{Math.round(volume)}</span>
+                  <span className={`text-sm font-semibold ${!theme.light ? 'text-white' : 'text-gray-700'}`}>
+                    {Math.round(volume)}
+                  </span>
                 </div>
                 
                 {/* Vertical Slider Track */}
@@ -324,73 +488,117 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
           </div>
           
           {/* Progress Bar with Time Labels */}
-          <span className="text-sm font-medium text-gray-600">{formatTime(currentTime)}</span>
-          <div className="flex-1 bg-gray-200 rounded-full h-2 relative">
+          <span className={`text-sm font-medium ${!theme.light ? 'text-gray-300' : 'text-gray-600'}`}>
+            {formatTime(currentTime)}
+          </span>
+          <div className={`flex-1 rounded-full h-2 relative cursor-pointer ${
+            !theme.light ? 'bg-gray-600' : 'bg-gray-200'
+          }`}
+          onClick={(e) => {
+            if (audioRef.current) {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const clickX = e.clientX - rect.left;
+              const percentage = clickX / rect.width;
+              const newTime = percentage * (audioDuration || totalDurationSeconds);
+              audioRef.current.currentTime = newTime;
+              setCurrentTime(newTime);
+            }
+          }}>
             <div 
-              className="bg-black h-2 rounded-full transition-all duration-300" 
-              style={{ width: `${(currentTime / totalDurationSeconds) * 100}%` }}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                !theme.light ? 'bg-blue-400' : 'bg-black'
+              }`}
+              style={{ 
+                width: audioDuration 
+                  ? `${(currentTime / audioDuration) * 100}%` 
+                  : `${(currentTime / totalDurationSeconds) * 100}%` 
+              }}
             ></div>
             <input
               type="range"
               min="0"
-              max={totalDurationSeconds}
+              max={audioDuration || totalDurationSeconds}
               value={currentTime}
               onChange={(e) => {
                 const audio = audioRef.current;
-                if (audio) audio.currentTime = Number(e.target.value);
+                if (audio) {
+                  const newTime = Number(e.target.value);
+                  audio.currentTime = newTime;
+                  setCurrentTime(newTime);
+                }
               }}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
             <div 
-              className="absolute top-1/2 transform -translate-y-1/2 w-4 h-4 bg-black rounded-full shadow-md pointer-events-none"
-              style={{ left: `${(currentTime / totalDurationSeconds) * 100}%`, marginLeft: '-8px' }}
+              className={`absolute top-1/2 transform -translate-y-1/2 w-4 h-4 rounded-full shadow-md pointer-events-none ${
+                !theme.light ? 'bg-blue-400' : 'bg-black'
+              }`}
+              style={{ 
+                left: audioDuration 
+                  ? `${(currentTime / audioDuration) * 100}%` 
+                  : `${(currentTime / totalDurationSeconds) * 100}%`, 
+                marginLeft: '-8px' 
+              }}
             ></div>
           </div>
-          <span className="text-sm font-medium text-gray-600">-{formatTime(totalDurationSeconds - currentTime)}</span>
+          <span className={`text-sm font-medium ${!theme.light ? 'text-gray-300' : 'text-gray-600'}`}>
+            {audioDuration ? formatTime(audioDuration) : formatTime(totalDurationSeconds)}
+          </span>
         </div>
       </div>
 
-      {/* Control Buttons */}
+      {/* Control Buttons - Centered horizontally */}
       <div className="flex items-center justify-center space-x-4">
         {/* -10 Button */}
         <button 
           onClick={handleRewind}
-          className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center"
+          className={`transition-colors rounded-full w-12 h-12 flex items-center justify-center ${
+            !theme.light 
+              ? 'bg-gray-700 hover:bg-gray-600 text-white' 
+              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+          }`}
         >
-          <span className="text-sm font-semibold text-gray-700">-10</span>
+          <span className="text-sm font-semibold">-10</span>
         </button>
 
         {/* Stop Button */}
         <button 
           onClick={handleStop}
-          className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center"
+          className={`transition-colors rounded-full w-12 h-12 flex items-center justify-center ${
+            !theme.light 
+              ? 'bg-gray-700 hover:bg-gray-600 text-white' 
+              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+          }`}
         >
-          <Square className="w-5 h-5 text-gray-700 fill-current" />
+          <Square className="w-5 h-5 fill-current" />
         </button>
 
-        {/* Play Button */}
+        {/* Play/Pause Button */}
         <button 
           onClick={handlePlay}
-          className="bg-black hover:bg-gray-800 transition-colors rounded-full w-14 h-14 flex items-center justify-center"
+          className={`transition-colors rounded-full w-14 h-14 flex items-center justify-center ${
+            !theme.light 
+              ? 'bg-blue-600 hover:bg-blue-700 text-white' 
+              : 'bg-black hover:bg-gray-800 text-white'
+          }`}
         >
           {isPlaying ? (
-            <Pause className="w-6 h-6 text-white fill-current" />
+            <Pause className="w-6 h-6 fill-current" />
           ) : (
-            <Play className="w-6 h-6 text-white fill-current ml-1" />
+            <Play className="w-6 h-6 fill-current ml-1" />
           )}
         </button>
 
         {/* +10 Button */}
         <button 
           onClick={handleFastForward}
-          className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center"
+          className={`transition-colors rounded-full w-12 h-12 flex items-center justify-center ${
+            !theme.light 
+              ? 'bg-gray-700 hover:bg-gray-600 text-white' 
+              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+          }`}
         >
-          <span className="text-sm font-semibold text-gray-700">+10</span>
-        </button>
-
-        {/* Sleep/Snooze Button */}
-        <button onClick={handleSnooze} className="bg-gray-100 hover:bg-gray-200 transition-colors rounded-full w-12 h-12 flex items-center justify-center">
-          <span className="text-lg font-bold text-gray-700">Z</span>
+          <span className="text-sm font-semibold">+10</span>
         </button>
       </div>
     </div>

@@ -399,6 +399,7 @@ function UnifiedLayoutContent({
     }
 
     if (mode === "FOCUS") {
+      // Check if we should start a new session
       if (!isTracking) {
         // Starting focus session
         try {
@@ -529,6 +530,15 @@ function UnifiedLayoutContent({
 
   const handlePlayerPlay = () => {
     handlePlayPauseClick();
+  };
+
+  // Handle direct media playback from break library
+  const handleDirectMediaPlay = (breakItem: Break, mediaType: 'audio' | 'video') => {
+    // Record that a break was started directly (not through timer)
+    console.log(`Direct ${mediaType} playback started for break:`, breakItem.title);
+    
+    // The actual stats recording will be handled by the audio/video player components
+    // This is just for logging and any additional unified layout logic
   };
 
   const handleFocusIntention = () => {
@@ -676,6 +686,7 @@ function UnifiedLayoutContent({
               onBreakSelect={handleBreakSelect}
               selectedBreak={selectedBreak}
               shouldCollapse={shouldCollapseBreakLibrary}
+              onDirectMediaPlay={handleDirectMediaPlay}
             />
           )}
         </div>

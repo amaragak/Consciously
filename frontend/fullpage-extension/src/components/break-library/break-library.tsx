@@ -20,6 +20,7 @@ interface BreakLibraryProps {
   onBreakSelect?: (breakItem: Break) => void;
   selectedBreak?: Break | null;
   shouldCollapse?: boolean;
+  onDirectMediaPlay?: (breakItem: Break, mediaType: 'audio' | 'video') => void;
 }
 
 const BreakLibrary: React.FC<BreakLibraryProps> = ({
@@ -27,7 +28,8 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   onToggle,
   onBreakSelect,
   selectedBreak,
-  shouldCollapse = false
+  shouldCollapse = false,
+  onDirectMediaPlay
 }) => {
   // Set currentIndex to 0 by default
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -53,9 +55,30 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [showBreakTimer, setShowBreakTimer] = useState(false);
+  
+  // Animation state for fade-in
+  const [isVisible, setIsVisible] = useState(false);
+  
+  // Animation state for sliding
+  const [slideDirection, setSlideDirection] = useState<'left' | 'right' | null>(null);
+  const [isSliding, setIsSliding] = useState(false);
+  const [slideProgress, setSlideProgress] = useState(0);
 
   // Filter options
   // Remove the entire filterOptions array and the filter section rendering (the div with filter buttons)
+
+  // Trigger fade-in animation when component mounts
+  useEffect(() => {
+    if (isOpen) {
+      // Small delay to ensure the component is rendered before starting animation
+      const timer = setTimeout(() => {
+        setIsVisible(true);
+      }, 50);
+      return () => clearTimeout(timer);
+    } else {
+      setIsVisible(false);
+    }
+  }, [isOpen]);
 
   // Fetch breaks from backend
   useEffect(() => {
@@ -104,7 +127,26 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     if (isCardSelected) {
       setBottomCardsStartIndex((prev) => Math.max(0, prev - 1));
     } else {
-      setCurrentIndex((prev) => (prev - 1 + filteredBreaks.length) % filteredBreaks.length);
+      setSlideDirection('right');
+      setIsSliding(true);
+      setSlideProgress(0);
+      
+      // Animate the slide
+      const animate = () => {
+        setSlideProgress(prev => {
+          const next = prev + 0.1;
+          if (next >= 1) {
+            setCurrentIndex((prev) => (prev - 1 + filteredBreaks.length) % filteredBreaks.length);
+            setIsSliding(false);
+            setSlideDirection(null);
+            setSlideProgress(0);
+            return 0;
+          }
+          requestAnimationFrame(animate);
+          return next;
+        });
+      };
+      requestAnimationFrame(animate);
     }
   };
 
@@ -112,7 +154,26 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     if (isCardSelected) {
       setBottomCardsStartIndex((prev) => Math.min(filteredBreaks.length - 6, prev + 1));
     } else {
-      setCurrentIndex((prev) => (prev + 1) % filteredBreaks.length);
+      setSlideDirection('left');
+      setIsSliding(true);
+      setSlideProgress(0);
+      
+      // Animate the slide
+      const animate = () => {
+        setSlideProgress(prev => {
+          const next = prev + 0.1;
+          if (next >= 1) {
+            setCurrentIndex((prev) => (prev + 1) % filteredBreaks.length);
+            setIsSliding(false);
+            setSlideDirection(null);
+            setSlideProgress(0);
+            return 0;
+          }
+          requestAnimationFrame(animate);
+          return next;
+        });
+      };
+      requestAnimationFrame(animate);
     }
   };
 
@@ -155,7 +216,9 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   const visibleCards = getVisibleCards();
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center relative overflow-hidden">
+    <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden transition-opacity duration-500 ease-in-out ${
+      isVisible ? 'opacity-100' : 'opacity-0'
+    }`}>
       {/* Show only audio or video player if active */}
       {showAudioPlayer ? (
         <div className="flex flex-col items-center justify-center w-full h-full relative">
@@ -172,6 +235,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
             onStop={handleCloseAudioPlayer}
             onMinimize={handleCloseAudioPlayer}
             isActuallyPlaying={isPlaying}
+            onDirectMediaPlay={onDirectMediaPlay}
           />
         </div>
       ) : showVideoPlayer ? (
@@ -189,6 +253,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
             onStop={handleCloseVideoPlayer}
             onMinimize={handleCloseVideoPlayer}
             isActuallyPlaying={isPlaying}
+            onDirectMediaPlay={onDirectMediaPlay}
           />
         </div>
       ) : (
@@ -232,7 +297,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
                 return (
                   <div key={`${card.originalIndex}-${index}`} className={containerClasses}>
                     <div
-                      className={`relative overflow-hidden cursor-pointer transition-all duration-300 ${cardClasses} ${
+                      className={`relative overflow-hidden cursor-pointer transition-all duration-500 ease-in-out ${cardClasses} ${
                         isCenter
                           ? 'shadow-2xl'
                           : 'shadow-xl'
@@ -244,7 +309,23 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
                         backgroundRepeat: 'no-repeat',
                         boxShadow: isCenter 
                           ? '0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 10px 20px -5px rgba(0, 0, 0, 0.3)'
-                          : '0 20px 40px -8px rgba(0, 0, 0, 0.4), 0 8px 16px -4px rgba(0, 0, 0, 0.3)'
+                          : '0 20px 40px -8px rgba(0, 0, 0, 0.4), 0 8px 16px -4px rgba(0, 0, 0, 0.3)',
+                        transform: (() => {
+                          if (!isSliding) return 'translateX(0px) scale(1)';
+                          
+                          const translateX = slideDirection === 'left' ? -slideProgress * 100 : slideProgress * 100;
+                          let scale = 1;
+                          
+                          if (isCenter) {
+                            // Center card shrinks as it slides out
+                            scale = 1 - slideProgress * 0.3;
+                          } else {
+                            // Side cards grow as they slide to center
+                            scale = 0.65 + slideProgress * 0.35;
+                          }
+                          
+                          return `translateX(${translateX}px) scale(${scale})`;
+                        })()
                       }}
                     >
                       {/* Blur overlay for side cards */}

@@ -151,6 +151,9 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
         sessionsResisted: 0
       });
 
+      // Wait for the session state to be updated
+      await new Promise(resolve => setTimeout(resolve, 0));
+
       // Try to create session in backend
       try {
         const focusSession = await focusStatsService.createSession({
@@ -198,6 +201,9 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
         sessionsResisted: 0,
         breakType
       });
+
+      // Wait for the session state to be updated
+      await new Promise(resolve => setTimeout(resolve, 0));
 
       // Try to create session in backend
       try {
