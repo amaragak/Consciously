@@ -121,6 +121,41 @@ export class TabStashServiceLocal {
     }
   }
 
+  // Sync tabs from backend to local storage
+  static async syncFromBackend(tabs: TabStashItem[]): Promise<{ success: boolean; error?: string }> {
+    try {
+      return new Promise((resolve) => {
+        chrome.storage.local.set({ [this.STORAGE_KEY]: tabs }, () => {
+          resolve({ success: true });
+        });
+      });
+    } catch (error: any) {
+      console.error('Error syncing from backend:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Update a tab's ID (used when backend returns the real ID)
+  static async updateTabId(oldTabId: string, newTabId: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      return new Promise((resolve) => {
+        chrome.storage.local.get([this.STORAGE_KEY], (result) => {
+          const currentTabs = result[this.STORAGE_KEY] || [];
+          const updatedTabs = currentTabs.map((tab: TabStashItem) => 
+            tab.tabId === oldTabId ? { ...tab, tabId: newTabId } : tab
+          );
+          
+          chrome.storage.local.set({ [this.STORAGE_KEY]: updatedTabs }, () => {
+            resolve({ success: true });
+          });
+        });
+      });
+    } catch (error: any) {
+      console.error('Error updating tab ID:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
   // Clear all stashed tabs (utility function)
   static async clearAllTabs(): Promise<{ success: boolean; error?: string }> {
     try {

@@ -13,12 +13,12 @@ export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
   const [showHistory, setShowHistory] = useState(false);
   const { subCardColor, textColor } = useLightDarkMode();
 
-  // Refresh tabs every time the menu opens
+  // Load data when the menu opens
   useEffect(() => {
     if (isOpen) {
-      console.log('Tab Stash menu opened - refreshing tabs');
+      console.log('Tab Stash menu opened - loading data instantly');
       tabStash.loadActiveTabs(); // Refresh active tabs
-      tabStash.loadStashedTabs(); // Refresh stashed tabs
+      tabStash.loadStashedTabsFromLocal(); // Load stashed tabs from local storage instantly
     }
   }, [isOpen]);
 

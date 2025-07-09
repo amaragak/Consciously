@@ -157,193 +157,201 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // Handle tab stashing
 console.log('🔧 Background script: Setting up message listener');
-chrome.runtime.onMessage.addListener(async (request, sender, sendResponse) => {
-  console.log('🔧 Background script: Message listener called');
-  console.log('🔧 Background script received message:', request);
-  console.log('🔧 Background script sender:', sender);
-  
-  // Check if request is valid
-  if (!request) {
-    console.error('🔧 Background script received undefined/null request');
-    sendResponse({ success: false, error: 'Invalid request' });
-    return;
-  }
-  
-  console.log('🔧 Background script received action:', request.action);
-  
-  if (request.action === 'stashTabs') {
-    chrome.tabs.query({currentWindow: true}, (tabs) => {
-      const tabsToStash = tabs.filter(tab => 
-        !tab.pinned && 
-        tab.url && 
-        !tab.url.startsWith('chrome://') &&
-        !tab.url.startsWith('chrome-extension://') &&
-        !tab.url.startsWith('moz-extension://') &&
-        !tab.url.startsWith('edge-extension://')
-      );
-      const stashedTabData = tabsToStash.map(tab => ({
-        title: tab.title || 'Untitled',
-        url: tab.url || '',
-        favicon: tab.favIconUrl || ''
-      }));
-      
-      // Store stashed tabs
-      chrome.storage.sync.get(['stashedTabs'], (result) => {
-        const currentStashed = result.stashedTabs || [];
-        const newStashed = [...currentStashed, ...stashedTabData];
-        chrome.storage.sync.set({stashedTabs: newStashed});
+chrome.runtime.onMessage.addListener((request: any, sender: any, sendResponse: any): void => {
+  (async () => {
+    console.log('🔧 Background script: Message listener called');
+    console.log('🔧 Background script received message:', request);
+    console.log('🔧 Background script sender:', sender);
+    
+    // Check if request is valid
+    if (!request) {
+      console.error('🔧 Background script received undefined/null request');
+      sendResponse({ success: false, error: 'Invalid request' });
+      return;
+    }
+    
+    console.log('🔧 Background script received action:', request.action);
+    
+    if (request.action === 'stashTabs') {
+      chrome.tabs.query({currentWindow: true}, (tabs) => {
+        const tabsToStash = tabs.filter(tab => 
+          !tab.pinned && 
+          tab.url && 
+          !tab.url.startsWith('chrome://') &&
+          !tab.url.startsWith('chrome-extension://') &&
+          !tab.url.startsWith('moz-extension://') &&
+          !tab.url.startsWith('edge-extension://')
+        );
+        
+        // Store stashed tabs in local storage (instant)
+        chrome.storage.local.get(['stashedTabs'], (result) => {
+          const currentStashed = result.stashedTabs || [];
+          const stashedTabData = tabsToStash.map(tab => ({
+            tabId: `tab_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            title: tab.title || 'Untitled',
+            url: tab.url || '',
+            favicon: tab.favIconUrl || '',
+            stashedAt: new Date().toISOString(),
+            createdAt: new Date().toISOString()
+          }));
+          const newStashed = [...currentStashed, ...stashedTabData];
+          chrome.storage.local.set({stashedTabs: newStashed});
+        });
+        
+        // Close the tabs
+        const tabIds = tabsToStash.map(tab => tab.id).filter(id => id !== undefined) as number[];
+        chrome.tabs.remove(tabIds);
+        
+        sendResponse({success: true, stashedCount: tabsToStash.length});
       });
+      return true; // Keep message channel open for async response
+    }
+    
+    if (request.action === 'restoreTab') {
+      chrome.tabs.create({url: request.url});
+      sendResponse({success: true});
+    }
+    
+    if (request.action === 'updateBlockingRules') {
+      updateBlockingRules(request.siteGroups, request.blockerMode, request.enabledSites);
+      sendResponse({success: true});
+    }
+    
+    if (request.action === 'startFocusTimer') {
+      // Clear any existing alarms
+      chrome.alarms.clearAll();
       
-      // Close the tabs
-      const tabIds = tabsToStash.map(tab => tab.id).filter(id => id !== undefined) as number[];
-      chrome.tabs.remove(tabIds);
+      // Set up break reminder alarms for 25-minute focus timer
+      chrome.alarms.create('testReminder1Min', { delayInMinutes: 1 }); // Test at 1 minute
+      chrome.alarms.create('breakReminder5Min', { delayInMinutes: 20 }); // 20 minutes = 5 minutes left
+      chrome.alarms.create('breakReminder1Min', { delayInMinutes: 24 }); // 24 minutes = 1 minute left
+      chrome.alarms.create('focusTimer', { delayInMinutes: 25 }); // Timer completion
       
-      sendResponse({success: true, stashedCount: tabsToStash.length});
-    });
-    return true; // Keep message channel open for async response
-  }
-  
-  if (request.action === 'restoreTab') {
-    chrome.tabs.create({url: request.url});
-    sendResponse({success: true});
-  }
-  
-  if (request.action === 'updateBlockingRules') {
-    updateBlockingRules(request.siteGroups, request.blockerMode, request.enabledSites);
-    sendResponse({success: true});
-  }
-  
-  if (request.action === 'startFocusTimer') {
-    // Clear any existing alarms
-    chrome.alarms.clearAll();
-    
-    // Set up break reminder alarms for 25-minute focus timer
-    chrome.alarms.create('testReminder1Min', { delayInMinutes: 1 }); // Test at 1 minute
-    chrome.alarms.create('breakReminder5Min', { delayInMinutes: 20 }); // 20 minutes = 5 minutes left
-    chrome.alarms.create('breakReminder1Min', { delayInMinutes: 24 }); // 24 minutes = 1 minute left
-    chrome.alarms.create('focusTimer', { delayInMinutes: 25 }); // Timer completion
-    
-    console.log('Focus timer alarms set: 1min (test), 20min (5min warning), 24min (1min warning), 25min (complete)');
-    sendResponse({success: true});
-  }
-  
-  if (request.action === 'startBreakTimer') {
-    // Clear any existing alarms
-    chrome.alarms.clearAll();
-    
-    // Set up break timer (5 minutes)
-    chrome.alarms.create('breakTimer', { delayInMinutes: 5 });
-    
-    console.log('Break timer alarm set: 5min (complete)');
-    sendResponse({success: true});
-  }
-  
-  if (request.action === 'stopTimer') {
-    // Clear all alarms when timer is stopped/paused
-    chrome.alarms.clearAll();
-    console.log('All timer alarms cleared');
-    sendResponse({success: true});
-  }
-  
-  // Handle background soundscape playback using offscreen document
-  if (request.action === 'playBackgroundSoundscape') {
-    await ensureOffscreen();
-    
-    try {
-      // Send message to offscreen document with correct action name
-      await (chrome as any).runtime.sendMessage({
-        action: 'playOffscreenSoundscape',
-        soundscapeUrl: request.soundscapeUrl,
-        volume: request.volume
-      });
-      console.log('🎵 Sent playOffscreenSoundscape message to offscreen document');
-    } catch (error) {
-      console.error('🎵 Error sending message to offscreen:', error);
+      console.log('Focus timer alarms set: 1min (test), 20min (5min warning), 24min (1min warning), 25min (complete)');
+      sendResponse({success: true});
     }
     
-    sendResponse({ success: true });
-    return true;
-  }
-  
-  if (request.action === 'stopBackgroundSoundscape') {
-    await ensureOffscreen();
-    try {
-      await (chrome as any).runtime.sendMessage({ action: 'stopOffscreenSoundscape' });
-      console.log('🎵 Sent stopOffscreenSoundscape message to offscreen document');
-    } catch (error) {
-      console.error('🎵 Error sending stop message to offscreen:', error);
+    if (request.action === 'startBreakTimer') {
+      // Clear any existing alarms
+      chrome.alarms.clearAll();
+      
+      // Set up break timer (5 minutes)
+      chrome.alarms.create('breakTimer', { delayInMinutes: 5 });
+      
+      console.log('Break timer alarm set: 5min (complete)');
+      sendResponse({success: true});
     }
-    sendResponse({ success: true });
-    return true;
-  }
-  
-  if (request.action === 'pauseBackgroundSoundscape') {
-    await ensureOffscreen();
-    try {
-      await (chrome as any).runtime.sendMessage({ action: 'pauseOffscreenSoundscape' });
-      console.log('🎵 Sent pauseOffscreenSoundscape message to offscreen document');
-    } catch (error) {
-      console.error('🎵 Error sending pause message to offscreen:', error);
+    
+    if (request.action === 'stopTimer') {
+      // Clear all alarms when timer is stopped/paused
+      chrome.alarms.clearAll();
+      console.log('All timer alarms cleared');
+      sendResponse({success: true});
     }
-    sendResponse({ success: true });
-    return true;
-  }
-  
-  if (request.action === 'resumeBackgroundSoundscape') {
-    await ensureOffscreen();
-    try {
-      await (chrome as any).runtime.sendMessage({ action: 'resumeOffscreenSoundscape' });
-      console.log('🎵 Sent resumeOffscreenSoundscape message to offscreen document');
-    } catch (error) {
-      console.error('🎵 Error sending resume message to offscreen:', error);
+    
+    // Handle background soundscape playback using offscreen document
+    if (request.action === 'playBackgroundSoundscape') {
+      await ensureOffscreen();
+      
+      try {
+        // Send message to offscreen document with correct action name
+        await (chrome as any).runtime.sendMessage({
+          action: 'playOffscreenSoundscape',
+          soundscapeUrl: request.soundscapeUrl,
+          volume: request.volume
+        });
+        console.log('🎵 Sent playOffscreenSoundscape message to offscreen document');
+      } catch (error) {
+        console.error('🎵 Error sending message to offscreen:', error);
+      }
+      
+      sendResponse({ success: true });
+      return true;
     }
-    sendResponse({ success: true });
-    return true;
-  }
-  
-  if (request.action === 'setBackgroundSoundscapeVolume') {
-    await ensureOffscreen();
-    try {
-      await (chrome as any).runtime.sendMessage({
-        action: 'setOffscreenVolume',
-        volume: request.volume
-      });
-      console.log('🎵 Sent setOffscreenVolume message to offscreen document');
-    } catch (error) {
-      console.error('🎵 Error sending volume message to offscreen:', error);
+    
+    if (request.action === 'stopBackgroundSoundscape') {
+      await ensureOffscreen();
+      try {
+        await (chrome as any).runtime.sendMessage({ action: 'stopOffscreenSoundscape' });
+        console.log('🎵 Sent stopOffscreenSoundscape message to offscreen document');
+      } catch (error) {
+        console.error('🎵 Error sending stop message to offscreen:', error);
+      }
+      sendResponse({ success: true });
+      return true;
     }
-    sendResponse({ success: true });
-    return true;
-  }
-  
-  if (request.action === 'checkOffscreenExists') {
-    try {
-      const exists = await (chrome as any).offscreen.hasDocument();
-      sendResponse({ offscreenExists: exists });
-    } catch (error) {
-      console.error('Error checking offscreen document existence:', error);
-      sendResponse({ offscreenExists: false });
+    
+    if (request.action === 'pauseBackgroundSoundscape') {
+      await ensureOffscreen();
+      try {
+        await (chrome as any).runtime.sendMessage({ action: 'pauseOffscreenSoundscape' });
+        console.log('🎵 Sent pauseOffscreenSoundscape message to offscreen document');
+      } catch (error) {
+        console.error('🎵 Error sending pause message to offscreen:', error);
+      }
+      sendResponse({ success: true });
+      return true;
     }
-    return true;
-  }
+    
+    if (request.action === 'resumeBackgroundSoundscape') {
+      await ensureOffscreen();
+      try {
+        await (chrome as any).runtime.sendMessage({ action: 'resumeOffscreenSoundscape' });
+        console.log('🎵 Sent resumeOffscreenSoundscape message to offscreen document');
+      } catch (error) {
+        console.error('🎵 Error sending resume message to offscreen:', error);
+      }
+      sendResponse({ success: true });
+      return true;
+    }
+    
+    if (request.action === 'setBackgroundSoundscapeVolume') {
+      await ensureOffscreen();
+      try {
+        await (chrome as any).runtime.sendMessage({
+          action: 'setOffscreenVolume',
+          volume: request.volume
+        });
+        console.log('🎵 Sent setOffscreenVolume message to offscreen document');
+      } catch (error) {
+        console.error('🎵 Error sending volume message to offscreen:', error);
+      }
+      sendResponse({ success: true });
+      return true;
+    }
+    
+    if (request.action === 'checkOffscreenExists') {
+      try {
+        const exists = await (chrome as any).offscreen.hasDocument();
+        sendResponse({ offscreenExists: exists });
+      } catch (error) {
+        console.error('Error checking offscreen document existence:', error);
+        sendResponse({ offscreenExists: false });
+      }
+      return true;
+    }
+  })();
+  // Do not return a Promise
 });
 
 // Update site blocking rules
 function updateBlockingRules(siteGroups: any, blockerMode: string, enabledSites: string[]) {
   const rules: chrome.declarativeNetRequest.Rule[] = [];
   let ruleId = 1;
+  const blockPageUrl = chrome.runtime.getURL('block.html');
   
   if (blockerMode === 'blocker') {
     // Block mode - block enabled site groups
     Object.entries(siteGroups).forEach(([groupName, group]: [string, any]) => {
       if (group.enabled) {
         group.sites.forEach((site: string) => {
+          // Redirect base domain, all subdomains, and all paths to block.html
           rules.push({
             id: ruleId++,
             priority: 1,
-            action: { type: chrome.declarativeNetRequest.RuleActionType.BLOCK },
+            action: { type: chrome.declarativeNetRequest.RuleActionType.REDIRECT, redirect: { url: blockPageUrl } },
             condition: {
-              urlFilter: `*://*.${site}/*`,
+              urlFilter: `|http://` + site + `|https://` + site + `|http://*.` + site + `|https://*.` + site,
               resourceTypes: [chrome.declarativeNetRequest.ResourceType.MAIN_FRAME]
             }
           });
@@ -355,7 +363,7 @@ function updateBlockingRules(siteGroups: any, blockerMode: string, enabledSites:
     rules.push({
       id: ruleId++,
       priority: 1,
-      action: { type: chrome.declarativeNetRequest.RuleActionType.BLOCK },
+      action: { type: chrome.declarativeNetRequest.RuleActionType.REDIRECT, redirect: { url: blockPageUrl } },
       condition: {
         urlFilter: '*://*/*',
         resourceTypes: [chrome.declarativeNetRequest.ResourceType.MAIN_FRAME],
@@ -400,7 +408,10 @@ chrome.runtime.onConnect.addListener((port) => {
 });
 
 // Listen for storage changes to handle popup sound updates
-chrome.storage.onChanged.addListener((changes, namespace) => {
+// Remove any duplicate onChanged or onMessage listeners
+// Use the correct signature for chrome.storage.onChanged.addListener
+// @ts-ignore: Chrome's API expects (changes, namespace)
+chrome.storage.onChanged.addListener(function(changes, namespace) {
   if (namespace === 'local' && changes.activeSound) {
     console.log('🔍 Storage change detected for activeSound:', changes.activeSound);
     
@@ -564,6 +575,4 @@ async function ensureOffscreen() {
     // Try to create it anyway
     await createOffscreenDocument();
   }
-}
-
-// Removed duplicate message listener to avoid conflicts 
+} 

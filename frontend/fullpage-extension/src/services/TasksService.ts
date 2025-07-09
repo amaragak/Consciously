@@ -31,6 +31,7 @@ export class TasksService {
   private static instance: TasksService;
   private static STORAGE_KEY = 'conciously_tasks';
   private static SYNC_QUEUE_KEY = 'conciously_tasks_sync_queue';
+  private static INITIALIZED_KEY = 'conciously_tasks_initialized';
 
   public static getInstance(): TasksService {
     if (!TasksService.instance) {
@@ -39,26 +40,98 @@ export class TasksService {
     return TasksService.instance;
   }
 
-  // Local persistence removed – tasks live only in backend now.
-  private saveToLocal(tasks: Task[]): void {
-    try {
-      localStorage.setItem(TasksService.STORAGE_KEY, JSON.stringify(tasks));
-    } catch (_) {}
+  // Check if tasks have been initialized from backend
+  public async isInitialized(): Promise<boolean> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([TasksService.INITIALIZED_KEY], (result) => {
+        resolve(result[TasksService.INITIALIZED_KEY] === true);
+      });
+    });
   }
 
-  public getLocalTasks(): Task[] {
+  // Mark as initialized in local storage
+  public async markAsInitialized(): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [TasksService.INITIALIZED_KEY]: true }, () => {
+        resolve();
+      });
+    });
+  }
+
+  // Initialize tasks from backend (called on first sign-in)
+  public async initializeFromBackend(): Promise<Task[]> {
     try {
-      const raw = localStorage.getItem(TasksService.STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch (_) {
-      return [];
+      console.log('Initializing tasks from backend...');
+      const { tasks } = await this.getTasksFromBackend({ limit: 1000 });
+      await this.saveToLocal(tasks);
+      await this.markAsInitialized();
+      console.log('Tasks initialized from backend:', tasks.length);
+      return tasks;
+    } catch (error) {
+      console.error('Failed to initialize tasks from backend:', error);
+      throw error;
     }
   }
 
-  // Fetch fresh list from backend, save to local and return
+  // Load tasks from local storage (instant)
+  public async getLocalTasks(): Promise<Task[]> {
+    return new Promise((resolve) => {
+      chrome.storage.local.get([TasksService.STORAGE_KEY], (result) => {
+        const tasks = result[TasksService.STORAGE_KEY] || [];
+        resolve(tasks);
+      });
+    });
+  }
+
+  // Save tasks to local storage
+  private async saveToLocal(tasks: Task[]): Promise<void> {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [TasksService.STORAGE_KEY]: tasks }, () => {
+        resolve();
+      });
+    });
+  }
+
+  // Update local tasks and sync to backend in background
+  public async updateLocalTasks(updatedTasks: Task[]): Promise<void> {
+    // Update local storage immediately
+    await this.saveToLocal(updatedTasks);
+    
+    // Sync to backend in background (no UI wait)
+    this.syncToBackend(updatedTasks).catch(error => {
+      console.error('Background sync failed:', error);
+    });
+  }
+
+  // Sync tasks to backend in background
+  private async syncToBackend(tasks: Task[]): Promise<void> {
+    try {
+      const headers = await this.getAuthHeaders();
+      
+      // For now, we'll sync the entire task list
+      // In a more sophisticated implementation, you might want to track individual changes
+      const response = await fetch(ServiceUtils.buildUrl('/tasks/sync'), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ tasks })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Backend sync failed');
+      }
+      
+      console.log('Tasks synced to backend successfully');
+    } catch (error) {
+      console.error('Failed to sync tasks to backend:', error);
+      // Add to sync queue for retry
+      this.addToSyncQueue('sync_all', { tasks });
+    }
+  }
+
+  // Fetch fresh list from backend, save to local and return (legacy method)
   public async fetchTasksFromBackend(params?: any): Promise<Task[]> {
     const { tasks } = await this.getTasksFromBackend(params);
-    this.saveToLocal(tasks);
+    await this.saveToLocal(tasks);
     return tasks;
   }
 
@@ -157,6 +230,13 @@ export class TasksService {
           headers
         });
         break;
+      case 'sync_all':
+        await fetch(ServiceUtils.buildUrl('/tasks/sync'), {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(item.data)
+        });
+        break;
     }
   }
 
@@ -182,6 +262,12 @@ export class TasksService {
     } as Task;
 
     try {
+      // Add to local storage immediately
+      const localTasks = await this.getLocalTasks();
+      const updatedTasks = [...localTasks, newTask];
+      await this.updateLocalTasks(updatedTasks);
+
+      // Try to sync to backend in background
       const headers = await this.getAuthHeaders();
       const response = await fetch(ServiceUtils.buildUrl('/tasks'), {
         method: 'POST',
@@ -189,68 +275,59 @@ export class TasksService {
         body: JSON.stringify(taskData)
       });
 
-      if (!response.ok) {
-        console.error('Error creating task:', response.statusText);
-        // Optimistically keep local
-        const cached = this.getLocalTasks();
-        this.saveToLocal([...cached, newTask]);
-        return newTask;
+      if (response.ok) {
+        const result = await response.json();
+        // Update the local task with the real backend ID if needed
+        return result;
       }
 
-      const result = await response.json();
-      // Update local cache with new task
-      const updated = [...this.getLocalTasks(), result.task];
-      this.saveToLocal(updated);
-      return result.task;
+      return newTask;
     } catch (error) {
       console.error('Error creating task:', error);
-      // Optimistically keep local
-      const cached = this.getLocalTasks();
-      this.saveToLocal([...cached, newTask]);
+      // Task is already in local storage, return it
       return newTask;
     }
   }
 
   async updateTask(taskId: string, updateData: Partial<Task>): Promise<Task> {
     try {
+      // Update local storage immediately
+      const localTasks = await this.getLocalTasks();
+      const updatedTasks = localTasks.map(task => 
+        task.taskId === taskId 
+          ? { ...task, ...updateData, updatedAt: new Date().toISOString() }
+          : task
+      );
+      await this.updateLocalTasks(updatedTasks);
+
+      // Find the updated task
+      const updatedTask = updatedTasks.find(task => task.taskId === taskId);
+      if (!updatedTask) throw new Error('Task not found');
+
+      // Try to sync to backend in background
       const headers = await this.getAuthHeaders();
-      const response = await fetch(ServiceUtils.buildUrl(`/tasks/${taskId}`), {
+      await fetch(ServiceUtils.buildUrl(`/tasks/${taskId}`), {
         method: 'PUT',
         headers,
         body: JSON.stringify(updateData)
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to update task: ${response.statusText}`);
-      }
-
-      const updatedTask = await response.json();
-      const rest = this.getLocalTasks().filter(t => t.taskId !== updatedTask.taskId);
-      this.saveToLocal([...rest, updatedTask]);
       return updatedTask;
     } catch (error) {
       console.error('Error updating task:', error);
-      throw error;
+      // Return the locally updated task
+      const localTasks = await this.getLocalTasks();
+      const updatedTask = localTasks.find(task => task.taskId === taskId);
+      if (!updatedTask) throw new Error('Task not found');
+      return updatedTask;
     }
   }
 
   async getTask(taskId: string): Promise<Task> {
-    try {
-      const headers = await this.getAuthHeaders();
-      const response = await fetch(ServiceUtils.buildUrl(`/tasks/${taskId}`), {
-        method: 'GET',
-        headers
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to get task: ${response.statusText}`);
-      }
-
-      return await response.json();
-    } catch (error) {
-      console.error('Error getting task:', error);
-      throw error;
-    }
+    const localTasks = await this.getLocalTasks();
+    const task = localTasks.find(t => t.taskId === taskId);
+    if (!task) throw new Error('Task not found');
+    return task;
   }
 
   async getTasks(params?: {
@@ -262,53 +339,75 @@ export class TasksService {
     category?: string;
     priority?: 'high' | 'medium' | 'low' | 'none';
   }): Promise<{ tasks: Task[]; count: number }> {
-    // Fetch directly from backend; no local fallback
-    try {
-      const headers = await this.getAuthHeaders();
-      const queryParams = new URLSearchParams();
-      if (params?.limit) queryParams.append('limit', params.limit.toString());
-      if (params?.completed !== undefined) queryParams.append('completed', params.completed.toString());
-      if (params?.schedule) queryParams.append('schedule', params.schedule);
-      else if (params?.date) queryParams.append('date', params.date);
-      if (params?.category) queryParams.append('category', params.category);
-      if (params?.priority) queryParams.append('priority', params.priority);
-
-      const response = await fetch(ServiceUtils.buildUrl(`/tasks?${queryParams}`), {
-        method: 'GET',
-        headers
-      });
-
-      if (!response.ok) throw new Error(`Server error: ${response.statusText}`);
-      const result = await response.json();
-      return { tasks: result.tasks || [], count: result.count || 0 };
-    } catch (error) {
-      console.error('Error fetching tasks from backend:', error);
-      return { tasks: [], count: 0 };
+    // Always return from local storage for instant response
+    const localTasks = await this.getLocalTasks();
+    
+    let filteredTasks = localTasks;
+    
+    if (params?.completed !== undefined) {
+      filteredTasks = filteredTasks.filter(task => task.completed === params.completed);
     }
+    
+    if (params?.schedule) {
+      const today = new Date().toISOString().split('T')[0];
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+      
+      switch (params.schedule) {
+        case 'today':
+          filteredTasks = filteredTasks.filter(task => task.date === today);
+          break;
+        case 'tomorrow':
+          filteredTasks = filteredTasks.filter(task => task.date === tomorrow);
+          break;
+        case 'later':
+          filteredTasks = filteredTasks.filter(task => {
+            const taskDate = new Date(task.date);
+            const tomorrowDate = new Date(tomorrow);
+            return taskDate > tomorrowDate;
+          });
+          break;
+      }
+    }
+    
+    if (params?.category) {
+      filteredTasks = filteredTasks.filter(task => task.category === params.category);
+    }
+    
+    if (params?.priority) {
+      filteredTasks = filteredTasks.filter(task => task.priority === params.priority);
+    }
+    
+    if (params?.limit) {
+      filteredTasks = filteredTasks.slice(0, params.limit);
+    }
+    
+    return {
+      tasks: filteredTasks,
+      count: filteredTasks.length
+    };
   }
 
   async deleteTask(taskId: string): Promise<void> {
     try {
+      // Remove from local storage immediately
+      const localTasks = await this.getLocalTasks();
+      const updatedTasks = localTasks.filter(task => task.taskId !== taskId);
+      await this.updateLocalTasks(updatedTasks);
+
+      // Try to sync to backend in background
       const headers = await this.getAuthHeaders();
-      const response = await fetch(ServiceUtils.buildUrl(`/tasks/${taskId}`), {
+      await fetch(ServiceUtils.buildUrl(`/tasks/${taskId}`), {
         method: 'DELETE',
         headers
       });
-
-      if (!response.ok) {
-        throw new Error(`Failed to delete task: ${response.statusText}`);
-      }
-      const remaining = this.getLocalTasks().filter(t => t.taskId !== taskId);
-      this.saveToLocal(remaining);
     } catch (error) {
       console.error('Error deleting task:', error);
-      // Nothing further; user asked to avoid extra sync layers
+      // Task is already removed from local storage
     }
   }
 
-  // Helper methods for common operations
   async getTasksForToday(): Promise<{ tasks: Task[]; count: number }> {
-    return this.getTasks({ schedule: 'today', completed: false });
+    return this.getTasks({ schedule: 'today' });
   }
 
   async getCompletedTasks(limit: number = 50): Promise<{ tasks: Task[]; count: number }> {
@@ -316,110 +415,118 @@ export class TasksService {
   }
 
   async getTasksByPriority(priority: 'high' | 'medium' | 'low' | 'none'): Promise<{ tasks: Task[]; count: number }> {
-    return this.getTasks({ priority, completed: false });
+    return this.getTasks({ priority });
   }
 
   async markTaskComplete(taskId: string): Promise<Task> {
     return this.updateTask(taskId, { 
-      completed: true,
-      completedAt: new Date().toISOString()
+      completed: true, 
+      completedAt: new Date().toISOString(),
+      status: 'completed'
     });
   }
 
   async addSubtask(taskId: string, subtaskText: string): Promise<Task> {
-    const task = await this.getTask(taskId);
-    const newSubtask: Subtask = {
+    const subtask: Subtask = {
       id: Date.now().toString(),
       text: subtaskText,
       completed: false,
       createdAt: new Date().toISOString()
     };
-    
-    const updatedSubtasks = [...(task.subtasks || []), newSubtask];
-    return this.updateTask(taskId, { subtasks: updatedSubtasks });
+
+    const task = await this.getTask(taskId);
+    const updatedTask = {
+      ...task,
+      subtasks: [...(task.subtasks || []), subtask]
+    };
+
+    return this.updateTask(taskId, updatedTask);
   }
 
   async updateSubtask(taskId: string, subtaskId: string, updates: Partial<Subtask>): Promise<Task> {
     const task = await this.getTask(taskId);
-    const updatedSubtasks = task.subtasks?.map(subtask => 
+    const updatedSubtasks = (task.subtasks || []).map(subtask =>
       subtask.id === subtaskId ? { ...subtask, ...updates } : subtask
-    ) || [];
-    
+    );
+
     return this.updateTask(taskId, { subtasks: updatedSubtasks });
   }
 
   async removeSubtask(taskId: string, subtaskId: string): Promise<Task> {
     const task = await this.getTask(taskId);
-    const updatedSubtasks = task.subtasks?.filter(subtask => subtask.id !== subtaskId) || [];
-    
+    const updatedSubtasks = (task.subtasks || []).filter(subtask => subtask.id !== subtaskId);
+
     return this.updateTask(taskId, { subtasks: updatedSubtasks });
   }
 
-  // New methods for status management
   async updateTaskStatus(taskId: string, status: 'todo' | 'in-progress' | 'completed'): Promise<Task> {
-    const updateData: Partial<Task> = { status };
+    const updates: Partial<Task> = { status };
     
     if (status === 'completed') {
-      updateData.completed = true;
-      updateData.completedAt = new Date().toISOString();
+      updates.completed = true;
+      updates.completedAt = new Date().toISOString();
     } else {
-      updateData.completed = false;
-      updateData.completedAt = undefined;
+      updates.completed = false;
+      updates.completedAt = undefined;
     }
-    
-    return this.updateTask(taskId, updateData);
+
+    return this.updateTask(taskId, updates);
   }
 
   async getTasksForTomorrow(): Promise<{ tasks: Task[]; count: number }> {
-    return this.getTasks({ schedule: 'tomorrow', completed: false });
+    return this.getTasks({ schedule: 'tomorrow' });
   }
 
   async getTasksForLater(): Promise<{ tasks: Task[]; count: number }> {
-    return this.getTasks({ schedule: 'later', completed: false });
+    return this.getTasks({ schedule: 'later' });
   }
 
   async getAllTasksSortedByPriority(): Promise<{ tasks: Task[]; count: number }> {
-    const allTasks = await this.getTasks({ completed: false });
-    
-    // Sort by priority: high -> medium -> low -> none
+    const { tasks } = await this.getTasks();
     const priorityOrder = { 'high': 1, 'medium': 2, 'low': 3, 'none': 4 };
-    const sortedTasks = allTasks.tasks.sort((a, b) => {
+    
+    const sortedTasks = tasks.sort((a, b) => {
       const priorityA = priorityOrder[a.priority] || 4;
       const priorityB = priorityOrder[b.priority] || 4;
       return priorityA - priorityB;
     });
-    
+
     return { tasks: sortedTasks, count: sortedTasks.length };
   }
 
   async getFirstTodayTask(): Promise<Task | null> {
-    const todayTasks = await this.getTasksForToday();
-    if (todayTasks.tasks.length === 0) return null;
+    const { tasks } = await this.getTasksForToday();
+    const uncompletedTasks = tasks.filter(task => !task.completed);
+    
+    if (uncompletedTasks.length === 0) return null;
     
     // Sort by priority and return the first one
     const priorityOrder = { 'high': 1, 'medium': 2, 'low': 3, 'none': 4 };
-    const sortedTasks = todayTasks.tasks.sort((a, b) => {
+    uncompletedTasks.sort((a, b) => {
       const priorityA = priorityOrder[a.priority] || 4;
       const priorityB = priorityOrder[b.priority] || 4;
       return priorityA - priorityB;
     });
     
-    return sortedTasks[0];
+    return uncompletedTasks[0];
   }
 
   async getCompletedTasksWithHistory(limit: number = 50): Promise<{ tasks: Task[]; count: number }> {
-    const completedTasks = await this.getTasks({ completed: true, limit });
+    const { tasks } = await this.getCompletedTasks(limit);
     
     // Sort by completion date (most recent first)
-    const sortedTasks = completedTasks.tasks.sort((a, b) => {
-      const dateA = new Date(a.completedAt || a.updatedAt).getTime();
-      const dateB = new Date(b.completedAt || b.updatedAt).getTime();
-      return dateB - dateA;
+    const sortedTasks = tasks.sort((a, b) => {
+      const dateA = new Date(a.completedAt || a.updatedAt);
+      const dateB = new Date(b.completedAt || b.updatedAt);
+      return dateB.getTime() - dateA.getTime();
     });
     
     return { tasks: sortedTasks, count: sortedTasks.length };
   }
 
-  // syncTasksFromBackend removed – single source of truth is backend
-  private async syncTasksFromBackend(): Promise<void> {}
+  // Legacy method for backward compatibility
+  private async syncTasksFromBackend(): Promise<void> {
+    // This method is no longer used in the new local-first approach
+    console.warn('syncTasksFromBackend is deprecated. Use initializeFromBackend instead.');
+  }
 } 

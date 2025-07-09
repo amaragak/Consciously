@@ -220,36 +220,80 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
   const tasksService = TasksService.getInstance()
   const [showMilestoneMenu, setShowMilestoneMenu] = useState(false)
 
-  // Fetch tasks each time panel is opened
+  // Load tasks from local storage when panel opens (instant)
   useEffect(() => {
     if (isOpen) {
-      loadAllTasksOnce();
+      loadTasksFromLocal();
     }
   }, [isOpen])
 
+  // Load tasks from local storage (instant)
+  const loadTasksFromLocal = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      
+      console.log('Loading tasks from local storage (instant)...');
+      const localTasks = await tasksService.getLocalTasks();
+      
+      if (localTasks.length === 0) {
+        // Check if tasks have been initialized
+        const isInitialized = await tasksService.isInitialized();
+        
+        if (!isInitialized) {
+          console.log('Tasks not initialized yet, initializing from backend...');
+          await initializeTasksFromBackend();
+          return;
+        } else {
+          console.log('Tasks initialized but empty, showing empty state');
+          setAllTasks([]);
+        }
+      } else {
+        const convertedTasks: Task[] = localTasks.map(convertServiceTask);
+        setAllTasks(convertedTasks);
+        console.log('Tasks loaded from local storage:', convertedTasks.length);
+      }
+    } catch (err) {
+      console.error('Error loading tasks from local:', err)
+      setError('Failed to load tasks')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Initialize tasks from backend (called on first sign-in)
+  const initializeTasksFromBackend = async () => {
+    try {
+      console.log('Initializing tasks from backend...');
+      const backendTasks = await tasksService.initializeFromBackend();
+      const convertedTasks: Task[] = backendTasks.map(convertServiceTask);
+      setAllTasks(convertedTasks);
+      console.log('Tasks initialized from backend:', convertedTasks.length);
+    } catch (err) {
+      console.error('Error initializing tasks:', err)
+      setError('Failed to initialize tasks')
+    }
+  }
+
+  // Legacy method for backward compatibility
   const loadAllTasksOnce = async () => {
     try {
       setLoading(true)
       setError(null)
       
-      // 1. Load cached tasks for instant render
-      const cached = tasksService.getLocalTasks();
-      if (cached.length) {
-        const convertedCached = cached.map(convertServiceTask);
-        setAllTasks(convertedCached);
+      // Check if already initialized
+      const isInitialized = await tasksService.isInitialized();
+      
+      if (!isInitialized) {
+        // First time: initialize from backend
+        await initializeTasksFromBackend();
+      } else {
+        // Subsequent loads: use local storage only
+        await loadTasksFromLocal();
       }
-
-      // 2. Fetch fresh list from backend and overwrite
-      console.log('Fetching tasks from backend...');
-      const backendTasks = await tasksService.fetchTasksFromBackend({ limit: 1000 });
-      console.log('Fresh tasks:', backendTasks);
-
-      const convertedTasks: Task[] = backendTasks.map(convertServiceTask);
-      setAllTasks(convertedTasks);
     } catch (err) {
       console.error('Error loading tasks:', err)
       setError('Failed to load tasks')
-      // keep whatever is already in state (cached)
     } finally {
       setLoading(false)
     }

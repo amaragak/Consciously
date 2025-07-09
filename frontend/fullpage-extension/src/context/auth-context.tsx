@@ -87,6 +87,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Auth } from 'aws-amplify';
+import { TasksService } from '../services/TasksService';
 
 interface User {
   username: string;
@@ -121,6 +122,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const currentUser = await Auth.currentAuthenticatedUser();
       setUser(currentUser);
+      
+      // Initialize tasks if user is authenticated and tasks haven't been initialized
+      await initializeTasksIfNeeded();
     } catch (error) {
       setUser(null);
     } finally {
@@ -128,10 +132,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // Initialize tasks from backend if not already initialized
+  const initializeTasksIfNeeded = async () => {
+    try {
+      const tasksService = TasksService.getInstance();
+      const isInitialized = await tasksService.isInitialized();
+      
+      if (!isInitialized) {
+        console.log('Initializing tasks for authenticated user...');
+        await tasksService.initializeFromBackend();
+        console.log('Tasks initialized successfully');
+      } else {
+        console.log('Tasks already initialized, skipping...');
+      }
+    } catch (error) {
+      console.error('Failed to initialize tasks:', error);
+      // Don't throw error - this shouldn't block authentication
+    }
+  };
+
   const signIn = async (username: string, password: string) => {
     try {
       const user = await Auth.signIn(username, password);
       setUser(user);
+      
+      // Initialize tasks after successful sign in
+      await initializeTasksIfNeeded();
+      
       return { success: true };
     } catch (error: any) {
       return { 
