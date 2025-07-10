@@ -15,6 +15,8 @@ import {
   Target,
 } from "lucide-react"
 import { TasksService, Task as ServiceTask, Subtask as ServiceSubtask } from '../../services/TasksService'
+import { FocusStatsService } from '../../services/FocusStatsService'
+import { BreakStatsService } from '../../services/BreakStatsService'
 import { useLightDarkMode } from '../../context/light-dark-context'
 import ReactDOM from 'react-dom'
 
@@ -218,7 +220,14 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
   const [error, setError] = useState<string | null>(null)
   const [currentView, setCurrentView] = useState<string | null>("today")
   const tasksService = TasksService.getInstance()
+  const focusStatsService = FocusStatsService.getInstance()
+  const breakStatsService = BreakStatsService.getInstance()
   const [showMilestoneMenu, setShowMilestoneMenu] = useState(false)
+
+  // Milestone data state
+  const [focusAnalytics, setFocusAnalytics] = useState<any>(null)
+  const [breakAnalytics, setBreakAnalytics] = useState<any>(null)
+  const [milestoneLoading, setMilestoneLoading] = useState(false)
 
   // Load tasks from local storage when panel opens (instant)
   useEffect(() => {
@@ -226,6 +235,85 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
       loadTasksFromLocal();
     }
   }, [isOpen])
+
+  // Load milestone data when milestone view is selected
+  useEffect(() => {
+    if (isOpen && currentView === 'milestone') {
+      loadMilestoneData();
+    }
+  }, [isOpen, currentView])
+
+  // Load milestone data from analytics services
+  const loadMilestoneData = async () => {
+    try {
+      setMilestoneLoading(true);
+      
+      // Get today's date in YYYY-MM-DD format
+      const today = new Date().toISOString().split('T')[0];
+      
+      // Fetch focus analytics for today
+      const focusData = await focusStatsService.getSessions({
+        startDate: today,
+        endDate: today
+      });
+      
+      // Fetch break analytics for today
+      const breakData = await breakStatsService.getSessions({
+        startDate: today,
+        endDate: today
+      });
+      
+      // Calculate focus progress
+      const focusSessions = focusData.sessions || [];
+      const totalFocusMinutes = focusSessions.reduce((sum: number, session: any) => {
+        return sum + (session.duration || 0);
+      }, 0) / 60; // Convert seconds to minutes
+      
+      // Get focus goal from the most recent session or default to 90 minutes
+      const focusGoal = focusSessions.length > 0 
+        ? (focusSessions[0].focusGoal || 90)
+        : 90;
+      
+      // Calculate break progress
+      const breakSessions = breakData.sessions || [];
+      const totalBreakMinutes = breakSessions.reduce((sum: number, session: any) => {
+        return sum + (session.duration || 0);
+      }, 0) / 60; // Convert seconds to minutes
+      
+      // Get break goal from the most recent session or default to 300 minutes
+      const breakGoal = breakSessions.length > 0 
+        ? (breakSessions[0].breakGoal || 300)
+        : 300;
+      
+      setFocusAnalytics({
+        totalMinutes: totalFocusMinutes,
+        goal: focusGoal,
+        progress: Math.min((totalFocusMinutes / focusGoal) * 100, 100)
+      });
+      
+      setBreakAnalytics({
+        totalMinutes: totalBreakMinutes,
+        goal: breakGoal,
+        progress: Math.min((totalBreakMinutes / breakGoal) * 100, 100)
+      });
+      
+    } catch (error) {
+      console.error('Error loading milestone data:', error);
+      // Set default values if loading fails
+      setFocusAnalytics({
+        totalMinutes: 0,
+        goal: 90,
+        progress: 0
+      });
+      setBreakAnalytics({
+        totalMinutes: 0,
+        goal: 300,
+        progress: 0
+      });
+    } finally {
+      setMilestoneLoading(false);
+    }
+  };
 
   // Load tasks from local storage (instant)
   const loadTasksFromLocal = async () => {
@@ -1573,47 +1661,74 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
         {currentView === 'milestone' ? (
           <div className="flex flex-col items-start flex-1 p-4">
             <div className="w-full max-w-md mx-auto">
-              {/* Focus Goal Progress */}
-              <div className="mb-6">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-base font-medium">Focus Goal</span>
-                  <span className="text-xs">45/90 mins</span>
+              {milestoneLoading ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-4"></div>
+                  <p className="text-sm" style={{ color: textSecondaryColor }}>Loading milestone data...</p>
                 </div>
-                <div className="w-full h-3 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
-                  <div className="h-full bg-blue-500 transition-all duration-300" style={{ width: '50%' }} />
-                </div>
-              </div>
-              {/* Break Goal Progress */}
-              <div className="mb-6">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-base font-medium">Break Goal</span>
-                  <span className="text-xs">25/40 mins</span>
-                </div>
-                <div className="w-full h-3 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
-                  <div className="h-full bg-green-500 transition-all duration-300" style={{ width: '62.5%' }} />
-                </div>
-              </div>
-              {/* Tasks Completed */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-base font-medium">Tasks Completed</span>
-                  <span className="text-xs">{completedTasks.length} tasks</span>
-                </div>
-                <div className="space-y-1">
-                  {completedTasks.slice(0, 3).map((task, index) => (
-                    <div key={task.id} className="flex items-center gap-2">
-                      <CheckCircle className="w-3 h-3 text-green-500 flex-shrink-0" />
-                      <span className="text-xs truncate">{task.title}</span>
+              ) : (
+                <>
+                  {/* Focus Goal Progress */}
+                  <div className="mb-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-base font-medium" style={{ color: textColor }}>Focus Goal</span>
+                      <span className="text-xs" style={{ color: textSecondaryColor }}>
+                        {focusAnalytics ? `${Math.round(focusAnalytics.totalMinutes)}/${focusAnalytics.goal} mins` : '0/90 mins'}
+                      </span>
                     </div>
-                  ))}
-                  {completedTasks.length > 3 && (
-                    <div className="text-xs text-center pt-1">+{completedTasks.length - 3} more</div>
-                  )}
-                  {completedTasks.length === 0 && (
-                    <div className="text-xs text-center py-2">No tasks completed yet</div>
-                  )}
-                </div>
-              </div>
+                    <div className="w-full h-3 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
+                      <div 
+                        className="h-full bg-blue-500 transition-all duration-300" 
+                        style={{ 
+                          width: `${focusAnalytics ? focusAnalytics.progress : 0}%`,
+                          backgroundColor: focusAnalytics && focusAnalytics.progress >= 100 ? '#10b981' : '#3b82f6'
+                        }} 
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Break Goal Progress */}
+                  <div className="mb-6">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-base font-medium" style={{ color: textColor }}>Break Goal</span>
+                      <span className="text-xs" style={{ color: textSecondaryColor }}>
+                        {breakAnalytics ? `${Math.round(breakAnalytics.totalMinutes)}/${breakAnalytics.goal} mins` : '0/300 mins'}
+                      </span>
+                    </div>
+                    <div className="w-full h-3 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700">
+                      <div 
+                        className="h-full bg-green-500 transition-all duration-300" 
+                        style={{ 
+                          width: `${breakAnalytics ? breakAnalytics.progress : 0}%`,
+                          backgroundColor: breakAnalytics && breakAnalytics.progress >= 100 ? '#10b981' : '#22c55e'
+                        }} 
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Tasks Completed */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-base font-medium" style={{ color: textColor }}>Tasks Completed</span>
+                      <span className="text-xs" style={{ color: textSecondaryColor }}>{completedTasks.length} tasks</span>
+                    </div>
+                    <div className="space-y-1">
+                      {completedTasks.slice(0, 3).map((task, index) => (
+                        <div key={task.id} className="flex items-center gap-2">
+                          <CheckCircle className="w-3 h-3 text-green-500 flex-shrink-0" />
+                          <span className="text-xs truncate" style={{ color: textColor }}>{task.title}</span>
+                        </div>
+                      ))}
+                      {completedTasks.length > 3 && (
+                        <div className="text-xs text-center pt-1" style={{ color: textSecondaryColor }}>+{completedTasks.length - 3} more</div>
+                      )}
+                      {completedTasks.length === 0 && (
+                        <div className="text-xs text-center py-2" style={{ color: textSecondaryColor }}>No tasks completed yet</div>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         ) : (
