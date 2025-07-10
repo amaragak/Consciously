@@ -27,7 +27,7 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   isActuallyPlaying = false,
   mini = false,
   onDirectMediaPlay,
-  breakGoal = 300 // Default to 300 minutes (5 hours) if not provided
+  breakGoal = 90 // Default to 90 minutes if not provided
 }) => {
   const theme = useLightDarkMode();
   const breakStatsService = BreakStatsService.getInstance();

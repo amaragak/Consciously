@@ -118,7 +118,7 @@ function UnifiedLayoutContent({
   const [energyCallback, setEnergyCallback] = useState<((energy: number) => void) | null>(null);
 
   // Persistent break goal state
-  const [breakGoal, setBreakGoal] = useState(5); // Default 5 minutes
+  const [breakGoal, setBreakGoal] = useState(90); // Default 90 minutes
   const [breakGoalLoaded, setBreakGoalLoaded] = useState(false);
 
   // Load break goal from localStorage on mount
@@ -164,6 +164,27 @@ function UnifiedLayoutContent({
 
   // Add state to control timer visibility
   const [showTimer, setShowTimer] = useState(true);
+  
+  // Load initial state from localStorage
+  useEffect(() => {
+    const savedShowTimer = localStorage.getItem('conciously_showTimer');
+    const savedShowBreakLibrary = localStorage.getItem('conciously_showBreakLibrary');
+    const savedSelectedBreak = localStorage.getItem('conciously_selectedBreak');
+    
+    if (savedShowTimer !== null) {
+      setShowTimer(savedShowTimer === 'true');
+    }
+    if (savedShowBreakLibrary !== null) {
+      setShowBreakLibrary(savedShowBreakLibrary === 'true');
+    }
+    if (savedSelectedBreak !== null) {
+      try {
+        setSelectedBreak(JSON.parse(savedSelectedBreak));
+      } catch (e) {
+        console.error('Error parsing selectedBreak from localStorage:', e);
+      }
+    }
+  }, []);
 
   // Track if we're mounted (to prevent writing to localStorage on initial load)
   const isMountedRef = useRef(false);
@@ -201,6 +222,19 @@ function UnifiedLayoutContent({
       }
       if (event.key === 'conciously_breakGoal' && event.newValue !== null) {
         setBreakGoal(parseInt(event.newValue));
+      }
+      if (event.key === 'conciously_showTimer' && event.newValue !== null) {
+        setShowTimer(event.newValue === 'true');
+      }
+      if (event.key === 'conciously_showBreakLibrary' && event.newValue !== null) {
+        setShowBreakLibrary(event.newValue === 'true');
+      }
+      if (event.key === 'conciously_selectedBreak' && event.newValue !== null) {
+        try {
+          setSelectedBreak(JSON.parse(event.newValue));
+        } catch (e) {
+          console.error('Error parsing selectedBreak from storage event:', e);
+        }
       }
     }
     
@@ -266,6 +300,28 @@ function UnifiedLayoutContent({
       localStorage.setItem('conciously_breakGoal', breakGoal.toString());
     }
   }, [breakGoal]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_showTimer', showTimer.toString());
+    }
+  }, [showTimer]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_showBreakLibrary', showBreakLibrary.toString());
+    }
+  }, [showBreakLibrary]);
+
+  useEffect(() => {
+    if (isMountedRef.current) {
+      if (selectedBreak) {
+        localStorage.setItem('conciously_selectedBreak', JSON.stringify(selectedBreak));
+      } else {
+        localStorage.removeItem('conciously_selectedBreak');
+      }
+    }
+  }, [selectedBreak]);
 
   // Welcome animation logic
   useEffect(() => {
@@ -342,8 +398,8 @@ function UnifiedLayoutContent({
         setIsRunning(false);
         setElapsedTime(0);
         setPlaybackPosition(0);
-        setTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
-        setInitialTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
+        setTime(5 * 60); // Default 5 minutes for break timer
+        setInitialTime(5 * 60); // Default 5 minutes for break timer
         setStartTime(Date.now());
         setSelectedBreak(null);
         setSelectedMediaType(null);
@@ -535,8 +591,8 @@ function UnifiedLayoutContent({
       setShowBreakLibrary(false);
       setShowTimer(true);
     } else {
-      setTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
-      setInitialTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
+      setTime(5 * 60); // Default 5 minutes for break timer
+      setInitialTime(5 * 60); // Default 5 minutes for break timer
       setStartTime(Date.now());
       setShowBreakLibrary(true);
       setShowTimer(false);

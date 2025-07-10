@@ -31,7 +31,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   selectedBreak,
   shouldCollapse = false,
   onDirectMediaPlay,
-  breakGoal = 300 // Default to 300 minutes (5 hours) if not provided
+  breakGoal = 90 // Default to 90 minutes if not provided
 }) => {
   // Set currentIndex to 0 by default
   const [currentIndex, setCurrentIndex] = useState(0);
