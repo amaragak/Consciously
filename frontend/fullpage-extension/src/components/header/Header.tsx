@@ -20,10 +20,6 @@ interface HeaderProps {
   onCloseCalendar: () => void;
   onModeChange: (mode: "FOCUS" | "BREAK") => void;
   onExitToWelcome: () => void;
-  widgetsButtonRef?: React.RefObject<HTMLButtonElement>;
-  tabStashButtonRef?: React.RefObject<HTMLButtonElement>;
-  siteBlockerButtonRef?: React.RefObject<HTMLButtonElement>;
-  themeButtonRef?: React.RefObject<HTMLButtonElement>;
 }
 
 export default function Header({
@@ -37,23 +33,8 @@ export default function Header({
   onCloseCalendar,
   onModeChange,
   onExitToWelcome,
-  widgetsButtonRef,
-  tabStashButtonRef,
-  siteBlockerButtonRef,
-  themeButtonRef
 }: HeaderProps) {
   const { signOut } = useAuth();
-  const { textColor, borderColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder, selectedMenuButtonColor, menuButtonSelectedBorder } = useLightDarkMode();
-  
-  // Use provided refs or create new ones
-  const widgetsRef = widgetsButtonRef || useRef<HTMLButtonElement>(null);
-  const tabStashRef = tabStashButtonRef || useRef<HTMLButtonElement>(null);
-  const siteBlockerRef = siteBlockerButtonRef || useRef<HTMLButtonElement>(null);
-  const compactSettingsRef = themeButtonRef || useRef<HTMLButtonElement>(null);
-  
-  // Refs for menu buttons that are only in header
-  const calendarButtonRef = useRef<HTMLButtonElement>(null);
-  const focusStatsButtonRef = useRef<HTMLButtonElement>(null);
 
   // Single-click handlers for mode buttons
   const handleFocusClick = () => {

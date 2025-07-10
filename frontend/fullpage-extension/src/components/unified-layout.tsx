@@ -662,10 +662,6 @@ function UnifiedLayoutContent({
         onCloseCalendar={() => setShowCalendar(false)}
         onModeChange={handleModeChange}
         onExitToWelcome={handleExitToWelcome}
-        widgetsButtonRef={widgetsButtonRef}
-        tabStashButtonRef={tabStashButtonRef}
-        siteBlockerButtonRef={siteBlockerButtonRef}
-        themeButtonRef={themeButtonRef}
       />
 
       {/* Central Content */}
@@ -724,8 +720,6 @@ function UnifiedLayoutContent({
         onOpenMenu={openMenu}
         showWelcome={localShowWelcome}
         shouldDoBigWelcome={shouldDoBigWelcome}
-        themeButtonRef={themeButtonRef}
-        soundscapesButtonRef={soundscapesButtonRef}
         breakGoal={breakGoal}
         onBreakGoalChange={setBreakGoal}
       />

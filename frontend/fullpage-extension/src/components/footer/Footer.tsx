@@ -12,8 +12,6 @@ interface FooterProps {
   onOpenMenu: (menuName: string) => void;
   showWelcome: boolean;
   shouldDoBigWelcome: boolean;
-  themeButtonRef?: React.RefObject<HTMLButtonElement>;
-  soundscapesButtonRef?: React.RefObject<HTMLButtonElement>;
   breakGoal: number;
   onBreakGoalChange: (goal: number) => void;
 }
@@ -21,23 +19,9 @@ interface FooterProps {
 const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];
 
 export default function Footer({
-  activeMenu,
-  onOpenMenu,
-  showWelcome = false,
   shouldDoBigWelcome = false,
-  themeButtonRef,
-  soundscapesButtonRef,
-  breakGoal,
-  onBreakGoalChange
 }: FooterProps) {
-  const theme = useTheme();
   const [showQuote, setShowQuote] = useState(false);
-  
-  // Use provided refs or create new ones
-  const compactSettingsRef = themeButtonRef || useRef<HTMLButtonElement>(null);
-  const soundscapesRef = soundscapesButtonRef || useRef<HTMLButtonElement>(null);
-  const taskManagerRef = useRef<HTMLButtonElement>(null);
-  const notesRef = useRef<HTMLButtonElement>(null);
 
   // Trigger quote fade-in
   useEffect(() => {
@@ -62,11 +46,7 @@ export default function Footer({
 
       {/* Bottom Left Menu Buttons */}
       <div className="fixed bottom-6 left-6 z-50 flex gap-4">
-        <ThemeButton
-          breakGoal={breakGoal}
-          onBreakGoalChange={onBreakGoalChange}
-        />
-        
+        <ThemeButton />
         <SoundscapesButton />
       </div>
 
