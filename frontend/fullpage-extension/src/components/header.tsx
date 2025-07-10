@@ -19,7 +19,6 @@ interface HeaderProps {
   onCloseCalendar: () => void;
   onModeChange?: (mode: "FOCUS" | "BREAK") => void;
   onExitToWelcome?: () => void;
-  onBookLibraryClick?: () => void;
   // Button refs for menu positioning
   widgetsButtonRef?: React.RefObject<HTMLButtonElement>;
   tabStashButtonRef?: React.RefObject<HTMLButtonElement>;
@@ -38,7 +37,6 @@ export default function Header({
   onCloseCalendar,
   onModeChange,
   onExitToWelcome,
-  onBookLibraryClick = () => {},
   widgetsButtonRef,
   tabStashButtonRef,
   siteBlockerButtonRef,
@@ -160,17 +158,6 @@ export default function Header({
 
       {/* Top Right Menu Buttons */}
       <div className="fixed top-6 right-6 z-50 flex gap-4">
-        {/* Book icon only in BREAK mode, now on the right */}
-        {mode === 'BREAK' && (
-          <MenuButton
-            onClick={onBookLibraryClick}
-            icon={<NotebookText className="w-7 h-7" />}
-            tooltip="Break Library"
-            isActive={false}
-            tooltipPosition="top"
-            className="p-4"
-          />
-        )}
         <div className="relative group">
           <Button
             ref={calendarButtonRef}

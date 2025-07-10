@@ -211,37 +211,9 @@ export default function CompactSettingsMenu({
     <Menu
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        <div className="flex items-center gap-4">
-          <span>Settings</span>
-          <div className="flex gap-1">
-            <button
-              onClick={() => setActiveTab('theme')}
-              className="px-2 py-1 text-xs rounded transition-colors"
-              style={{
-                backgroundColor: activeTab === 'theme' ? selectedColor : 'transparent',
-                color: activeTab === 'theme' ? selectedTextColor : textColor,
-                border: activeTab === 'theme' ? `1px solid ${selectedBorderColor}` : 'none'
-              }}
-            >
-              Theme
-            </button>
-            <button
-              onClick={() => setActiveTab('break')}
-              className="px-2 py-1 text-xs rounded transition-colors"
-              style={{
-                backgroundColor: activeTab === 'break' ? selectedColor : 'transparent',
-                color: activeTab === 'break' ? selectedTextColor : textColor,
-                border: activeTab === 'break' ? `1px solid ${selectedBorderColor}` : 'none'
-              }}
-            >
-              Break
-            </button>
-          </div>
-        </div>
-      }
-      content={renderContent()}
-      headerControls={renderHeaderControls()}
+      title={<span>Themes</span>}
+      content={<BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />}
+      headerControls={<ThemeHeaderControls />}
       fixedWidth={true}
       buttonRef={buttonRef}
       position="bottom-left"

@@ -118,14 +118,14 @@ function UnifiedLayoutContent({
   const [energyCallback, setEnergyCallback] = useState<((energy: number) => void) | null>(null);
 
   // Persistent break goal state
-  const [breakGoal, setBreakGoal] = useState(300); // Default 300 minutes (5 hours)
+  const [breakGoal, setBreakGoal] = useState(5); // Default 5 minutes
   const [breakGoalLoaded, setBreakGoalLoaded] = useState(false);
 
   // Load break goal from localStorage on mount
   useEffect(() => {
     const savedBreakGoal = localStorage.getItem('conciously_breakGoal');
     if (savedBreakGoal) {
-      setBreakGoal(parseInt(savedBreakGoal));
+      setBreakGoal(parseInt(savedBreakGoal)); // treat as minutes
     }
     setBreakGoalLoaded(true);
   }, []);
@@ -413,18 +413,7 @@ function UnifiedLayoutContent({
     setShowBreakLibrary(!showBreakLibrary);
   };
 
-  // When book icon is clicked, toggle break library
-  const handleBookIconClick = () => {
-    if (showBreakLibrary) {
-      // If library is open, close it and show timer
-      setShowBreakLibrary(false);
-      setShowTimer(true);
-    } else {
-      // If library is closed, open it
-      setShowBreakLibrary(true);
-      setShowTimer(false);
-    }
-  };
+
 
   const handleCloseBreakLibrary = () => {
     setShowBreakLibrary(false);
@@ -436,9 +425,9 @@ function UnifiedLayoutContent({
     setShowBreakLibrary(false);
     setShowTimer(true);
     setMode("BREAK");
-    // Use consistent break goal instead of break duration
-    setTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
-    setInitialTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
+    // Use the selected break's duration (in minutes) for the timer
+    setTime(breakItem.duration * 60);
+    setInitialTime(breakItem.duration * 60);
     setStartTime(Date.now());
   };
 
@@ -654,7 +643,6 @@ function UnifiedLayoutContent({
         tabStashButtonRef={tabStashButtonRef}
         siteBlockerButtonRef={siteBlockerButtonRef}
         compactSettingsButtonRef={compactSettingsButtonRef}
-        onBookLibraryClick={handleBookIconClick}
       />
 
       {/* Welcome Content */}
