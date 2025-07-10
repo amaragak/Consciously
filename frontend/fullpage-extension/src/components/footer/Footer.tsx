@@ -1,19 +1,15 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { purposeQuotes } from '../../lib/constants';
-import { useLightDarkMode } from '../../context/light-dark-context';
-import { useTheme } from '../../hooks/useTheme';
 import ThemeButton from './ThemeButton';
 import SoundscapesButton from './SoundscapesButton';
 import TaskManagerButton from './TaskManagerButton';
 import NotesButton from './NotesButton';
 
 interface FooterProps {
-  activeMenu: string | null;
-  onOpenMenu: (menuName: string) => void;
   showWelcome: boolean;
   shouldDoBigWelcome: boolean;
-  breakGoal: number;
-  onBreakGoalChange: (goal: number) => void;
+  // breakGoal: number;
+  // onBreakGoalChange: (goal: number) => void;
 }
 
 const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];

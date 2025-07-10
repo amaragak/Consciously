@@ -653,13 +653,7 @@ function UnifiedLayoutContent({
       {/* Header - Always rendered, never re-rendered */}
       <Header
         mode={mode}
-        activeMenu={localActiveMenu}
-        showCalendar={showCalendar}
         showWelcome={localShowWelcome}
-        onOpenMenu={openMenu}
-        onCloseMenu={closeAllMenus}
-        onToggleCalendar={() => setShowCalendar(!showCalendar)}
-        onCloseCalendar={() => setShowCalendar(false)}
         onModeChange={handleModeChange}
         onExitToWelcome={handleExitToWelcome}
       />
@@ -716,12 +710,10 @@ function UnifiedLayoutContent({
 
       {/* Footer - Always rendered, never re-rendered */}
       <Footer
-        activeMenu={localActiveMenu}
-        onOpenMenu={openMenu}
         showWelcome={localShowWelcome}
         shouldDoBigWelcome={shouldDoBigWelcome}
-        breakGoal={breakGoal}
-        onBreakGoalChange={setBreakGoal}
+        // breakGoal={breakGoal}
+        // onBreakGoalChange={setBreakGoal}
       />
     </div>
   );

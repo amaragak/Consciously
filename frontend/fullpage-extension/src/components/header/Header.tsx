@@ -11,26 +11,14 @@ import FocusStatsButton from './FocusStatsButton';
 
 interface HeaderProps {
   mode: "FOCUS" | "BREAK";
-  activeMenu: string | null;
-  showCalendar: boolean;
   showWelcome: boolean;
-  onOpenMenu: (menuName: string) => void;
-  onCloseMenu: () => void;
-  onToggleCalendar: () => void;
-  onCloseCalendar: () => void;
   onModeChange: (mode: "FOCUS" | "BREAK") => void;
   onExitToWelcome: () => void;
 }
 
 export default function Header({
   mode = "FOCUS",
-  activeMenu,
-  showCalendar,
   showWelcome = false,
-  onOpenMenu,
-  onCloseMenu,
-  onToggleCalendar,
-  onCloseCalendar,
   onModeChange,
   onExitToWelcome,
 }: HeaderProps) {
