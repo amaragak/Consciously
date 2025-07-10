@@ -93,7 +93,7 @@ export function Menu({
       case 'bottom-left':
         return {
           position: 'fixed' as const,
-          bottom: window.innerHeight - buttonRect.top + offset,
+          top: buttonRect.top - menuHeight - offset,
           left: buttonRect.left
         }
       case 'top-right':
@@ -105,7 +105,7 @@ export function Menu({
       case 'bottom-right':
         return {
           position: 'fixed' as const,
-          bottom: window.innerHeight - buttonRect.top + offset,
+          top: buttonRect.top - menuHeight - offset,
           right: window.innerWidth - buttonRect.right
         }
       default:

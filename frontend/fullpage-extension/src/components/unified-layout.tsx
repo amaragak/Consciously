@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import Header from './header';
-import Footer from './footer';
-import Timer from './timer/timer';
-import BreakLibrary, { Break } from './break-library/break-library';
+import Header from './header/Header';
+import Footer from './footer/Footer';
 import QuestionPopup from './popups/question-popup';
 import { XCircle, NotebookText } from 'lucide-react';
 import { useAuth } from '../context/auth-context';
@@ -10,16 +8,9 @@ import { onboardingUtils } from '../utils/onboarding';
 import { useSessionTracking } from '../hooks/use-session-tracking';
 import { useTaskContext } from '../context/task-context';
 import { useLightDarkMode } from '../context/light-dark-context';
-import { useTheme } from '../hooks/useTheme';
 import { UserDataProvider, useUserDataContext } from '../context/user-data-context';
-import { Menu } from './ui/menu';
-import WidgetDashboard from './widgets/widget-dashboard';
-import TabStashMenu from './focus-screen-menus/tab-stash-menu';
-import SiteBlockerMenu from './focus-screen-menus/site-blocker-menu';
-import CompactSettingsMenu from './focus-screen-menus/compact-settings-menu';
-import TaskManager from './task-panel/task-manager';
-import NotesOverlay from './notes-panel/notes-overlay';
-import SoundscapesMenu from './focus-screen-menus/soundscapes-menu';
+import { CentralContent } from './central-content';
+import { Break } from './break-library/break-library';
 
 // Dummy variable to control animation style
 const shouldDoBigWelcome = false;
@@ -56,13 +47,12 @@ function UnifiedLayoutContent({
   onExit,
   setShowWelcome,
 }: UnifiedLayoutProps) {
-  const [animationStage, setAnimationStage] = useState(0);
+
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const { user } = useAuth();
   const { getCurrentTask } = useTaskContext();
   const { textColor, cardColor, borderColor, hoverBackgroundColor } = useLightDarkMode();
-  const theme = useTheme();
   const userData = useUserDataContext();
 
   // Timer state - initialize from localStorage or defaults
@@ -157,10 +147,8 @@ function UnifiedLayoutContent({
   const widgetsButtonRef = useRef<HTMLButtonElement>(null);
   const tabStashButtonRef = useRef<HTMLButtonElement>(null);
   const siteBlockerButtonRef = useRef<HTMLButtonElement>(null);
-  const compactSettingsButtonRef = useRef<HTMLButtonElement>(null);
+  const themeButtonRef = useRef<HTMLButtonElement>(null);
   const soundscapesButtonRef = useRef<HTMLButtonElement>(null);
-  const taskManagerButtonRef = useRef<HTMLButtonElement>(null);
-  const notesButtonRef = useRef<HTMLButtonElement>(null);
 
   // Add state to control timer visibility
   const [showTimer, setShowTimer] = useState(true);
@@ -323,19 +311,6 @@ function UnifiedLayoutContent({
     }
   }, [selectedBreak]);
 
-  // Welcome animation logic
-  useEffect(() => {
-    if (localShowWelcome) {
-      const timeouts = [
-        setTimeout(() => setAnimationStage(1), 80),
-        setTimeout(() => setAnimationStage(2), 2400),
-        setTimeout(() => setAnimationStage(3), 3200),
-        setTimeout(() => setAnimationStage(4), 3840),
-      ];
-      return () => timeouts.forEach(clearTimeout);
-    }
-  }, [localShowWelcome]);
-
   // Timer countdown effect with accurate time sync
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
@@ -454,14 +429,6 @@ function UnifiedLayoutContent({
 
   const closeAllMenus = () => {
     setLocalActiveMenu(null);
-  };
-
-  const getUserDisplayName = () => {
-    if (!user) return 'User';
-    if (user.attributes?.email) {
-      return user.attributes.email.split('@')[0];
-    }
-    return user.username || 'User';
   };
 
   // Break library handlers
@@ -698,211 +665,58 @@ function UnifiedLayoutContent({
         widgetsButtonRef={widgetsButtonRef}
         tabStashButtonRef={tabStashButtonRef}
         siteBlockerButtonRef={siteBlockerButtonRef}
-        compactSettingsButtonRef={compactSettingsButtonRef}
+        themeButtonRef={themeButtonRef}
       />
 
-      {/* Welcome Content */}
-      {localShowWelcome && (
-        <div className="flex-1 flex flex-col items-center justify-center px-6 relative z-10">
-          {shouldDoBigWelcome ? (
-            // Big animation welcome
-            <>
-              {/* Welcome Message */}
-              <div className={`text-center transition-all duration-[2400ms] ease-in-out ${
-                animationStage >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-0'
-              } ${
-                animationStage >= 2 ? 'transform -translate-y-12 mb-8' : 'mb-0'
-              }`}>
-                <h1 className={`font-light text-white transition-all duration-800 ease-in-out ${
-                  animationStage >= 2 ? 'text-5xl' : 'text-7xl'
-                }`}>
-                  Hello, {getUserDisplayName()}
-                </h1>
-              </div>
-
-              {/* Start Focus Mode Button */}
-              <div className={`mb-8 transition-all duration-800 delay-160 ${
-                animationStage >= 2 ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
-              }`}>
-                <button 
-                  onClick={handleStartFocusMode}
-                  className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105"
-                >
-                  Start Focus Mode
-                </button>
-              </div>
-
-              {/* Quote */}
-              <div className={`transition-all duration-800 delay-240 ${
-                animationStage >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}>
-                <p className="text-base text-white leading-relaxed text-center">
-                  "I'm connected to my why and focused on the next step."
-                </p>
-              </div>
-            </>
-                      ) : (
-              // Simple fade-in welcome
-              <div className="text-center animate-in fade-in duration-700">
-                <h1 className="font-light text-white text-5xl mb-8">
-                  Hello, {getUserDisplayName()}
-                </h1>
-                <button 
-                  onClick={handleStartFocusMode}
-                  className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105"
-                >
-                  Start Focus Mode
-                </button>
-              </div>
-            )}
-        </div>
-      )}
-
-      {/* Timer Content */}
-      {!localShowWelcome && (
-        <div className="flex-1 flex flex-col items-center justify-center relative z-10">
-          {showTimer ? (
-            <Timer
-              mode={mode}
-              time={time}
-              progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
-              isRunning={isRunning}
-              selectedBreak={selectedBreak}
-              selectedMediaType={selectedMediaType}
-              isAudioMinimized={isAudioMinimized}
-              isVideoMinimized={isVideoMinimized}
-              elapsedTime={elapsedTime}
-              playbackPosition={playbackPosition}
-              showCompleteTaskButton={showCompleteTaskButton}
-              currentTask={currentTask}
-              intention={intention}
-              isFocused={isFocused}
-              intentionInputRef={intentionInputRef}
-              onModeChange={handleModeChange}
-              onPlayPauseClick={handlePlayPauseClick}
-              onStop={handleStop}
-              onCompleteTask={handleCompleteTask}
-              onAudioButtonClick={() => {}}
-              onVideoButtonClick={() => {}}
-              onMaximizeAudio={() => {}}
-              onMaximizeVideo={() => {}}
-              onSnooze={handleSnooze}
-              onPlayerStop={handlePlayerStop}
-              onPlayerPlay={handlePlayerPlay}
-              onFocusIntention={handleFocusIntention}
-              onIntentionChange={handleSetIntention}
-              onIntentionBlur={handleIntentionBlur}
-              onSetIsFocused={handleSetIsFocused}
-              onExit={onExit}
-            />
-          ) : (
-            <BreakLibrary
-              isOpen={true}
-              onToggle={handleCloseBreakLibrary}
-              onBreakSelect={handleBreakSelect}
-              selectedBreak={selectedBreak}
-              shouldCollapse={shouldCollapseBreakLibrary}
-              onDirectMediaPlay={handleDirectMediaPlay}
-              breakGoal={breakGoal}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Timer-related content - Only rendered when not showing welcome */}
-      {!localShowWelcome && (
-        <>
-          {/* Break Library - Only shown in BREAK mode */}
-          {/* (BreakLibrary is now rendered in the center above) */}
-
-          {/* Audio and Video Players removed - no longer needed */}
-
-          {/* Energy Popup */}
-          {showEnergyPopup && (
-            <QuestionPopup
-              isOpen={showEnergyPopup}
-              onClose={() => {
-                setShowEnergyPopup(false);
-                setEnergyCallback(null);
-              }}
-              question={energyPromptType === "start" ? "Energy before break? (1-10)" : "Energy after break? (1-10)"}
-              options={Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: (i + 1).toString() }))}
-              onSelect={handleEnergySelect}
-              title="Energy Check-in"
-            />
-          )}
-
-          {/* Media Type Selection removed - no longer needed */}
-        </>
-      )}
+      {/* Central Content */}
+      <CentralContent
+        showWelcome={localShowWelcome}
+        shouldDoBigWelcome={shouldDoBigWelcome}
+        showTimer={showTimer}
+        mode={mode}
+        time={time}
+        initialTime={initialTime}
+        isRunning={isRunning}
+        selectedBreak={selectedBreak}
+        selectedMediaType={selectedMediaType}
+        isAudioMinimized={isAudioMinimized}
+        isVideoMinimized={isVideoMinimized}
+        elapsedTime={elapsedTime}
+        playbackPosition={playbackPosition}
+        showCompleteTaskButton={showCompleteTaskButton}
+        currentTask={currentTask}
+        intention={intention}
+        isFocused={isFocused}
+        intentionInputRef={intentionInputRef}
+        breakGoal={breakGoal}
+        onStartFocusMode={handleStartFocusMode}
+        onModeChange={handleModeChange}
+        onPlayPauseClick={handlePlayPauseClick}
+        onStop={handleStop}
+        onCompleteTask={handleCompleteTask}
+        onSnooze={handleSnooze}
+        onPlayerStop={handlePlayerStop}
+        onPlayerPlay={handlePlayerPlay}
+        onFocusIntention={handleFocusIntention}
+        onIntentionChange={handleSetIntention}
+        onIntentionBlur={handleIntentionBlur}
+        onSetIsFocused={handleSetIsFocused}
+        onExit={onExit}
+        onCloseBreakLibrary={handleCloseBreakLibrary}
+        onBreakSelect={handleBreakSelect}
+        onDirectMediaPlay={handleDirectMediaPlay}
+        shouldCollapseBreakLibrary={shouldCollapseBreakLibrary}
+        showEnergyPopup={showEnergyPopup}
+        energyPromptType={energyPromptType}
+        energyCallback={energyCallback}
+        onEnergySelect={handleEnergySelect}
+        onCloseEnergyPopup={() => {
+          setShowEnergyPopup(false);
+          setEnergyCallback(null);
+        }}
+      />
 
       {/* Menu Components */}
-      <Menu 
-        isOpen={localActiveMenu === "widgets"} 
-        onClose={closeAllMenus}
-        title={widgetPanelTitle}
-        content={<WidgetDashboard onClose={closeAllMenus} />}
-        buttonRef={widgetsButtonRef}
-        customWidth="640px"
-      />
-      <Menu 
-        isOpen={localActiveMenu === "tabStash"} 
-        onClose={closeAllMenus}
-        title="Tab Stash"
-        content={
-          <TabStashMenu isOpen={localActiveMenu === "tabStash"} onClose={closeAllMenus} />
-        }
-        buttonRef={tabStashButtonRef}
-      />
-      <Menu 
-        isOpen={localActiveMenu === "siteBlocker"} 
-        onClose={closeAllMenus}
-        title="Site Control"
-        content={
-          <SiteBlockerMenu
-            isOpen={localActiveMenu === "siteBlocker"}
-            onClose={closeAllMenus}
-          />
-        }
-        buttonRef={siteBlockerButtonRef}
-        customWidth="384px"
-      />
-      <CompactSettingsMenu
-        isOpen={localActiveMenu === "compactSettings"}
-        onClose={closeAllMenus}
-        isMinimized={isSettingsMinimized}
-        onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
-        soundscapes={[]}
-        selectedSoundscape=""
-        onSoundscapeChange={() => {}}
-        currentTheme={theme.currentTheme}
-        onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
-        breakGoal={breakGoal}
-        onBreakGoalChange={setBreakGoal}
-        buttonRef={compactSettingsButtonRef}
-      />
-              <TaskManager isOpen={localActiveMenu === "taskManager"} onClose={() => setLocalActiveMenu(null)} buttonRef={taskManagerButtonRef} />
-        <NotesOverlay isOpen={localActiveMenu === "notesOverlay"} onClose={() => setLocalActiveMenu(null)} buttonRef={notesButtonRef} />
-        <Menu 
-          isOpen={localActiveMenu === "soundscapes"} 
-          onClose={closeAllMenus}
-          title="Ambient Sounds"
-          content={
-            <SoundscapesMenu
-              isOpen={localActiveMenu === "soundscapes"}
-              onClose={closeAllMenus}
-              soundEnabled={userData.soundEnabled}
-              activeSound={userData.activeSound}
-              onToggleSound={userData.toggleSound}
-              onToggleSoundEnabled={userData.toggleSoundMute}
-              onClearActiveSound={userData.clearActiveSound}
-            />
-          }
-          position="bottom-left"
-          buttonRef={soundscapesButtonRef}
-          fixedHeight={true}
-          customWidth="480px"
-        />
 
       {/* Footer - Always rendered, never re-rendered */}
       <Footer
@@ -910,10 +724,10 @@ function UnifiedLayoutContent({
         onOpenMenu={openMenu}
         showWelcome={localShowWelcome}
         shouldDoBigWelcome={shouldDoBigWelcome}
-        compactSettingsButtonRef={compactSettingsButtonRef}
+        themeButtonRef={themeButtonRef}
         soundscapesButtonRef={soundscapesButtonRef}
-        taskManagerButtonRef={taskManagerButtonRef}
-        notesButtonRef={notesButtonRef}
+        breakGoal={breakGoal}
+        onBreakGoalChange={setBreakGoal}
       />
     </div>
   );

@@ -9,6 +9,7 @@ import UnifiedLayout from './components/unified-layout';
 import { onboardingUtils } from './utils/onboarding';
 import { Amplify } from 'aws-amplify';
 import ClipboardService from './services/ClipboardService';
+import { ReduxProvider } from './store/ReduxProvider';
 
 const awsconfig = {
   Auth: {
@@ -97,9 +98,11 @@ function AppContent() {
 // Main App Component
 function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ReduxProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ReduxProvider>
   );
 }
 
