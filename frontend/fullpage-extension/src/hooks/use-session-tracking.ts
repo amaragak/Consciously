@@ -16,12 +16,13 @@ export interface SessionState {
   timerSessionsStarted: number; // for focus sessions
   sessionsResisted: number; // for focus sessions
   breakType?: BreakStatsSession['breakType']; // for break sessions
+  breakSource?: 'timer' | 'video' | 'audio'; // for break sessions
 }
 
 export interface UseSessionTrackingReturn {
   session: SessionState;
   startFocusSession: (goalMinutes: number, taskId?: string) => Promise<void>;
-  startBreakSession: (goalMinutes: number, breakType: BreakStatsSession['breakType']) => Promise<void>;
+  startBreakSession: (goalMinutes: number, breakType: BreakStatsSession['breakType'], breakSource?: 'timer' | 'video' | 'audio') => Promise<void>;
   pauseSession: () => void;
   resumeSession: () => void;
   completeSession: () => Promise<void>;
@@ -182,7 +183,7 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
     }
   }, [focusStatsService]);
 
-  const startBreakSession = useCallback(async (goalMinutes: number, breakType: BreakStatsSession['breakType']) => {
+  const startBreakSession = useCallback(async (goalMinutes: number, breakType: BreakStatsSession['breakType'], breakSource: 'timer' | 'video' | 'audio' = 'timer') => {
     try {
       setError(null);
       const now = new Date();
@@ -199,7 +200,8 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
         goal: goalMinutes,
         timerSessionsStarted: 0,
         sessionsResisted: 0,
-        breakType
+        breakType,
+        breakSource
       });
 
       // Wait for the session state to be updated
@@ -212,7 +214,8 @@ export const useSessionTracking = (): UseSessionTrackingReturn => {
           duration: 1, // Backend validation requires duration > 0
           breakType,
           status: 'active',
-          breakGoal: goalMinutes
+          breakGoal: goalMinutes,
+          breakSource
         });
 
         // Update session with real backend ID

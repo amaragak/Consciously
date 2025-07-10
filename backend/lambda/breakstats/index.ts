@@ -18,6 +18,7 @@ interface BreakStatsSession {
   duration: number; // in seconds
   breakType: 'Mindfulness' | 'Creative' | 'Reset' | 'Stillness' | 'Movement' | 'Social' | 'Other';
   breakGoal?: number; // Daily break goal in minutes
+  breakSource?: 'timer' | 'video' | 'audio'; // Source of the break (timer, video player, audio player)
   status: 'active' | 'completed' | 'interrupted';
   notes?: string;
   createdAt: string;
@@ -206,7 +207,8 @@ async function getAnalytics(userId: string, queryParams: any): Promise<APIGatewa
       const daySessions = sessionsByDate[date];
       const totalDuration = daySessions.reduce((sum, session) => sum + session.duration, 0);
       const breaksTaken = daySessions.length;
-      const averageDuration = breaksTaken > 0 ? Math.round(totalDuration / 60 / breaksTaken) : 0;
+      // Calculate average duration with proper precision (in minutes)
+      const averageDuration = breaksTaken > 0 ? Math.round((totalDuration / 60 / breaksTaken) * 10) / 10 : 0;
       const breakTypes = [...new Set(daySessions.map(s => s.breakType))];
       const totalDurationMinutes = Math.round(totalDuration / 60);
       
@@ -283,6 +285,7 @@ async function createBreakSession(userId: string, sessionData: any): Promise<API
       duration: sessionData.duration,
       breakType: sessionData.breakType,
       breakGoal: sessionData.breakGoal,
+      breakSource: sessionData.breakSource,
       status: sessionData.status || 'completed',
       notes: sessionData.notes,
       createdAt: now,

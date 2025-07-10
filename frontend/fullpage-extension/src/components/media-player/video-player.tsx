@@ -3,6 +3,7 @@ import { Play, Pause, Volume2, Square, X, Maximize2, Minimize2 } from "lucide-re
 import { Break as BreakType } from "../break-library/break-library"
 import { useLightDarkMode } from "../../context/light-dark-context"
 import { BreakStatsService } from "../../services/BreakStatsService"
+import { useSessionTracking } from "../../hooks/use-session-tracking"
 
 export interface VideoPlayerProps {
   breakItem: BreakType & { video_url?: string }
@@ -14,6 +15,7 @@ export interface VideoPlayerProps {
   isActuallyPlaying?: boolean
   mini?: boolean
   onDirectMediaPlay?: (breakItem: BreakType, mediaType: 'audio' | 'video') => void
+  breakGoal?: number // Break goal in minutes
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ 
@@ -24,10 +26,12 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   currentPosition = 0,
   isActuallyPlaying = false,
   mini = false,
-  onDirectMediaPlay
+  onDirectMediaPlay,
+  breakGoal = 300 // Default to 300 minutes (5 hours) if not provided
 }) => {
   const theme = useLightDarkMode();
   const breakStatsService = BreakStatsService.getInstance();
+  const { startBreakSession, completeSession, interruptSession } = useSessionTracking();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [videoBlob, setVideoBlob] = useState<string | null>(null);
@@ -116,31 +120,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [isPlaying, pauseStartTime]);
 
-  // Record break stats
-  const recordBreakStats = async (action: string, duration?: number) => {
-    if (statsRecorded) return;
-    
-    try {
-      const actualDuration = duration || totalPlayTime;
-      const breakType = breakItem.category as any || 'Other';
-      
-      await breakStatsService.trackBreakSession(
-        actualDuration,
-        breakType,
-        'completed',
-        {
-          breakGoal: breakItem.duration,
-          notes: `Video player - ${action}. Play time: ${totalPlayTime}s, Pause time: ${totalPauseTime}s, Total duration: ${actualDuration}s`
-        }
-      );
-      
-      setStatsRecorded(true);
-      console.log('Break stats recorded:', { action, duration: actualDuration, breakType });
-    } catch (error) {
-      console.error('Failed to record break stats:', error);
-    }
-  };
-
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = Math.floor(seconds % 60)
@@ -153,7 +132,21 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     if (!isPlaying) {
       // Start playing
       if (!hasStarted) {
-        // First time starting
+        // First time starting - start break session
+        // Map break types from break library to break stats
+        const breakTypeMap: Record<string, string> = {
+          'Physical': 'Movement',
+          'Mindfulness': 'Mindfulness',
+          'Creative': 'Creative',
+          'Reset': 'Reset'
+        };
+        
+        const mappedBreakType = breakItem.breakType 
+          ? (breakTypeMap[breakItem.breakType] as any || 'Other')
+          : 'Other';
+        
+        startBreakSession(breakGoal, mappedBreakType, 'video');
+        
         onPlay();
         setHasStarted(true);
         setSessionStartTime(new Date());
@@ -219,10 +212,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
     setHasStarted(false);
     
-    // Record stats for stop action
-    if (sessionStartTime && !statsRecorded) {
-      recordBreakStats('stopped', totalPlayTime);
-    }
+    // Interrupt the session
+    interruptSession();
     
     // Reset stats tracking
     setSessionStartTime(null);

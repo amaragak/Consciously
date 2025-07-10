@@ -10,6 +10,7 @@ export interface BreakStatsSession {
   duration: number; // in seconds
   breakType: 'Mindfulness' | 'Creative' | 'Reset' | 'Stillness' | 'Movement' | 'Social' | 'Other';
   breakGoal?: number; // Daily break goal in minutes
+  breakSource?: 'timer' | 'video' | 'audio'; // Source of the break (timer, video player, audio player)
   status: 'active' | 'completed' | 'interrupted';
   notes?: string;
   createdAt: string;
@@ -138,7 +139,8 @@ export class BreakStatsService {
   async getAnalytics(timeRange: 'last7days' | 'last14days' | 'last30days' = 'last7days'): Promise<BreakAnalytics> {
     try {
       const headers = await this.getAuthHeaders();
-      const response = await fetch(ServiceUtils.buildUrl(`/breakstats?analytics=true&timeRange=${timeRange}`), {
+      const cacheBuster = Date.now();
+      const response = await fetch(ServiceUtils.buildUrl(`/breakstats?analytics=true&timeRange=${timeRange}&_t=${cacheBuster}`), {
         method: 'GET',
         headers
       });

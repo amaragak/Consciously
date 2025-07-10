@@ -4,7 +4,7 @@ import { useLightDarkMode } from '../../context/light-dark-context'
 interface MenuProps {
   isOpen: boolean
   onClose: () => void
-  title: string
+  title: React.ReactNode
   content: React.ReactNode
   className?: string
   position?: 'top-left' | 'bottom-left' | 'top-right' | 'bottom-right'

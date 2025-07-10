@@ -34,7 +34,11 @@ const BreakStatsCompact = ({ isOpen, onClose, buttonRef }: BreakStatsCompactProp
   // Load analytics data when component opens or range changes
   useEffect(() => {
     if (isOpen) {
-      loadAnalytics();
+      // Force fresh data load every time the component opens
+      const loadFreshData = async () => {
+        await loadAnalytics();
+      };
+      loadFreshData();
     }
   }, [isOpen, selectedRange]);
 
@@ -53,6 +57,9 @@ const BreakStatsCompact = ({ isOpen, onClose, buttonRef }: BreakStatsCompactProp
       };
       
       const timeRange = timeRangeMap[selectedRange] || 'last7days';
+      
+      // Add cache-busting parameter to ensure fresh data
+      const cacheBuster = Date.now();
       const data = await breakStatsService.getAnalytics(timeRange);
       setAnalytics(data);
       

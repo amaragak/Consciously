@@ -117,6 +117,26 @@ function UnifiedLayoutContent({
   const [energyPromptType, setEnergyPromptType] = useState<"start" | "end">("start");
   const [energyCallback, setEnergyCallback] = useState<((energy: number) => void) | null>(null);
 
+  // Persistent break goal state
+  const [breakGoal, setBreakGoal] = useState(300); // Default 300 minutes (5 hours)
+  const [breakGoalLoaded, setBreakGoalLoaded] = useState(false);
+
+  // Load break goal from localStorage on mount
+  useEffect(() => {
+    const savedBreakGoal = localStorage.getItem('conciously_breakGoal');
+    if (savedBreakGoal) {
+      setBreakGoal(parseInt(savedBreakGoal));
+    }
+    setBreakGoalLoaded(true);
+  }, []);
+
+  // Save break goal to localStorage when it changes
+  useEffect(() => {
+    if (breakGoalLoaded) {
+      localStorage.setItem('conciously_breakGoal', breakGoal.toString());
+    }
+  }, [breakGoal, breakGoalLoaded]);
+
   // Menu state
   const [isSettingsMinimized, setIsSettingsMinimized] = useState(false);
   const [widgetPanelTitle, setWidgetPanelTitle] = useState('Widgets');
@@ -147,6 +167,7 @@ function UnifiedLayoutContent({
 
   // Track if we're mounted (to prevent writing to localStorage on initial load)
   const isMountedRef = useRef(false);
+  const timerSyncedRef = useRef(false);
 
   // Sync state across tabs
   useEffect(() => {
@@ -164,6 +185,7 @@ function UnifiedLayoutContent({
       }
       if (event.key === 'conciously_timer_time' && event.newValue !== null) {
         setTime(parseInt(event.newValue));
+        timerSyncedRef.current = true; // Mark as synchronized
       }
       if (event.key === 'conciously_timer_initialTime' && event.newValue !== null) {
         setInitialTime(parseInt(event.newValue));
@@ -176,6 +198,9 @@ function UnifiedLayoutContent({
       }
       if (event.key === 'conciously_timer_startTime' && event.newValue !== null) {
         setStartTime(parseInt(event.newValue));
+      }
+      if (event.key === 'conciously_breakGoal' && event.newValue !== null) {
+        setBreakGoal(parseInt(event.newValue));
       }
     }
     
@@ -236,6 +261,12 @@ function UnifiedLayoutContent({
     }
   }, [startTime]);
 
+  useEffect(() => {
+    if (isMountedRef.current) {
+      localStorage.setItem('conciously_breakGoal', breakGoal.toString());
+    }
+  }, [breakGoal]);
+
   // Welcome animation logic
   useEffect(() => {
     if (localShowWelcome) {
@@ -278,9 +309,31 @@ function UnifiedLayoutContent({
     };
   }, [isRunning, startTime, initialTime]);
 
+  // Initialize timer state when component mounts or when switching tabs
+  useEffect(() => {
+    if (isRunning && startTime && initialTime && !timerSyncedRef.current) {
+      const now = Date.now();
+      const elapsed = Math.floor((now - startTime) / 1000);
+      const calculatedTime = Math.max(0, initialTime - elapsed);
+      
+      // Only update if the calculated time is different from current time
+      // This ensures smooth transitions when switching tabs
+      if (calculatedTime !== time && calculatedTime >= 0) {
+        setTime(calculatedTime);
+      }
+    }
+    // Reset the sync flag after initialization
+    timerSyncedRef.current = false;
+  }, [isRunning, startTime, initialTime]); // Removed 'time' from dependencies to prevent loops
+
   // Handle timer completion
   useEffect(() => {
     if (time === 0 && !isRunning) {
+      // Complete the current session before switching modes
+      if (isTracking) {
+        completeSession();
+      }
+      
       // Handle timer completion
       if (mode === "FOCUS") {
         // Switch to break mode when focus timer completes
@@ -289,8 +342,8 @@ function UnifiedLayoutContent({
         setIsRunning(false);
         setElapsedTime(0);
         setPlaybackPosition(0);
-        setTime(5 * 60);
-        setInitialTime(5 * 60);
+        setTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
+        setInitialTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
         setStartTime(Date.now());
         setSelectedBreak(null);
         setSelectedMediaType(null);
@@ -309,8 +362,8 @@ function UnifiedLayoutContent({
         setIsRunning(false);
         setElapsedTime(0);
         setPlaybackPosition(0);
-        setTime(25 * 60);
-        setInitialTime(25 * 60);
+        setTime(25 * 60); // Default focus time
+        setInitialTime(25 * 60); // Default focus time
         setStartTime(Date.now());
         setSelectedBreak(null);
         setSelectedMediaType(null);
@@ -324,7 +377,7 @@ function UnifiedLayoutContent({
         }
       }
     }
-  }, [time, isRunning, mode, localShowWelcome]);
+  }, [time, isRunning, mode, localShowWelcome, isTracking, completeSession, breakGoal]);
 
   const handleStartFocusMode = () => {
     onboardingUtils.markWelcomeShown();
@@ -383,15 +436,16 @@ function UnifiedLayoutContent({
     setShowBreakLibrary(false);
     setShowTimer(true);
     setMode("BREAK");
-    setTime(breakItem.duration * 60);
-    setInitialTime(breakItem.duration * 60);
+    // Use consistent break goal instead of break duration
+    setTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
+    setInitialTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
     setStartTime(Date.now());
   };
 
   const shouldCollapseBreakLibrary = localActiveMenu !== null && localActiveMenu !== "focusStats";
 
   // Timer handlers
-  const handlePlayPauseClick = async () => {
+  const handlePlayPauseClick = () => {
     if (!selectedBreak && mode === "BREAK") {
       setShowBreakLibrary(true);
       setShowTimer(false);
@@ -402,16 +456,12 @@ function UnifiedLayoutContent({
       // Check if we should start a new session
       if (!isTracking) {
         // Starting focus session
-        try {
-          const currentTask = getCurrentTask();
-          const goalMinutes = Math.round(time / 60);
-          await startFocusSession(goalMinutes, currentTask?.id);
-          setStartTime(Date.now());
-          setIsRunning(true);
-          setIsFocused(true);
-        } catch (err) {
-          console.error('Failed to start focus session:', err);
-        }
+        const currentTask = getCurrentTask();
+        const goalMinutes = Math.round(time / 60);
+        startFocusSession(goalMinutes, currentTask?.id);
+        setStartTime(Date.now());
+        setIsRunning(true);
+        setIsFocused(true);
       } else if (session.status === 'active') {
         // Pausing focus session
         pauseSession();
@@ -434,14 +484,24 @@ function UnifiedLayoutContent({
           setIsRunning(true);
         } else {
           // Start break session
-          try {
-            const breakDuration = selectedBreak ? selectedBreak.duration * 60 : 5 * 60;
-            await startBreakSession(breakDuration, selectedBreak?.category as any || 'Other');
-            setStartTime(Date.now());
-            setIsRunning(true);
-          } catch (err) {
-            console.error('Failed to start break session:', err);
-          }
+          const breakDuration = selectedBreak ? selectedBreak.duration * 60 : 5 * 60;
+          
+          // Map break types from break library to break stats
+          const breakTypeMap: Record<string, string> = {
+            'Physical': 'Movement',
+            'Mindfulness': 'Mindfulness',
+            'Creative': 'Creative',
+            'Reset': 'Reset'
+          };
+          
+          const mappedBreakType = selectedBreak?.breakType 
+            ? (breakTypeMap[selectedBreak.breakType] as any || 'Other')
+            : 'Other';
+            
+          // Use consistent break goal instead of break duration
+          startBreakSession(breakGoal, mappedBreakType, 'timer');
+          setStartTime(Date.now());
+          setIsRunning(true);
         }
       }
     }
@@ -451,11 +511,8 @@ function UnifiedLayoutContent({
 
   const handleStop = async () => {
     if (isTracking) {
-      if (elapsedTime >= 60) {
-        await completeSession();
-      } else {
-        await interruptSession();
-      }
+      // Always interrupt when stop button is pressed
+      await interruptSession();
     }
     
     setIsRunning(false);
@@ -468,7 +525,12 @@ function UnifiedLayoutContent({
     setTime(prev => prev + 2 * 60); // Add 2 minutes
   };
 
-  const handleModeChange = (newMode: "FOCUS" | "BREAK") => {
+  const handleModeChange = async (newMode: "FOCUS" | "BREAK") => {
+    // Always interrupt any active session before switching modes
+    if (isTracking) {
+      await interruptSession();
+    }
+
     const wasOnWelcome = localShowWelcome;
     setMode(newMode);
     setIsRunning(false);
@@ -484,8 +546,8 @@ function UnifiedLayoutContent({
       setShowBreakLibrary(false);
       setShowTimer(true);
     } else {
-      setTime(5 * 60); // Default break time
-      setInitialTime(5 * 60);
+      setTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
+      setInitialTime(breakGoal * 60); // Use breakGoal (convert minutes to seconds)
       setStartTime(Date.now());
       setShowBreakLibrary(true);
       setShowTimer(false);
@@ -519,7 +581,12 @@ function UnifiedLayoutContent({
 
   // Audio/video handlers removed - no longer needed
 
-  const handlePlayerStop = () => {
+  const handlePlayerStop = async () => {
+    if (isTracking) {
+      // Always interrupt when stop button is pressed
+      await interruptSession();
+    }
+    
     setIsRunning(false);
     setElapsedTime(0);
     setPlaybackPosition(0);
@@ -555,7 +622,12 @@ function UnifiedLayoutContent({
     }
   };
 
-  const handleExitToWelcome = () => {
+  const handleExitToWelcome = async () => {
+    // Always interrupt any active session before exiting
+    if (isTracking) {
+      await interruptSession();
+    }
+
     setIsRunning(false);
     setLocalShowWelcome(true);
     setShowWelcome(true); // Inform parent
@@ -687,6 +759,7 @@ function UnifiedLayoutContent({
               selectedBreak={selectedBreak}
               shouldCollapse={shouldCollapseBreakLibrary}
               onDirectMediaPlay={handleDirectMediaPlay}
+              breakGoal={breakGoal}
             />
           )}
         </div>
@@ -752,7 +825,7 @@ function UnifiedLayoutContent({
       />
       <CompactSettingsMenu
         isOpen={localActiveMenu === "compactSettings"}
-        onClose={() => setLocalActiveMenu(null)}
+        onClose={closeAllMenus}
         isMinimized={isSettingsMinimized}
         onToggleMinimize={() => setIsSettingsMinimized(!isSettingsMinimized)}
         soundscapes={[]}
@@ -760,6 +833,8 @@ function UnifiedLayoutContent({
         onSoundscapeChange={() => {}}
         currentTheme={theme.currentTheme}
         onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
+        breakGoal={breakGoal}
+        onBreakGoalChange={setBreakGoal}
         buttonRef={compactSettingsButtonRef}
       />
               <TaskManager isOpen={localActiveMenu === "taskManager"} onClose={() => setLocalActiveMenu(null)} buttonRef={taskManagerButtonRef} />

@@ -3,6 +3,7 @@ import { Play, Pause, Volume2, Square, X } from "lucide-react"
 import { Break as BreakType } from "../break-library/break-library"
 import { useLightDarkMode } from "../../context/light-dark-context"
 import { BreakStatsService } from "../../services/BreakStatsService"
+import { useSessionTracking } from "../../hooks/use-session-tracking"
 
 export interface AudioPlayerProps {
   breakItem: BreakType & { audio_url?: string }
@@ -14,6 +15,7 @@ export interface AudioPlayerProps {
   isActuallyPlaying?: boolean
   mini?: boolean
   onDirectMediaPlay?: (breakItem: BreakType, mediaType: 'audio' | 'video') => void
+  breakGoal?: number // Break goal in minutes
 }
 
 const AudioPlayer: React.FC<AudioPlayerProps> = ({ 
@@ -24,10 +26,12 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   currentPosition = 0,
   isActuallyPlaying = false,
   mini = false,
-  onDirectMediaPlay
+  onDirectMediaPlay,
+  breakGoal = 300 // Default to 300 minutes (5 hours) if not provided
 }) => {
   const theme = useLightDarkMode();
   const breakStatsService = BreakStatsService.getInstance();
+  const { startBreakSession, completeSession, interruptSession } = useSessionTracking();
   
   // Debug: Log the break item to see what audio URL is available
   console.log('Audio Player - Break Item:', breakItem);
@@ -127,31 +131,6 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
     };
   }, [isPlaying, pauseStartTime]);
 
-  // Record break stats
-  const recordBreakStats = async (action: string, duration?: number) => {
-    if (statsRecorded) return;
-    
-    try {
-      const actualDuration = duration || totalPlayTime;
-      const breakType = breakItem.category as any || 'Other';
-      
-      await breakStatsService.trackBreakSession(
-        actualDuration,
-        breakType,
-        'completed',
-        {
-          breakGoal: breakItem.duration,
-          notes: `Audio player - ${action}. Play time: ${totalPlayTime}s, Pause time: ${totalPauseTime}s, Total duration: ${actualDuration}s`
-        }
-      );
-      
-      setStatsRecorded(true);
-      console.log('Break stats recorded:', { action, duration: actualDuration, breakType });
-    } catch (error) {
-      console.error('Failed to record break stats:', error);
-    }
-  };
-
   // Fast forward 10s
   const handleFastForward = () => {
     const audio = audioRef.current;
@@ -178,10 +157,8 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
     setHasStarted(false);
     
-    // Record stats for stop action
-    if (sessionStartTime && !statsRecorded) {
-      recordBreakStats('stopped', totalPlayTime);
-    }
+    // Interrupt the session
+    interruptSession();
     
     // Reset stats tracking
     setSessionStartTime(null);
@@ -198,7 +175,21 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
     if (!isPlaying) {
       // Start playing
       if (!hasStarted) {
-        // First time starting
+        // First time starting - start break session
+        // Map break types from break library to break stats
+        const breakTypeMap: Record<string, string> = {
+          'Physical': 'Movement',
+          'Mindfulness': 'Mindfulness',
+          'Creative': 'Creative',
+          'Reset': 'Reset'
+        };
+        
+        const mappedBreakType = breakItem.breakType 
+          ? (breakTypeMap[breakItem.breakType] as any || 'Other')
+          : 'Other';
+        
+        startBreakSession(breakGoal, mappedBreakType, 'audio');
+        
         onPlay();
         setHasStarted(true);
         setSessionStartTime(new Date());

@@ -21,6 +21,7 @@ interface BreakLibraryProps {
   selectedBreak?: Break | null;
   shouldCollapse?: boolean;
   onDirectMediaPlay?: (breakItem: Break, mediaType: 'audio' | 'video') => void;
+  breakGoal?: number; // Break goal in minutes
 }
 
 const BreakLibrary: React.FC<BreakLibraryProps> = ({
@@ -29,7 +30,8 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   onBreakSelect,
   selectedBreak,
   shouldCollapse = false,
-  onDirectMediaPlay
+  onDirectMediaPlay,
+  breakGoal = 300 // Default to 300 minutes (5 hours) if not provided
 }) => {
   // Set currentIndex to 0 by default
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -236,6 +238,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
             onMinimize={handleCloseAudioPlayer}
             isActuallyPlaying={isPlaying}
             onDirectMediaPlay={onDirectMediaPlay}
+            breakGoal={breakGoal}
           />
         </div>
       ) : showVideoPlayer ? (
@@ -254,6 +257,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
             onMinimize={handleCloseVideoPlayer}
             isActuallyPlaying={isPlaying}
             onDirectMediaPlay={onDirectMediaPlay}
+            breakGoal={breakGoal}
           />
         </div>
       ) : (

@@ -34,7 +34,11 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
   // Load analytics data when component opens or range changes
   useEffect(() => {
     if (isOpen) {
-      loadAnalytics();
+      // Force fresh data load every time the component opens
+      const loadFreshData = async () => {
+        await loadAnalytics();
+      };
+      loadFreshData();
     }
   }, [isOpen, selectedRange]);
 
@@ -53,6 +57,9 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
       };
       
       const timeRange = timeRangeMap[selectedRange] || 'last7days';
+      
+      // Add cache-busting parameter to ensure fresh data
+      const cacheBuster = Date.now();
       const data = await focusStatsService.getAnalytics(timeRange);
       setAnalytics(data);
       

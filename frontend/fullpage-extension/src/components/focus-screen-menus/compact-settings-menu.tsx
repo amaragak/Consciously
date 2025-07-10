@@ -13,6 +13,8 @@ interface CompactSettingsMenuProps {
   onSoundscapeChange: (soundscape: string) => void
   currentTheme: string
   onThemeChange: (theme: string) => void
+  breakGoal: number
+  onBreakGoalChange: (goal: number) => void
   buttonRef?: React.RefObject<HTMLElement>
 }
 
@@ -118,22 +120,128 @@ function ThemeHeaderControls() {
   );
 }
 
+function BreakGoalSettings({ breakGoal, onBreakGoalChange }: {
+  breakGoal: number
+  onBreakGoalChange: (goal: number) => void
+}) {
+  const { textColor, subCardColor, selectedColor, selectedBorderColor, selectedTextColor } = useLightDarkMode();
+
+  const formatTime = (minutes: number) => {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    if (hours === 0) return `${mins}m`;
+    if (mins === 0) return `${hours}h`;
+    return `${hours}h ${mins}m`;
+  };
+
+  const goalOptions = [30, 60, 90, 120, 180, 240, 300, 360]; // 30min to 6h
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className="text-sm font-medium mb-3" style={{ color: textColor }}>
+          Daily Break Goal
+        </h3>
+        <p className="text-xs mb-4" style={{ color: textColor }}>
+          Set your daily break goal. This will be used consistently across all break sessions.
+        </p>
+      </div>
+      
+      <div className="grid grid-cols-2 gap-2">
+        {goalOptions.map((goal) => (
+          <button
+            key={goal}
+            onClick={() => onBreakGoalChange(goal)}
+            className="flex items-center justify-center px-3 py-2 rounded-lg text-sm font-medium transition-colors"
+            style={{
+              backgroundColor: breakGoal === goal ? selectedColor : subCardColor,
+              color: breakGoal === goal ? selectedTextColor : textColor,
+              border: breakGoal === goal ? `1px solid ${selectedBorderColor}` : 'none'
+            }}
+          >
+            {formatTime(goal)}
+          </button>
+        ))}
+      </div>
+      
+      <div className="text-xs text-center" style={{ color: textColor }}>
+        Current goal: {formatTime(breakGoal)}
+      </div>
+    </div>
+  );
+}
+
 export default function CompactSettingsMenu({
   isOpen,
   onClose,
   currentTheme,
   onThemeChange,
+  breakGoal,
+  onBreakGoalChange,
   buttonRef,
 }: CompactSettingsMenuProps) {
-  if (!isOpen) return null
+  const [activeTab, setActiveTab] = useState<'theme' | 'break'>('theme');
+  const { textColor, subCardColor, selectedColor, selectedBorderColor, selectedTextColor } = useLightDarkMode();
+
+  if (!isOpen) return null;
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'theme':
+        return <BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />;
+      case 'break':
+        return <BreakGoalSettings breakGoal={breakGoal} onBreakGoalChange={onBreakGoalChange} />;
+      default:
+        return <BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />;
+    }
+  };
+
+  const renderHeaderControls = () => {
+    switch (activeTab) {
+      case 'theme':
+        return <ThemeHeaderControls />;
+      case 'break':
+        return null;
+      default:
+        return <ThemeHeaderControls />;
+    }
+  };
 
   return (
     <Menu
       isOpen={isOpen}
       onClose={onClose}
-      title="Theme"
-      content={<BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />}
-      headerControls={<ThemeHeaderControls />}
+      title={
+        <div className="flex items-center gap-4">
+          <span>Settings</span>
+          <div className="flex gap-1">
+            <button
+              onClick={() => setActiveTab('theme')}
+              className="px-2 py-1 text-xs rounded transition-colors"
+              style={{
+                backgroundColor: activeTab === 'theme' ? selectedColor : 'transparent',
+                color: activeTab === 'theme' ? selectedTextColor : textColor,
+                border: activeTab === 'theme' ? `1px solid ${selectedBorderColor}` : 'none'
+              }}
+            >
+              Theme
+            </button>
+            <button
+              onClick={() => setActiveTab('break')}
+              className="px-2 py-1 text-xs rounded transition-colors"
+              style={{
+                backgroundColor: activeTab === 'break' ? selectedColor : 'transparent',
+                color: activeTab === 'break' ? selectedTextColor : textColor,
+                border: activeTab === 'break' ? `1px solid ${selectedBorderColor}` : 'none'
+              }}
+            >
+              Break
+            </button>
+          </div>
+        </div>
+      }
+      content={renderContent()}
+      headerControls={renderHeaderControls()}
       fixedWidth={true}
       buttonRef={buttonRef}
       position="bottom-left"

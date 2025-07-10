@@ -139,7 +139,8 @@ export class FocusStatsService {
   async getAnalytics(timeRange: 'last7days' | 'last14days' | 'last30days' = 'last7days'): Promise<FocusAnalytics> {
     try {
       const headers = await this.getAuthHeaders();
-      const response = await fetch(ServiceUtils.buildUrl(`/focusstats?analytics=true&timeRange=${timeRange}`), {
+      const cacheBuster = Date.now();
+      const response = await fetch(ServiceUtils.buildUrl(`/focusstats?analytics=true&timeRange=${timeRange}&_t=${cacheBuster}`), {
         method: 'GET',
         headers
       });
