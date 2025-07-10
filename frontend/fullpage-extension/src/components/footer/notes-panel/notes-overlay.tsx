@@ -2,18 +2,24 @@ import { useRef, useEffect } from "react"
 import { X, Plus } from "lucide-react"
 import NotesPanel, { type NotesPanelRef } from "./notes-panel"
 import { useLightDarkMode } from '@/context/light-dark-context'
+import { useAppSelector, useAppDispatch } from '../../../store/hooks'
+import { setActiveMenu } from '../../../store/slices/pageSlice'
 
 interface NotesOverlayProps {
-  isOpen: boolean
-  onClose: () => void
   buttonRef?: React.RefObject<HTMLElement>
 }
 
-export default function NotesOverlay({ isOpen, onClose, buttonRef }: NotesOverlayProps) {
+export default function NotesOverlay({ buttonRef }: NotesOverlayProps) {
+  const dispatch = useAppDispatch();
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'notes');
   const notesPanelRef = useRef<NotesPanelRef>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
   const { cardColor, textColor, borderColor, scrollBarColor } = useLightDarkMode()
+
+  const handleClose = () => {
+    dispatch(setActiveMenu(null));
+  };
 
   // Click outside to close functionality
   useEffect(() => {
@@ -30,7 +36,7 @@ export default function NotesOverlay({ isOpen, onClose, buttonRef }: NotesOverla
         !buttonRef?.current?.contains(mouseDownTargetRef.current as Node) &&
         !buttonRef?.current?.contains(event.target as Node)
       ) {
-        onClose()
+        handleClose()
       }
       mouseDownTargetRef.current = null
     }
@@ -43,7 +49,7 @@ export default function NotesOverlay({ isOpen, onClose, buttonRef }: NotesOverla
         document.removeEventListener("mouseup", handleMouseUp)
       }
     }
-  }, [isOpen, onClose, buttonRef])
+  }, [isOpen, buttonRef])
 
   if (!isOpen) return null
 
@@ -96,7 +102,7 @@ export default function NotesOverlay({ isOpen, onClose, buttonRef }: NotesOverla
               </button>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-600 rounded-md transition-colors">
+          <button onClick={handleClose} className="p-1 text-gray-400 hover:text-gray-600 rounded-md transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>

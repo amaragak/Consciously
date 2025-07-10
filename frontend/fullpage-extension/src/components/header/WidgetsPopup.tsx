@@ -3,21 +3,22 @@ import { Menu } from '../ui/menu';
 import WidgetDashboard from './widgets/widget-dashboard';
 
 interface WidgetsPopupProps {
-  isOpen: boolean;
-  onClose: () => void;
   buttonRef?: React.RefObject<HTMLElement>;
-  widgetPanelTitle: string;
+  widgetPanelTitle?: string;
 }
 
-const WidgetsPopup: React.FC<WidgetsPopupProps> = ({ isOpen, onClose, buttonRef, widgetPanelTitle }) => (
-  <Menu
-    isOpen={isOpen}
-    onClose={onClose}
-    title={widgetPanelTitle}
-    content={<WidgetDashboard onClose={onClose} />}
-    buttonRef={buttonRef}
-    customWidth="640px"
-  />
-);
-
-export default WidgetsPopup; 
+export default function WidgetsPopup({
+  buttonRef,
+  widgetPanelTitle = "Widgets"
+}: WidgetsPopupProps) {
+  return (
+    <Menu
+      id="widgets"
+      title={widgetPanelTitle}
+      content={<WidgetDashboard />}
+      position="top-left"
+      buttonRef={buttonRef}
+      customWidth="640px"
+    />
+  );
+} 

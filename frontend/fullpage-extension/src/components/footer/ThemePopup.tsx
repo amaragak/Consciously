@@ -1,22 +1,9 @@
 import React, { useState } from 'react';
 import { themes, themeCategories, ThemeType } from '../../hooks/useTheme';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppSelector, useAppDispatch } from '../../store/hooks';
+import { setActiveMenu } from '../../store/slices/pageSlice';
 import { Menu } from '../ui/menu';
-
-interface ThemePopupProps {
-  isOpen: boolean
-  onClose: () => void
-  isMinimized: boolean
-  onToggleMinimize: () => void
-  soundscapes: any[]
-  selectedSoundscape: string
-  onSoundscapeChange: (soundscape: string) => void
-  currentTheme: string
-  onThemeChange: (theme: string) => void
-  breakGoal: number
-  onBreakGoalChange: (goal: number) => void
-  buttonRef?: React.RefObject<HTMLElement>
-}
 
 function BackgroundImageMenu({ currentTheme, onThemeChange }: { 
   currentTheme: string
@@ -171,28 +158,27 @@ function BreakGoalSettings({ breakGoal, onBreakGoalChange }: {
   );
 }
 
-export default function ThemePopup({
-  isOpen,
-  onClose,
-  currentTheme,
-  onThemeChange,
-  breakGoal,
-  onBreakGoalChange,
-  buttonRef,
-}: ThemePopupProps) {
+interface ThemePopupProps {
+  buttonRef?: React.RefObject<HTMLElement>;
+}
+
+export default function ThemePopup(props: ThemePopupProps) {
   const [activeTab, setActiveTab] = useState<'theme' | 'break'>('theme');
   const { textColor, subCardColor, selectedColor, selectedBorderColor, selectedTextColor } = useLightDarkMode();
+  const dispatch = useAppDispatch();
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'theme');
+  const { buttonRef } = props;
 
   if (!isOpen) return null;
 
   const renderContent = () => {
     switch (activeTab) {
       case 'theme':
-        return <BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />;
+        return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
       case 'break':
-        return <BreakGoalSettings breakGoal={breakGoal} onBreakGoalChange={onBreakGoalChange} />;
+        return <BreakGoalSettings breakGoal={30} onBreakGoalChange={() => {}} />;
       default:
-        return <BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />;
+        return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
     }
   };
 
@@ -209,14 +195,13 @@ export default function ThemePopup({
 
   return (
     <Menu
-      isOpen={isOpen}
-      onClose={onClose}
+      id="theme"
       title={<span>Themes</span>}
-      content={<BackgroundImageMenu currentTheme={currentTheme} onThemeChange={onThemeChange} />}
+      content={<BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />}
       headerControls={<ThemeHeaderControls />}
       fixedWidth={true}
-      buttonRef={buttonRef}
       position="bottom-left"
+      buttonRef={buttonRef}
     />
   );
 } 

@@ -18,6 +18,8 @@ import { TasksService, Task as ServiceTask, Subtask as ServiceSubtask } from '..
 import { FocusStatsService } from '../../../services/FocusStatsService'
 import { BreakStatsService } from '../../../services/BreakStatsService'
 import { useLightDarkMode } from '../../../context/light-dark-context'
+import { useAppSelector, useAppDispatch } from '../../../store/hooks'
+import { setActiveMenu } from '../../../store/slices/pageSlice'
 import ReactDOM from 'react-dom'
 
 // Type definitions
@@ -206,12 +208,12 @@ const restoreCaretPosition = (element: HTMLElement, position: number | null) => 
 }
 
 interface TaskManagerProps {
-  isOpen: boolean
-  onClose: () => void
   buttonRef?: React.RefObject<HTMLElement>
 }
 
-const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef }) => {
+const TaskManager: React.FC<TaskManagerProps> = ({ buttonRef }) => {
+  const dispatch = useAppDispatch();
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'task-manager');
   const { light, textColor, cardColor, borderColor, textSecondaryColor, sideBarColor, subCardColor } = useLightDarkMode()
   const [allTasks, setAllTasks] = useState<Task[]>([])
   const menuRef = useRef<HTMLDivElement>(null)
@@ -509,7 +511,7 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
         !buttonRef?.current?.contains(mouseDownTargetRef.current as Node) &&
         !buttonRef?.current?.contains(event.target as Node)
       ) {
-        onClose()
+        dispatch(setActiveMenu(null));
       }
       mouseDownTargetRef.current = null
     }
@@ -522,7 +524,7 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
         document.removeEventListener("mouseup", handleMouseUp)
       }
     }
-  }, [isOpen, onClose, buttonRef])
+  }, [isOpen, dispatch, buttonRef])
 
   if (!isOpen) return null
 
@@ -1647,7 +1649,7 @@ const TaskManager: React.FC<TaskManagerProps> = ({ isOpen, onClose, buttonRef })
             </h2>
             <div className="flex items-center gap-2">
               <button 
-                onClick={onClose} 
+                onClick={() => dispatch(setActiveMenu(null))} 
                 style={{ color: textSecondaryColor }}
                 className="p-1 hover:opacity-80 rounded-md transition-colors"
               >

@@ -107,18 +107,8 @@ export default function Header({
 
       {/* Top Right Menu Buttons */}
       <div className="fixed top-6 right-6 z-50 flex gap-4">
-        <CalendarButton
-          isOpen={showCalendar}
-          onOpen={onToggleCalendar}
-          onClose={onCloseCalendar}
-          buttonRef={calendarButtonRef}
-        />
-        <FocusStatsButton
-          isOpen={activeMenu === "focusStats"}
-          onOpen={() => onOpenMenu("focusStats")}
-          onClose={onCloseMenu}
-          buttonRef={focusStatsButtonRef}
-        />
+        <CalendarButton />
+        <FocusStatsButton />
         
         {/* Logout Button */}
         <MenuButton
@@ -131,7 +121,7 @@ export default function Header({
           }}
           icon={<LogOut className="w-6 h-6" />}
           tooltip="Logout"
-          tooltipPosition="top"
+          tooltipPosition="bottom"
           className="p-4"
         />
       </div>

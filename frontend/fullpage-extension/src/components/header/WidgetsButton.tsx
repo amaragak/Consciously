@@ -1,23 +1,15 @@
-import React, { useRef, useState } from 'react';
-import MenuButton from '../ui/menu-button';
+import React, { forwardRef, useRef } from 'react';
+import MenuButtonWithPopup from '../ui/menu-button-with-popup';
 import WidgetsPopup from './WidgetsPopup';
 
-interface WidgetsButtonProps {
-  widgetPanelTitle?: string;
-}
-
-const WidgetsButton = ({ widgetPanelTitle = "Widgets" }: WidgetsButtonProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  
-  const handleOpen = () => setIsOpen(true);
-  const handleClose = () => setIsOpen(false);
+const WidgetsButton = () => {
+  const ref = useRef<HTMLButtonElement>(null);
   
   return (
     <>
-      <MenuButton
-        ref={buttonRef}
-        onClick={handleOpen}
+      <MenuButtonWithPopup
+        ref={ref}
+        id="widgets"
         icon={
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -29,18 +21,14 @@ const WidgetsButton = ({ widgetPanelTitle = "Widgets" }: WidgetsButtonProps) => 
           </svg>
         }
         tooltip="Widgets"
-        isActive={isOpen}
-        tooltipPosition="top"
+        tooltipPosition='bottom'
         className="p-4"
       />
-      <WidgetsPopup
-        isOpen={isOpen}
-        onClose={handleClose}
-        buttonRef={buttonRef}
-        widgetPanelTitle={widgetPanelTitle}
-      />
+      <WidgetsPopup buttonRef={ref}/>
     </>
   );
-};
+}
+
+WidgetsButton.displayName = 'WidgetsButton';
 
 export default WidgetsButton; 

@@ -3,14 +3,13 @@ import { ChevronDown, ChevronLeft, ChevronRight, BarChart3, CheckCircle, Timer, 
 import { BreakStatsService, BreakAnalytics, DailyBreakStats } from '../../services/BreakStatsService';
 import { Menu } from '../ui/menu';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppSelector } from '@/store/hooks';
 
 interface BreakStatsCompactProps {
-  isOpen: boolean
-  onClose: () => void
   buttonRef?: React.RefObject<HTMLElement>
 }
 
-const BreakStatsCompact = ({ isOpen, onClose, buttonRef }: BreakStatsCompactProps) => {
+const BreakStatsCompact = ({ buttonRef }: BreakStatsCompactProps) => {
   const { textColor, subCardColor } = useLightDarkMode();
   const [currentView, setCurrentView] = useState('stats');
   const [selectedRange, setSelectedRange] = useState('Last 7 days');
@@ -23,6 +22,7 @@ const BreakStatsCompact = ({ isOpen, onClose, buttonRef }: BreakStatsCompactProp
     minutes: 90, 
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] 
   });
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'break-stats');
 
   // Real analytics data state
   const [analytics, setAnalytics] = useState<BreakAnalytics | null>(null);
@@ -585,11 +585,11 @@ const BreakStatsCompact = ({ isOpen, onClose, buttonRef }: BreakStatsCompactProp
 
   return (
     <Menu
-      isOpen={isOpen}
-      onClose={onClose}
+      id="break-stats"
       title="Break Stats"
       content={getContent()}
       buttonRef={buttonRef}
+      position='top-right'
     />
   );
 };

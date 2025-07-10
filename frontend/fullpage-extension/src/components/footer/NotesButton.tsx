@@ -1,18 +1,15 @@
-import React, { forwardRef, useState } from 'react';
-import MenuButton from '../ui/menu-button';
+import React, { forwardRef, useRef } from 'react';
+import MenuButtonWithPopup from '../ui/menu-button-with-popup';
 import NotesOverlay from './notes-panel/notes-overlay';
 
-const NotesButton = forwardRef<HTMLButtonElement>((props, ref) => {
-  const [isOpen, setIsOpen] = useState(false);
-  
-  const handleOpen = () => setIsOpen(true);
-  const handleClose = () => setIsOpen(false);
-  
+const NotesButton = () => {
+  const ref = useRef<HTMLButtonElement>(null);
+
   return (
     <>
-      <MenuButton
+      <MenuButtonWithPopup
+        id="notes"
         ref={ref}
-        onClick={handleOpen}
         icon={
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -24,18 +21,13 @@ const NotesButton = forwardRef<HTMLButtonElement>((props, ref) => {
           </svg>
         }
         tooltip="Notes"
-        isActive={isOpen}
         tooltipPosition="top"
         className="p-4"
       />
-      <NotesOverlay
-        isOpen={isOpen}
-        onClose={handleClose}
-        buttonRef={ref as React.RefObject<HTMLElement>}
-      />
+      <NotesOverlay buttonRef={ref}/>
     </>
   );
-});
+}
 
 NotesButton.displayName = 'NotesButton';
 

@@ -2,16 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Settings, ArrowLeft, Trash2 } from 'lucide-react';
 import { useTabStash } from '../../hooks/useTabStash';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppSelector } from '../../store/hooks';
 
-interface TabStashMenuProps {
-  isOpen: boolean
-  onClose: () => void
-}
-
-export default function TabStashMenu({ isOpen, onClose }: TabStashMenuProps) {
+export default function TabStashMenu() {
   const tabStash = useTabStash();
   const [showHistory, setShowHistory] = useState(false);
   const { subCardColor, textColor } = useLightDarkMode();
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'tab-stash');
 
   // Load data when the menu opens
   useEffect(() => {

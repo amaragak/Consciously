@@ -1,28 +1,15 @@
-import React, { useRef, useState } from 'react';
-import MenuButton from '../ui/menu-button';
+import React, { useRef } from 'react';
+import MenuButtonWithPopup from '../ui/menu-button-with-popup';
 import ThemePopup from './ThemePopup';
-import { useTheme } from '../../hooks/useTheme';
 
-interface ThemeButtonProps {
-  breakGoal: number;
-  onBreakGoalChange: (goal: number) => void;
-}
+const ThemeButton = () => {
+  const ref = useRef<HTMLButtonElement>(null);
 
-const ThemeButton = ({ breakGoal, onBreakGoalChange }: ThemeButtonProps) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
-  const theme = useTheme();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  
-  const handleOpen = () => setIsOpen(true);
-  const handleClose = () => setIsOpen(false);
-  const handleToggleMinimize = () => setIsMinimized(!isMinimized);
-  
   return (
     <>
-      <MenuButton
-        ref={buttonRef}
-        onClick={handleOpen}
+      <MenuButtonWithPopup
+        ref={ref}
+        id="theme"
         icon={
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -34,24 +21,10 @@ const ThemeButton = ({ breakGoal, onBreakGoalChange }: ThemeButtonProps) => {
           </svg>
         }
         tooltip="Theme Settings"
-        isActive={isOpen}
         tooltipPosition="top"
         className="p-4"
       />
-      <ThemePopup
-        isOpen={isOpen}
-        onClose={handleClose}
-        isMinimized={isMinimized}
-        onToggleMinimize={handleToggleMinimize}
-        soundscapes={[]}
-        selectedSoundscape=""
-        onSoundscapeChange={() => {}}
-        currentTheme={theme.currentTheme}
-        onThemeChange={(newTheme: string) => theme.changeTheme(newTheme as any)}
-        breakGoal={breakGoal}
-        onBreakGoalChange={onBreakGoalChange}
-        buttonRef={buttonRef}
-      />
+      <ThemePopup buttonRef={ref} />
     </>
   );
 };

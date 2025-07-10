@@ -2,18 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Pencil, Trash, Plus, X, Shield } from 'lucide-react';
 import { useSiteBlocker } from '../../hooks/useSiteBlocker';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppSelector } from '../../store/hooks';
 
-interface SiteBlockerMenuProps {
-  isOpen: boolean
-  onClose: () => void
-}
-
-export default function SiteBlockerMenu({ isOpen, onClose }: SiteBlockerMenuProps) {
+export default function SiteBlockerMenu() {
   const siteBlocker = useSiteBlocker();
   const [activeTab, setActiveTab] = useState('blocker');
   const [newSite, setNewSite] = useState('');
   const [showAddInput, setShowAddInput] = useState(false);
   const { textColor, subCardColor, cardColor } = useLightDarkMode();
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'site-blocker');
 
   // Apply blocking rules to existing tabs when menu opens
   useEffect(() => {

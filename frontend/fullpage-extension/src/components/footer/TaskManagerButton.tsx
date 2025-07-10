@@ -1,18 +1,15 @@
-import React, { forwardRef, useState } from 'react';
-import MenuButton from '../ui/menu-button';
+import React, { forwardRef, useRef } from 'react';
+import MenuButtonWithPopup from '../ui/menu-button-with-popup';
 import TaskManager from './task-panel/task-manager';
 
-const TaskManagerButton = forwardRef<HTMLButtonElement>((props, ref) => {
-  const [isOpen, setIsOpen] = useState(false);
-  
-  const handleOpen = () => setIsOpen(true);
-  const handleClose = () => setIsOpen(false);
-  
+const TaskManagerButton = () => {
+  const ref = useRef<HTMLButtonElement>(null);
+
   return (
     <>
-      <MenuButton
+      <MenuButtonWithPopup
         ref={ref}
-        onClick={handleOpen}
+        id="task-manager"
         icon={
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -24,18 +21,13 @@ const TaskManagerButton = forwardRef<HTMLButtonElement>((props, ref) => {
           </svg>
         }
         tooltip="Task Manager"
-        isActive={isOpen}
         tooltipPosition="top"
         className="p-4"
       />
-      <TaskManager
-        isOpen={isOpen}
-        onClose={handleClose}
-        buttonRef={ref as React.RefObject<HTMLElement>}
-      />
+      <TaskManager buttonRef={ref}/>
     </>
   );
-});
+}
 
 TaskManagerButton.displayName = 'TaskManagerButton';
 

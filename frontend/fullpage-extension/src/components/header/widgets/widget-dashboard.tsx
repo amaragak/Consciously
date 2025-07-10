@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { useLightDarkMode } from '../../../context/light-dark-context';
+import { useAppDispatch } from '../../../store/hooks';
+import { setActiveMenu } from '../../../store/slices/pageSlice';
 import NetworkWidget from './network-widget';
 import WeatherWidget from './weather-widget';
 import ClipboardWidget from './clipboard-widget';
 import { Wifi, Cloud, ClipboardList, ArrowLeft } from 'lucide-react';
-
-interface WidgetDashboardProps {
-  onClose: () => void;
-}
 
 const widgetList = [
   { key: 'Network', label: 'Network', icon: <Wifi className="w-8 h-8" /> },
@@ -15,9 +13,14 @@ const widgetList = [
   { key: 'Clipboard', label: 'Clipboard', icon: <ClipboardList className="w-8 h-8" /> },
 ];
 
-export default function WidgetDashboard({ onClose }: WidgetDashboardProps) {
+export default function WidgetDashboard() {
   const [activeWidget, setActiveWidget] = useState<string | null>(null);
+  const dispatch = useAppDispatch();
   const { textColor, menuButtonColor, menuButtonHoverColor, menuButtonBorder } = useLightDarkMode();
+
+  const handleClose = () => {
+    dispatch(setActiveMenu(null));
+  };
 
   return (
     <div>

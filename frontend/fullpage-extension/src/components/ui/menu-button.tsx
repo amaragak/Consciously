@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useRef } from 'react';
 import { Button } from './button';
 import { useLightDarkMode } from '../../context/light-dark-context';
 
@@ -30,9 +30,9 @@ const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(({
   const { menuButtonColor, menuButtonHoverColor, menuButtonBorder, selectedMenuButtonColor, menuButtonSelectedBorder } = useLightDarkMode();
 
   const tooltipClasses = tooltipPosition === 'top' 
-    ? 'absolute top-full left-1/2 transform -translate-x-1/2 mt-2'
-    : 'absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2';
-
+    ? 'absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2'
+    : 'absolute top-full left-1/2 transform -translate-x-1/2 mt-2';
+  
   return (
     <div className="relative group">
       <Button

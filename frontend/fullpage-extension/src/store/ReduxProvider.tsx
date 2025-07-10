@@ -8,12 +8,12 @@ interface ReduxProviderProps {
 }
 
 export const ReduxProvider: React.FC<ReduxProviderProps> = ({ children }) => {
-  useEffect(() => {
-    // Set up storage listener for cross-tab synchronization
-    const cleanup = createStorageListener(store);
+  // useEffect(() => {
+  //   // Set up storage listener for cross-tab synchronization
+  //   const cleanup = createStorageListener(store);
     
-    return cleanup;
-  }, []);
+  //   return cleanup;
+  // }, []);
 
   return <Provider store={store}>{children}</Provider>;
 }; 

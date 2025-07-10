@@ -1,19 +1,15 @@
-import React, { useRef, useState } from 'react';
-import MenuButton from '../ui/menu-button';
+import React, { useRef } from 'react';
+import MenuButtonWithPopup from '../ui/menu-button-with-popup';
 import SoundscapesPopup from './SoundscapesPopup';
 
 const SoundscapesButton = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  
-  const handleOpen = () => setIsOpen(true);
-  const handleClose = () => setIsOpen(false);
+  const ref = useRef<HTMLButtonElement>(null);
   
   return (
     <>
-      <MenuButton
-        ref={buttonRef}
-        onClick={handleOpen}
+      <MenuButtonWithPopup
+        ref={ref}
+        id="soundscapes"
         icon={
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -25,15 +21,10 @@ const SoundscapesButton = () => {
           </svg>
         }
         tooltip="Soundscapes"
-        isActive={isOpen}
         tooltipPosition="top"
         className="p-4"
       />
-      <SoundscapesPopup
-        isOpen={isOpen}
-        onClose={handleClose}
-        buttonRef={buttonRef}
-      />
+      <SoundscapesPopup buttonRef={ref} />
     </>
   );
 };

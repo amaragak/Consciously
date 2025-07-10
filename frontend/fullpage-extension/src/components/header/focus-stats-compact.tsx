@@ -3,14 +3,13 @@ import { ChevronDown, ChevronLeft, ChevronRight, BarChart3, CheckCircle, Timer, 
 import { FocusStatsService, FocusAnalytics, DailyFocusStats } from '../../services/FocusStatsService';
 import { Menu } from '../ui/menu';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppSelector } from '@/store/hooks';
 
 interface FocusStatsCompactProps {
-  isOpen: boolean
-  onClose: () => void
   buttonRef?: React.RefObject<HTMLElement>
 }
 
-const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProps) => {
+const FocusStatsCompact = ({ buttonRef }: FocusStatsCompactProps) => {
   const [currentView, setCurrentView] = useState('stats');
   const [selectedRange, setSelectedRange] = useState('Last 7 days');
   const [showDropdown, setShowDropdown] = useState(false);
@@ -23,6 +22,7 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'] 
   });
   const { textColor, subCardColor } = useLightDarkMode();
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'focus-stats');
 
   // Real analytics data state
   const [analytics, setAnalytics] = useState<FocusAnalytics | null>(null);
@@ -586,11 +586,11 @@ const FocusStatsCompact = ({ isOpen, onClose, buttonRef }: FocusStatsCompactProp
 
   return (
     <Menu
-      isOpen={isOpen}
-      onClose={onClose}
+      id="focus-stats"
       title="Focus Stats"
       content={getContent()}
       buttonRef={buttonRef}
+      position='top-right'
     />
   );
 };

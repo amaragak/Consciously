@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronLeft, X, Volume2, VolumeX } from 'lucide-react';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppSelector } from '@/store/hooks';
 
 interface SoundscapesMenuProps {
-  isOpen: boolean
-  onClose: () => void
   soundEnabled?: boolean
   activeSound?: string
   onToggleSound?: (soundName: string, soundUrl?: string) => Promise<void>
@@ -355,8 +354,6 @@ const getSoundEmoji = (soundName: string, category: string): string => {
 };
 
 const SoundscapesPanel = ({ 
-  isOpen, 
-  onClose, 
   soundEnabled = false, 
   activeSound = '', 
   onToggleSound, 
@@ -367,6 +364,7 @@ const SoundscapesPanel = ({
   const { subCardColor, selectedColor, selectedBorderColor, selectedTextColor, textColor } = useLightDarkMode();
   const mediaUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
   const soundGridRef = useRef<HTMLDivElement>(null);
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'soundscapes');
 
   console.log(activeSound);
 

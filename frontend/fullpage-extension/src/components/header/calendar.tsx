@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Menu } from '../ui/menu';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppSelector } from '@/store/hooks';
 
 interface Task {
   id: string;
@@ -24,12 +25,10 @@ interface TaskData {
 }
 
 interface CalendarProps {
-  isOpen: boolean;
-  onClose: () => void;
   buttonRef?: React.RefObject<HTMLElement>;
 }
 
-const Calendar = ({ isOpen, onClose, buttonRef }: CalendarProps) => {
+const Calendar = ({ buttonRef }: CalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date(2024, 3, 18));
   const [selectedDate, setSelectedDate] = useState<number | null>(null);
   const [isAddingTask, setIsAddingTask] = useState(false);
@@ -37,6 +36,7 @@ const Calendar = ({ isOpen, onClose, buttonRef }: CalendarProps) => {
   const [newTaskStartTime, setNewTaskStartTime] = useState('3:00 PM');
   const [newTaskEndTime, setNewTaskEndTime] = useState('4:00 PM');
   const { textColor, textSecondaryColor } = useLightDarkMode();
+  const isOpen = useAppSelector(state => state.page.activeMenu === 'calendar');
   
   const [taskData, setTaskData] = useState<TaskData>({
     '2024-04-19': [
@@ -462,9 +462,8 @@ const Calendar = ({ isOpen, onClose, buttonRef }: CalendarProps) => {
   if (!isOpen) return null;
 
   return (
-    <Menu 
-      isOpen={isOpen} 
-      onClose={onClose}
+    <Menu
+      id="calendar"
       title="Calendar"
       content={getContent()}
       buttonRef={buttonRef}
