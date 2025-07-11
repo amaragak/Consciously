@@ -26,7 +26,7 @@ interface CentralContentProps {
   onPlayerStop: () => void;
   // onCloseBreakLibrary: () => void;
   // onBreakSelect: (breakItem: Break) => void;
-  onDirectMediaPlay: (breakItem: Break, mediaType: 'audio' | 'video') => void;
+  // onDirectMediaPlay: (breakItem: Break, mediaType: 'audio' | 'video') => void;
   shouldCollapseBreakLibrary: boolean;
   showEnergyPopup: boolean;
   energyPromptType: "start" | "end";
@@ -55,7 +55,7 @@ export const CentralContent: React.FC<CentralContentProps> = ({
   onPlayerStop,
   // onCloseBreakLibrary,
   // onBreakSelect,
-  onDirectMediaPlay,
+  // onDirectMediaPlay,
   shouldCollapseBreakLibrary,
   showEnergyPopup,
   energyPromptType,
@@ -95,14 +95,7 @@ export const CentralContent: React.FC<CentralContentProps> = ({
           onPlayerStop={onPlayerStop}
         />
       ) : (
-        <BreakLibrary
-          // onToggle={onCloseBreakLibrary}
-          // onBreakSelect={onBreakSelect}
-          // selectedBreak={selectedBreak}
-          shouldCollapse={shouldCollapseBreakLibrary}
-          onDirectMediaPlay={onDirectMediaPlay}
-          breakGoal={breakGoal}
-        />
+        <BreakLibrary />
       )}
 
       {showEnergyPopup && (

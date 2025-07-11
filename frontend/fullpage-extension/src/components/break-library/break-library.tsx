@@ -23,9 +23,9 @@ interface BreakLibraryProps {
   // onToggle?: () => void;
   // onBreakSelect?: (breakItem: Break) => void;
   // selectedBreak?: Break | null;
-  shouldCollapse?: boolean;
-  onDirectMediaPlay?: (breakItem: Break, mediaType: 'audio' | 'video') => void;
-  breakGoal?: number; // Break goal in minutes
+  // shouldCollapse?: boolean;
+  // onDirectMediaPlay?: (breakItem: Break, mediaType: 'audio' | 'video') => void;
+  // breakGoal?: number; // Break goal in minutes
 }
 
 const BreakLibrary: React.FC<BreakLibraryProps> = ({
@@ -33,9 +33,9 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   // onToggle,
   // onBreakSelect,
   // selectedBreak,
-  shouldCollapse = false,
-  onDirectMediaPlay,
-  breakGoal = 90 // Default to 90 minutes if not provided
+  // shouldCollapse = false,
+  // onDirectMediaPlay,
+  // breakGoal = 90 // Default to 90 minutes if not provided
 }) => {
   // Set currentIndex to 0 by default
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -47,7 +47,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   const [isPlaying, setIsPlaying] = useState(false);
   const dispatch = useAppDispatch();
   const showBreakLibrary = useAppSelector(state => state.page.showBreakLibrary);
-  
+
   // New state for fetched breaks and filtering
   const [allBreaks, setAllBreaks] = useState<Break[]>([]);
   const [filteredBreaks, setFilteredBreaks] = useState<Break[]>([]);
@@ -223,6 +223,15 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     setIsPlaying(false);
   };
 
+  // Handle direct media playback from break library
+  const handleDirectMediaPlay = (breakItem: Break, mediaType: 'audio' | 'video') => {
+    // Record that a break was started directly (not through timer)
+    console.log(`Direct ${mediaType} playback started for break:`, breakItem.title);
+    
+    // The actual stats recording will be handled by the audio/video player components
+    // This is just for logging and any additional unified layout logic
+  };
+
   const handleBreakSelect = (breakItem: Break) => {
     // setSelectedBreak(breakItem);
     // setShowBreakLibrary(false);
@@ -270,8 +279,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
             onStop={handleCloseAudioPlayer}
             onMinimize={handleCloseAudioPlayer}
             isActuallyPlaying={isPlaying}
-            onDirectMediaPlay={onDirectMediaPlay}
-            breakGoal={breakGoal}
+            onDirectMediaPlay={handleDirectMediaPlay}
           />
         </div>
       ) : showVideoPlayer ? (
@@ -289,8 +297,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
             onStop={handleCloseVideoPlayer}
             onMinimize={handleCloseVideoPlayer}
             isActuallyPlaying={isPlaying}
-            onDirectMediaPlay={onDirectMediaPlay}
-            breakGoal={breakGoal}
+            onDirectMediaPlay={handleDirectMediaPlay}
           />
         </div>
       ) : (

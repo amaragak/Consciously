@@ -609,15 +609,6 @@ function UnifiedLayoutContent({
     handlePlayPauseClick();
   };
 
-  // Handle direct media playback from break library
-  const handleDirectMediaPlay = (breakItem: Break, mediaType: 'audio' | 'video') => {
-    // Record that a break was started directly (not through timer)
-    console.log(`Direct ${mediaType} playback started for break:`, breakItem.title);
-    
-    // The actual stats recording will be handled by the audio/video player components
-    // This is just for logging and any additional unified layout logic
-  };
-
   const handleFocusIntention = () => {
     intentionInputRef.current?.focus();
   };
@@ -678,7 +669,7 @@ function UnifiedLayoutContent({
         onPlayerStop={handlePlayerStop}
         // onCloseBreakLibrary={handleCloseBreakLibrary}
         // onBreakSelect={handleBreakSelect}
-        onDirectMediaPlay={handleDirectMediaPlay}
+        // onDirectMediaPlay={handleDirectMediaPlay}
         shouldCollapseBreakLibrary={shouldCollapseBreakLibrary}
         showEnergyPopup={showEnergyPopup}
         energyPromptType={energyPromptType}

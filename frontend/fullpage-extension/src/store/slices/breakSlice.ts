@@ -8,11 +8,13 @@ export type PlayerState = {
 export type BreakState = {
   selectedBreak: Break | null;
   playerState: PlayerState | null;
+  breakGoal: number;
 };
 
 const initialState: BreakState = {
   selectedBreak: null,
-  playerState: null
+  playerState: null,
+  breakGoal: 90
 };
 
 const breakSlice = createSlice({
@@ -25,6 +27,9 @@ const breakSlice = createSlice({
     setPlayerState: (state, action: PayloadAction<PlayerState | null>) => {
       state.playerState = action.payload;
     },
+    setBreakGoal: (state, action: PayloadAction<number>) => {
+      state.breakGoal = action.payload;
+    },
     resetBreakState: (state) => {
       return initialState;
     },
@@ -34,6 +39,7 @@ const breakSlice = createSlice({
 export const {
   setSelectedBreak,
   setPlayerState,
+  setBreakGoal,
   resetBreakState
 } = breakSlice.actions;
 

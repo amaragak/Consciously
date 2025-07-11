@@ -4,6 +4,7 @@ import { Break as BreakType } from "../break-library/break-library"
 import { useLightDarkMode } from "../../context/light-dark-context"
 import { BreakStatsService } from "../../services/BreakStatsService"
 import { useSessionTracking } from "../../hooks/use-session-tracking"
+import { useAppSelector } from '@/store/hooks'
 
 export interface AudioPlayerProps {
   breakItem: BreakType & { audio_url?: string }
@@ -15,7 +16,7 @@ export interface AudioPlayerProps {
   isActuallyPlaying?: boolean
   mini?: boolean
   onDirectMediaPlay?: (breakItem: BreakType, mediaType: 'audio' | 'video') => void
-  breakGoal?: number // Break goal in minutes
+  // breakGoal?: number // Break goal in minutes
 }
 
 const AudioPlayer: React.FC<AudioPlayerProps> = ({ 
@@ -27,7 +28,7 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   isActuallyPlaying = false,
   mini = false,
   onDirectMediaPlay,
-  breakGoal = 90 // Default to 90 minutes if not provided
+  // breakGoal = 90 // Default to 90 minutes if not provided
 }) => {
   const theme = useLightDarkMode();
   const breakStatsService = BreakStatsService.getInstance();
@@ -56,7 +57,8 @@ const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const totalDurationSeconds = breakItem.duration * 60
   const currentTimeSeconds = Math.min(currentPosition, totalDurationSeconds)
   const remainingSeconds = Math.max(0, totalDurationSeconds - currentTimeSeconds)
-
+  const breakGoal = useAppSelector(state => state.break.breakGoal);
+    
   // Update playing state when prop changes and handle audio playback
   useEffect(() => {
     setIsPlaying(isActuallyPlaying)
