@@ -1,7 +1,7 @@
 import React from 'react';
 import { Menu } from '../ui/menu';
 import SoundscapesMenu from './soundscapes-menu';
-import { useUserDataContext } from '../../context/user-data-context';
+import { useSoundscape } from '@/hooks/useSoundscape';
 
 interface SoundscapesPopupProps {
   buttonRef?: React.RefObject<HTMLElement>;
@@ -10,7 +10,7 @@ interface SoundscapesPopupProps {
 export default function SoundscapesPopup({
   buttonRef,
 }: SoundscapesPopupProps) {
-  const userData = useUserDataContext();
+  const soundscape = useSoundscape();
 
   return (
     <Menu
@@ -18,11 +18,10 @@ export default function SoundscapesPopup({
       title="Ambient Sounds"
       content={
         <SoundscapesMenu
-          soundEnabled={userData.soundEnabled}
-          activeSound={userData.activeSound}
-          onToggleSound={userData.toggleSound}
-          onToggleSoundEnabled={userData.toggleSoundMute}
-          onClearActiveSound={userData.clearActiveSound}
+          activeSound={soundscape.activeSound}
+          onToggleSound={soundscape.toggleSound}
+          onToggleSoundEnabled={soundscape.toggleSoundMute}
+          onClearActiveSound={soundscape.clearActiveSound}
         />
       }
       position="bottom-left"

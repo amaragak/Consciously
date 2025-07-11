@@ -354,11 +354,8 @@ const getSoundEmoji = (soundName: string, category: string): string => {
 };
 
 const SoundscapesPanel = ({ 
-  soundEnabled = false, 
   activeSound = '', 
-  onToggleSound, 
-  onToggleSoundEnabled, 
-  onClearActiveSound 
+  onToggleSound,
 }: SoundscapesMenuProps) => {
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof soundCategories>('original');
   const { subCardColor, selectedColor, selectedBorderColor, selectedTextColor, textColor } = useLightDarkMode();

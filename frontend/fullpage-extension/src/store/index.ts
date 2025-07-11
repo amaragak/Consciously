@@ -4,6 +4,7 @@ import timerReducer from './slices/timerSlice';
 import breakReducer from './slices/breakSlice';
 import loadingReducer from './slices/loadingSlice';
 import focusReducer from './slices/focusSlice';
+import soundscapeReducer from './slices/soundscapeSlice';
 import syncToBackgroundMiddleware from './middleware/syncToBackgroundMiddleware';
 import persistStateToStorage from './middleware/persistStateToStorage';
 
@@ -13,6 +14,7 @@ const rootReducer = combineReducers({
   break: breakReducer,
   loading: loadingReducer,
   focus: focusReducer,
+  soundscape: soundscapeReducer
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
