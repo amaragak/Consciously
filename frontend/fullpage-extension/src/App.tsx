@@ -26,19 +26,24 @@ Amplify.configure(awsconfig);
 
 let hasRehydrated = false;
 
-let hasSetupMessageListener = false;
+declare global {
+  interface Window {
+    __hasRegisteredReduxSyncListener?: boolean;
+  }
+}
 
-if (!hasSetupMessageListener) {
-  chrome.runtime.onMessage.addListener((message) => {
+if (!window.__hasRegisteredReduxSyncListener) {
+  window.__hasRegisteredReduxSyncListener = true;
+
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.type === 'SYNC_ACTION' && message.action) {
-      console.log('[Extension Tab] Received SYNC_ACTION:', message.action);
+      console.log('[tab] received SYNC_ACTION:', message.action);
       store.dispatch({
         ...message.action,
         meta: { ...message.action.meta, synced: true },
       });
     }
   });
-  hasSetupMessageListener = true;
 }
 
 function AppContent() {

@@ -1,14 +1,23 @@
-import { Middleware } from '@reduxjs/toolkit';
+import { Middleware, isAction } from '@reduxjs/toolkit';
 
 const syncToBackgroundMiddleware: Middleware = (store) => (next) => (action) => {
-  if (
-    typeof action === 'object' &&
-    action !== null &&
-    'meta' in action &&
-    !(action as any).meta?.synced
-  ) {
-    console.log('[middleware] sending to background:', action);
-    chrome.runtime.sendMessage({ type: 'REDUX_ACTION', action });
+  // Type guard to make sure it's a valid action
+  if (isAction(action)) {
+    console.log('[middleware] seen:', action);
+
+    const isSynced = (action as any)?.meta?.synced;
+
+    if (!isSynced) {
+      console.log('[middleware] sending to background:', action);
+      chrome.runtime.sendMessage(
+        { type: 'REDUX_ACTION', action },
+        () => {
+          if (chrome.runtime.lastError) {
+            console.warn('[middleware] sendMessage error:', chrome.runtime.lastError.message);
+          }
+        }
+      );
+    }
   }
 
   return next(action);

@@ -41,26 +41,15 @@ async function closeOffscreenDocument() {
 // 🔁 Redux action sync relay from middleware (one tab) to all others
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (message.type === 'REDUX_ACTION' && message.action) {
-    const action = message.action;
-    console.log('[background] received action:', message.action);
+    console.log('[background] received REDUX_ACTION:', message.action);
 
-    chrome.tabs.query({}, (tabs) => {
-      for (const tab of tabs) {
-        if (tab.id) {
-          // ✅ remove the condition that skips the sender tab
-          chrome.tabs.sendMessage(tab.id, {
-            type: 'SYNC_ACTION',
-            action,
-          }, () => {
-            if (chrome.runtime.lastError) {
-              console.warn(`[background] failed to send to tab ${tab.id}:`, chrome.runtime.lastError.message);
-            } else {
-              console.log(`[background] sent SYNC_ACTION to tab ${tab.id}`);
-            }
-          });
-        }
-      }
+    // ✅ Broadcast to all extension contexts (e.g., full-page tabs)
+    chrome.runtime.sendMessage({
+      type: 'SYNC_ACTION',
+      action: message.action,
     });
+
+    // ✅ Optional: respond to the sender (not required unless using sendResponse)
   }
 });
 
