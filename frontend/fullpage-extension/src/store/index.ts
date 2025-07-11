@@ -4,14 +4,15 @@ import timerReducer from './slices/timerSlice';
 import breakReducer from './slices/breakSlice';
 import loadingReducer from './slices/loadingSlice';
 import focusReducer from './slices/focusSlice';
-import { localStorageSyncMiddleware } from './middleware/localStorageSyncMiddleware';
+import syncToBackgroundMiddleware from './middleware/syncToBackgroundMiddleware';
+import persistStateToStorage from './middleware/persistStateToStorage';
 
 const rootReducer = combineReducers({
   page: pageReducer,
   timer: timerReducer,
   break: breakReducer,
   loading: loadingReducer,
-  focus: focusReducer
+  focus: focusReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
@@ -19,7 +20,9 @@ export type RootState = ReturnType<typeof rootReducer>;
 export const store = configureStore({
   reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(localStorageSyncMiddleware),
+    getDefaultMiddleware()
+      .concat(syncToBackgroundMiddleware)
+      .concat(persistStateToStorage)
 });
 
-export type AppDispatch = typeof store.dispatch; 
+export type AppDispatch = typeof store.dispatch;

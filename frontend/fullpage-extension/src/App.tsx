@@ -10,6 +10,7 @@ import { onboardingUtils } from './utils/onboarding';
 import { Amplify } from 'aws-amplify';
 import ClipboardService from './services/ClipboardService';
 import { ReduxProvider } from './store/ReduxProvider';
+import { store } from './store';
 
 const awsconfig = {
   Auth: {
@@ -23,12 +24,47 @@ const awsconfig = {
 console.log('Configuring amplify:', awsconfig);
 Amplify.configure(awsconfig);
 
+let hasRehydrated = false;
+
+let hasSetupMessageListener = false;
+
+if (!hasSetupMessageListener) {
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'SYNC_ACTION' && message.action) {
+      console.log('[Extension Tab] Received SYNC_ACTION:', message.action);
+      store.dispatch({
+        ...message.action,
+        meta: { ...message.action.meta, synced: true },
+      });
+    }
+  });
+  hasSetupMessageListener = true;
+}
+
 function AppContent() {
   const { user, loading, isAuthenticated } = useAuth();
   const [showWelcome, setShowWelcome] = useState(true);
   const [shouldOpenSettings, setShouldOpenSettings] = useState(false);
 
   console.log('showWelcome', showWelcome);
+
+  useEffect(() => {
+    if (!hasRehydrated) {
+      chrome.storage.local.get('reduxState', (result) => {
+        if (result.reduxState) {
+          store.dispatch({
+            type: 'REHYDRATE_STATE',
+            payload: result.reduxState,
+          });
+        }
+        hasRehydrated = true;
+      });
+    }
+  }, [])
+
+  useEffect(() => {
+    console.log('[tab] extension app loaded at', window.location.href);
+  }, []);
 
   // Check if welcome should be shown for this session
   useEffect(() => {
@@ -82,12 +118,12 @@ function AppContent() {
       <BackgroundProvider>
         <TaskProvider>
           <NotesProvider>
-              <UnifiedLayout
-                showWelcome={showWelcome}
-                // onStartFocusMode={(mode?: "FOCUS" | "BREAK") => setShowWelcome(false)}
-                onExit={() => setShowWelcome(true)}
-                setShowWelcome={setShowWelcome}
-              />
+            <UnifiedLayout
+              showWelcome={showWelcome}
+              // onStartFocusMode={(mode?: "FOCUS" | "BREAK") => setShowWelcome(false)}
+              onExit={() => setShowWelcome(true)}
+              setShowWelcome={setShowWelcome}
+            />
           </NotesProvider>
         </TaskProvider>
       </BackgroundProvider>

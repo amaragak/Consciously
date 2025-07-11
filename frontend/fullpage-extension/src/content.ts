@@ -296,7 +296,7 @@ function resolveThemeBackground(callback: (style: string) => void) {
     nebula: '/themes/nebula.jpg',
     oceansun: '/themes/oceansun.jpg',
     foresthires: '/themes/foresthires.jpeg',
-    mountains: '/themes/mountains.jpg',
+    mountains: '/themes/Mountains.png',
     nightmountain: '/themes/nightmountain.jpg',
     nightdesert: '/themes/nightdesert.jpg',
     ayahuasca: '/themes/ayahuasca.jpg',

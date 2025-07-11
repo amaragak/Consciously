@@ -1,4 +1,3 @@
-import { Break } from '@/components/break-library/break-library';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export type LoadingState = {
@@ -8,7 +7,7 @@ export type LoadingState = {
 
 const initialState: LoadingState = {
   loading: true,
-  mounted: false
+  mounted: false,
 };
 
 const loadingSlice = createSlice({
@@ -21,9 +20,14 @@ const loadingSlice = createSlice({
     setMounted: (state, action: PayloadAction<boolean>) => {
       state.mounted = action.payload;
     },
-    resetLoadingState: (state) => {
+    resetLoadingState: () => {
       return initialState;
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+      return action.payload?.loading || state;
+    });
   },
 });
 
@@ -33,4 +37,4 @@ export const {
   resetLoadingState
 } = loadingSlice.actions;
 
-export default loadingSlice.reducer; 
+export default loadingSlice.reducer;

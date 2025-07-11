@@ -42,9 +42,14 @@ const breakSlice = createSlice({
     setBreakGoal: (state, action: PayloadAction<number>) => {
       state.breakGoal = action.payload;
     },
-    resetBreakState: (state) => {
+    resetBreakState: () => {
       return initialState;
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+      return action.payload?.break || state;
+    });
   },
 });
 
@@ -57,4 +62,4 @@ export const {
   setPlaybackPosition
 } = breakSlice.actions;
 
-export default breakSlice.reducer; 
+export default breakSlice.reducer;

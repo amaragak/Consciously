@@ -16,10 +16,10 @@ const initialTimerState: IndividualTimerState = {
   elapsedTime: 0,
   lastUpdatedAt: undefined,
   intention: null,
-}
+};
 
 const initialState: { timer: IndividualTimerState } = {
-  timer: initialTimerState
+  timer: initialTimerState,
 };
 
 const timerSlice = createSlice({
@@ -44,7 +44,11 @@ const timerSlice = createSlice({
     resetTimerState: (state, action: PayloadAction<Partial<IndividualTimerState> | undefined>) => {
       state.timer = { ...initialTimerState, ...(action.payload || {}) };
     },
-    
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+      return action.payload?.timer || state;
+    });
   },
 });
 

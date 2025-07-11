@@ -1,12 +1,11 @@
-import { Break } from '@/components/break-library/break-library';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export type FocusState = {
-  isFocused: boolean
+  isFocused: boolean;
 };
 
 const initialState: FocusState = {
-  isFocused: false
+  isFocused: false,
 };
 
 const focusSlice = createSlice({
@@ -16,9 +15,14 @@ const focusSlice = createSlice({
     setIsFocused: (state, action: PayloadAction<boolean>) => {
       state.isFocused = action.payload;
     },
-    resetLoadingState: (state) => {
+    resetLoadingState: () => {
       return initialState;
     },
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+      return action.payload?.focus || state;
+    });
   },
 });
 
@@ -27,4 +31,4 @@ export const {
   resetLoadingState
 } = focusSlice.actions;
 
-export default focusSlice.reducer; 
+export default focusSlice.reducer;

@@ -15,7 +15,7 @@ export interface ThemeConfig {
   customBackgroundStyle?: React.CSSProperties;
 }
 
-const defaultTheme = 'mountains';
+const defaultTheme = 'oceansun';
 
 export const themes: Record<ThemeType, ThemeConfig> = {
   empty: {
@@ -84,7 +84,7 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   mountains: {
     name: 'mountains',
     displayName: 'Mountains',
-    backgroundImage: '/themes/mountains.jpg',
+    backgroundImage: '/themes/Mountains.png',
     headerGradient: 'from-black/40 to-black/20',
     buttonGradient: 'from-gray-800 to-gray-700',
     accentColor: 'gray',

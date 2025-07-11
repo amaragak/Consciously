@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
-import { themes, themeCategories, ThemeType } from '../../hooks/useTheme';
+import { themes, themeCategories, ThemeType, useTheme } from '../../hooks/useTheme';
 import { useLightDarkMode } from '../../context/light-dark-context';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { setActiveMenu } from '../../store/slices/pageSlice';
 import { Menu } from '../ui/menu';
 
-function BackgroundImageMenu({ currentTheme, onThemeChange }: { 
-  currentTheme: string
-  onThemeChange: (theme: string) => void
-}) {
+function BackgroundImageMenu() {
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof themeCategories>('space');
   const { subCardColor, selectedColor, selectedBorderColor, selectedTextColor, textColor } = useLightDarkMode();
+  const { currentTheme, changeTheme } = useTheme();
 
   return (
     <>
@@ -48,7 +46,7 @@ function BackgroundImageMenu({ currentTheme, onThemeChange }: {
           return (
             <button
               key={themeKey}
-              onClick={() => onThemeChange(themeKey)}
+              onClick={() => changeTheme(themeKey)}
               className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
                 isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : 'hover:scale-105'
               }`}
@@ -163,45 +161,45 @@ interface ThemePopupProps {
 }
 
 export default function ThemePopup(props: ThemePopupProps) {
-  const [activeTab, setActiveTab] = useState<'theme' | 'break'>('theme');
-  const { textColor, subCardColor, selectedColor, selectedBorderColor, selectedTextColor } = useLightDarkMode();
-  const dispatch = useAppDispatch();
+  // const [activeTab, setActiveTab] = useState<'theme' | 'break'>('theme');
+  // const { textColor, subCardColor, selectedColor, selectedBorderColor, selectedTextColor } = useLightDarkMode();
+  // const dispatch = useAppDispatch();
   const isOpen = useAppSelector(state => state.page.activeMenu === 'theme');
   const { buttonRef } = props;
 
   if (!isOpen) return null;
 
-  const renderContent = () => {
-    switch (activeTab) {
-      case 'theme':
-        return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
-      case 'break':
-        return <BreakGoalSettings breakGoal={30} onBreakGoalChange={() => {}} />;
-      default:
-        return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
-    }
-  };
+  // const renderContent = () => {
+  //   switch (activeTab) {
+  //     case 'theme':
+  //       return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
+  //     case 'break':
+  //       return <BreakGoalSettings breakGoal={30} onBreakGoalChange={() => {}} />;
+  //     default:
+  //       return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
+  //   }
+  // };
 
-  const renderHeaderControls = () => {
-    switch (activeTab) {
-      case 'theme':
-        return <ThemeHeaderControls />;
-      case 'break':
-        return null;
-      default:
-        return <ThemeHeaderControls />;
-    }
-  };
+  // const renderHeaderControls = () => {
+  //   switch (activeTab) {
+  //     case 'theme':
+  //       return <ThemeHeaderControls />;
+  //     case 'break':
+  //       return null;
+  //     default:
+  //       return <ThemeHeaderControls />;
+  //   }
+  // };
 
   return (
     <Menu
       id="theme"
       title={<span>Themes</span>}
-      content={<BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />}
+      content={<BackgroundImageMenu />}
       headerControls={<ThemeHeaderControls />}
       fixedWidth={true}
       position="bottom-left"
       buttonRef={buttonRef}
     />
   );
-} 
+}
