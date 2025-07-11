@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-export type PageType = 'welcome' | 'timer' | 'sounds' | 'breaks' | 'tabstash' | 'blocker' | 'settings' | 'notes' | 'tasks';
+// export type PageType = 'welcome' | 'timer' | 'sounds' | 'breaks' | 'tabstash' | 'blocker' | 'settings' | 'notes' | 'tasks';
+export type PageType = 'home' | 'focus' | 'break';
 
 export interface PageState {
   currentPage: PageType;
@@ -14,7 +15,7 @@ export interface PageState {
 }
 
 const initialState: PageState = {
-  currentPage: 'welcome',
+  currentPage: 'home',
   showWelcome: true,
   activeMenu: null,
   showCalendar: false,

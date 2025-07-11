@@ -669,36 +669,21 @@ function UnifiedLayoutContent({
         isRunning={isRunning}
         selectedBreak={selectedBreak}
         selectedMediaType={selectedMediaType}
-        isAudioMinimized={isAudioMinimized}
-        isVideoMinimized={isVideoMinimized}
-        elapsedTime={elapsedTime}
-        playbackPosition={playbackPosition}
         showCompleteTaskButton={showCompleteTaskButton}
         currentTask={currentTask}
-        intention={intention}
-        isFocused={isFocused}
-        intentionInputRef={intentionInputRef}
         breakGoal={breakGoal}
         onStartFocusMode={handleStartFocusMode}
-        onModeChange={handleModeChange}
         onPlayPauseClick={handlePlayPauseClick}
         onStop={handleStop}
         onCompleteTask={handleCompleteTask}
         onSnooze={handleSnooze}
         onPlayerStop={handlePlayerStop}
-        onPlayerPlay={handlePlayerPlay}
-        onFocusIntention={handleFocusIntention}
-        onIntentionChange={handleSetIntention}
-        onIntentionBlur={handleIntentionBlur}
-        onSetIsFocused={handleSetIsFocused}
-        onExit={onExit}
         onCloseBreakLibrary={handleCloseBreakLibrary}
         onBreakSelect={handleBreakSelect}
         onDirectMediaPlay={handleDirectMediaPlay}
         shouldCollapseBreakLibrary={shouldCollapseBreakLibrary}
         showEnergyPopup={showEnergyPopup}
         energyPromptType={energyPromptType}
-        energyCallback={energyCallback}
         onEnergySelect={handleEnergySelect}
         onCloseEnergyPopup={() => {
           setShowEnergyPopup(false);
@@ -709,12 +694,7 @@ function UnifiedLayoutContent({
       {/* Menu Components */}
 
       {/* Footer - Always rendered, never re-rendered */}
-      <Footer
-        showWelcome={localShowWelcome}
-        shouldDoBigWelcome={shouldDoBigWelcome}
-        // breakGoal={breakGoal}
-        // onBreakGoalChange={setBreakGoal}
-      />
+      <Footer shouldDoBigWelcome={shouldDoBigWelcome} />
     </div>
   );
 } 

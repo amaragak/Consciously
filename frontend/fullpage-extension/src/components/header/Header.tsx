@@ -8,42 +8,63 @@ import TabStashButton from './TabStashButton';
 import SiteBlockerButton from './SiteBlockerButton';
 import CalendarButton from './CalendarButton';
 import FocusStatsButton from './FocusStatsButton';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setCurrentPage } from '@/store/slices/pageSlice';
 
 interface HeaderProps {
-  mode: "FOCUS" | "BREAK";
-  showWelcome: boolean;
-  onModeChange: (mode: "FOCUS" | "BREAK") => void;
-  onExitToWelcome: () => void;
+  // mode: "FOCUS" | "BREAK";
+  // showWelcome: boolean;
+  // onModeChange: (mode: "FOCUS" | "BREAK") => void;
+  // onExitToWelcome: () => void;
 }
 
 export default function Header({
-  mode = "FOCUS",
-  showWelcome = false,
-  onModeChange,
-  onExitToWelcome,
+  // mode = "FOCUS",
+  // showWelcome = false,
+  // onModeChange,
+  // onExitToWelcome,
 }: HeaderProps) {
   const { signOut } = useAuth();
+  const currentPage = useAppSelector(state => state.page.currentPage);
+  const dispatch = useAppDispatch();
 
   // Single-click handlers for mode buttons
+  // const handleFocusClick = () => {
+  //   if (!showWelcome && mode === "FOCUS" && onExitToWelcome) {
+  //     // If already in Focus mode and not on welcome page, go back to welcome
+  //     onExitToWelcome();
+  //   } else if (onModeChange) {
+  //     // Otherwise switch to Focus mode
+  //     onModeChange("FOCUS");
+  //   }
+  // };
+
+  // const handleBreakClick = () => {
+  //   if (!showWelcome && mode === "BREAK" && onExitToWelcome) {
+  //     // If already in Break mode and not on welcome page, go back to welcome
+  //     onExitToWelcome();
+  //   } else if (onModeChange) {
+  //     // Otherwise switch to Break mode
+  //     onModeChange("BREAK");
+  //   }
+  // };
+
   const handleFocusClick = () => {
-    if (!showWelcome && mode === "FOCUS" && onExitToWelcome) {
-      // If already in Focus mode and not on welcome page, go back to welcome
-      onExitToWelcome();
-    } else if (onModeChange) {
-      // Otherwise switch to Focus mode
-      onModeChange("FOCUS");
+    if (currentPage === 'focus') {
+      dispatch(setCurrentPage('home'));
+    } else {
+      dispatch(setCurrentPage('focus'));
     }
-  };
+  }
 
   const handleBreakClick = () => {
-    if (!showWelcome && mode === "BREAK" && onExitToWelcome) {
-      // If already in Break mode and not on welcome page, go back to welcome
-      onExitToWelcome();
-    } else if (onModeChange) {
-      // Otherwise switch to Break mode
-      onModeChange("BREAK");
+    if (currentPage === 'break') {
+      dispatch(setCurrentPage('home'));
+    } else {
+      dispatch(setCurrentPage('break'));
     }
-  };
+  }
+
 
   return (
     <>
@@ -60,7 +81,7 @@ export default function Header({
           onClick={handleFocusClick}
           icon={<span className="text-sm font-medium">Focus</span>}
           tooltip=""
-          isActive={!showWelcome && mode === "FOCUS"}
+          isActive={currentPage === 'focus'}
           showTooltip={false}
           className="px-6 py-3"
         />
@@ -68,7 +89,7 @@ export default function Header({
           onClick={handleBreakClick}
           icon={<span className="text-sm font-medium">Break</span>}
           tooltip=""
-          isActive={!showWelcome && mode === "BREAK"}
+          isActive={currentPage === 'break'}
           showTooltip={false}
           className="px-6 py-3"
         />

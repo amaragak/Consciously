@@ -5,14 +5,11 @@ import SoundscapesButton from './SoundscapesButton';
 import TaskManagerButton from './TaskManagerButton';
 import NotesButton from './NotesButton';
 
-interface FooterProps {
-  showWelcome: boolean;
-  shouldDoBigWelcome: boolean;
-  // breakGoal: number;
-  // onBreakGoalChange: (goal: number) => void;
-}
-
 const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];
+
+interface FooterProps {
+  shouldDoBigWelcome: boolean;
+}
 
 export default function Footer({
   shouldDoBigWelcome = false,
