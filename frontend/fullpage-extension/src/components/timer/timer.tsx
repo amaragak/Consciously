@@ -3,7 +3,8 @@ import { Play, Pause, Square, Volume2, Video, Clock, XCircle } from 'lucide-reac
 import { useLightDarkMode } from '../../context/light-dark-context'
 import { Button } from '../ui/button'
 import FocusButton from '../ui/focus-button'
-import { useAppSelector } from '@/store/hooks'
+import { useAppDispatch, useAppSelector } from '@/store/hooks'
+import { setShowBreakLibrary } from '@/store/slices/pageSlice'
 
 type FocusMode = "FOCUS" | "BREAK"
 
@@ -42,6 +43,7 @@ export default function Timer({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
   }
 
+  const dispatch = useAppDispatch();
   const currentPage = useAppSelector(state => state.page.currentPage);
 
   return (
@@ -106,7 +108,10 @@ export default function Timer({
               {/* Choose Break button - fixed position below timer */}
               {currentPage === "break" && !selectedBreak && (
                 <div className="absolute left-1/2 -translate-x-1/2 top-[285px]">
-                  <FocusButton onClick={onPlayPauseClick}>
+                  <FocusButton
+                    // onClick={onPlayPauseClick}
+                    onClick={() => dispatch(setShowBreakLibrary(true))}
+                  >
                     Choose Break
                   </FocusButton>
                 </div>

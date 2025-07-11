@@ -5,24 +5,24 @@ export type PageType = 'home' | 'focus' | 'break';
 
 export interface PageState {
   currentPage: PageType;
-  showWelcome: boolean;
+  // showWelcome: boolean;
   activeMenu: string | null;
-  showCalendar: boolean;
+  // showCalendar: boolean;
   showBreakLibrary: boolean;
-  showTimer: boolean;
-  isSettingsMinimized: boolean;
-  widgetPanelTitle: string;
+  // showTimer: boolean;
+  // isSettingsMinimized: boolean;
+  // widgetPanelTitle: string;
 }
 
 const initialState: PageState = {
   currentPage: 'home',
-  showWelcome: true,
+  // showWelcome: true,
   activeMenu: null,
-  showCalendar: false,
-  showBreakLibrary: false,
-  showTimer: true,
-  isSettingsMinimized: false,
-  widgetPanelTitle: 'Widgets',
+  // showCalendar: false,
+  showBreakLibrary: true,
+  // showTimer: true,
+  // isSettingsMinimized: false,
+  // widgetPanelTitle: 'Widgets',
 };
 
 const pageSlice = createSlice({
@@ -32,27 +32,27 @@ const pageSlice = createSlice({
     setCurrentPage: (state, action: PayloadAction<PageType>) => {
       state.currentPage = action.payload;
     },
-    setShowWelcome: (state, action: PayloadAction<boolean>) => {
-      state.showWelcome = action.payload;
-    },
+    // setShowWelcome: (state, action: PayloadAction<boolean>) => {
+    //   state.showWelcome = action.payload;
+    // },
     setActiveMenu: (state, action: PayloadAction<string | null>) => {
       state.activeMenu = action.payload;
     },
-    setShowCalendar: (state, action: PayloadAction<boolean>) => {
-      state.showCalendar = action.payload;
-    },
+    // setShowCalendar: (state, action: PayloadAction<boolean>) => {
+    //   state.showCalendar = action.payload;
+    // },
     setShowBreakLibrary: (state, action: PayloadAction<boolean>) => {
       state.showBreakLibrary = action.payload;
     },
-    setShowTimer: (state, action: PayloadAction<boolean>) => {
-      state.showTimer = action.payload;
-    },
-    setIsSettingsMinimized: (state, action: PayloadAction<boolean>) => {
-      state.isSettingsMinimized = action.payload;
-    },
-    setWidgetPanelTitle: (state, action: PayloadAction<string>) => {
-      state.widgetPanelTitle = action.payload;
-    },
+    // setShowTimer: (state, action: PayloadAction<boolean>) => {
+    //   state.showTimer = action.payload;
+    // },
+    // setIsSettingsMinimized: (state, action: PayloadAction<boolean>) => {
+    //   state.isSettingsMinimized = action.payload;
+    // },
+    // setWidgetPanelTitle: (state, action: PayloadAction<string>) => {
+    //   state.widgetPanelTitle = action.payload;
+    // },
     resetPageState: (state) => {
       return initialState;
     },
@@ -61,13 +61,13 @@ const pageSlice = createSlice({
 
 export const {
   setCurrentPage,
-  setShowWelcome,
+  // setShowWelcome,
   setActiveMenu,
-  setShowCalendar,
+  // setShowCalendar,
   setShowBreakLibrary,
-  setShowTimer,
-  setIsSettingsMinimized,
-  setWidgetPanelTitle,
+  // setShowTimer,
+  // setIsSettingsMinimized,
+  // setWidgetPanelTitle,
   resetPageState,
 } = pageSlice.actions;
 

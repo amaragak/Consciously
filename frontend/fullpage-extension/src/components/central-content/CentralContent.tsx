@@ -6,10 +6,10 @@ import QuestionPopup from '../popups/question-popup';
 import { useAppSelector } from '@/store/hooks';
 
 interface CentralContentProps {
-  showWelcome: boolean;
+  // showWelcome: boolean;
   shouldDoBigWelcome: boolean;
-  showTimer: boolean;
-  mode: "FOCUS" | "BREAK";
+  // showTimer: boolean;
+  // mode: "FOCUS" | "BREAK";
   time: number;
   initialTime: number;
   isRunning: boolean;
@@ -35,10 +35,10 @@ interface CentralContentProps {
 }
 
 export const CentralContent: React.FC<CentralContentProps> = ({
-  showWelcome,
+  // showWelcome,
   shouldDoBigWelcome,
-  showTimer,
-  mode,
+  // showTimer,
+  // mode,
   time,
   initialTime,
   isRunning,
@@ -63,6 +63,7 @@ export const CentralContent: React.FC<CentralContentProps> = ({
   onCloseEnergyPopup,
 }) => {
   const currentPage = useAppSelector(state => state.page.currentPage);
+  const showBreakLibrary = useAppSelector(state => state.page.showBreakLibrary);
 
   if (currentPage === 'home') {
     return (
@@ -78,7 +79,7 @@ export const CentralContent: React.FC<CentralContentProps> = ({
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center relative z-10">
-      {showTimer ? (
+      {currentPage === 'focus' || !showBreakLibrary ? (
         <Timer
           time={time}
           progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}

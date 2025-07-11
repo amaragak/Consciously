@@ -652,18 +652,18 @@ function UnifiedLayoutContent({
     <div className="min-h-screen w-full text-white flex flex-col relative overflow-hidden">
       {/* Header - Always rendered, never re-rendered */}
       <Header
-        mode={mode}
-        showWelcome={localShowWelcome}
-        onModeChange={handleModeChange}
-        onExitToWelcome={handleExitToWelcome}
+        // mode={mode}
+        // showWelcome={localShowWelcome}
+        // onModeChange={handleModeChange}
+        // onExitToWelcome={handleExitToWelcome}
       />
 
       {/* Central Content */}
       <CentralContent
-        showWelcome={localShowWelcome}
+        // showWelcome={localShowWelcome}
         shouldDoBigWelcome={shouldDoBigWelcome}
-        showTimer={showTimer}
-        mode={mode}
+        // showTimer={showTimer}
+        // mode={mode}
         time={time}
         initialTime={initialTime}
         isRunning={isRunning}
