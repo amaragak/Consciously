@@ -10,6 +10,7 @@ import CalendarButton from './CalendarButton';
 import FocusStatsButton from './FocusStatsButton';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setCurrentPage } from '@/store/slices/pageSlice';
+import { resetTimerState } from '@/store/slices/timerSlice';
 
 interface HeaderProps {
   // mode: "FOCUS" | "BREAK";
@@ -53,6 +54,7 @@ export default function Header({
     if (currentPage === 'focus') {
       dispatch(setCurrentPage('home'));
     } else {
+      dispatch(resetTimerState({ totalDuration: 25 * 60 }))
       dispatch(setCurrentPage('focus'));
     }
   }
@@ -61,6 +63,7 @@ export default function Header({
     if (currentPage === 'break') {
       dispatch(setCurrentPage('home'));
     } else {
+      dispatch(resetTimerState({ totalDuration: 5 * 60 }))
       dispatch(setCurrentPage('break'));
     }
   }

@@ -1,41 +1,56 @@
-import React, { useRef, useEffect } from 'react'
+import React, { useRef, useEffect, useState } from 'react'
 import { Play, Pause, Square, Volume2, Video, Clock, XCircle } from 'lucide-react'
 import { useLightDarkMode } from '../../context/light-dark-context'
 import { Button } from '../ui/button'
 import FocusButton from '../ui/focus-button'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { setShowBreakLibrary } from '@/store/slices/pageSlice'
+import { PageType, setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice'
+import { setStatus,
+  setTotalDuration,
+  setElapsedTime,
+  setLastUpdatedAt,
+  setIntention,
+  resetTimerState } from '@/store/slices/timerSlice'
+import { setPlaybackPosition, setPlayerType, setSelectedBreak } from '@/store/slices/breakSlice'
+import { useSessionTracking } from '@/hooks/use-session-tracking'
+import { useTaskContext } from '@/context/task-context'
+import { setIsFocused } from '@/store/slices/focusSlice'
 
 type FocusMode = "FOCUS" | "BREAK"
+type MappedBreakCategory = "Movement" | "Mindfulness" | "Creative" | "Reset" | "Other" | "Stillness" | "Social";
 
 interface TimerProps {
-  time: number
-  progress: number
-  isRunning: boolean
+  // time: number
+  // progress: number
+  // isRunning: boolean
   // selectedBreak: any
-  selectedMediaType: string | null
-  showCompleteTaskButton: boolean
-  currentTask: any
-  onPlayPauseClick: () => void
-  onStop: () => void
-  onCompleteTask: () => void
-  onSnooze: () => void
-  onPlayerStop: () => void
+  // selectedMediaType: string | null
+  // showCompleteTaskButton: boolean
+  // currentTask: any
+  // onPlayPauseClick: () => void
+  // onStop: () => void
+  // onCompleteTask: () => void
+  // onSnooze: () => void
+  // onPlayerStop: () => void
 }
 
+// time={time}
+// progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
+// isRunning={isRunning}
+
 export default function Timer({
-  time,
-  progress,
-  isRunning,
+  // time,
+  // progress,
+  // isRunning,
   // selectedBreak,
-  selectedMediaType,
-  showCompleteTaskButton,
-  currentTask,
-  onPlayPauseClick,
-  onStop,
-  onCompleteTask,
-  onSnooze,
-  onPlayerStop,
+  // selectedMediaType,
+  // showCompleteTaskButton,
+  // currentTask,
+  // onPlayPauseClick,
+  // onStop,
+  // onCompleteTask,
+  // onSnooze,
+  // onPlayerStop,
 }: TimerProps) {
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -46,7 +61,257 @@ export default function Timer({
   const dispatch = useAppDispatch();
   const currentPage = useAppSelector(state => state.page.currentPage);
   const selectedBreak = useAppSelector(state => state.break.selectedBreak);
+  const timer = useAppSelector(state => state.timer.timer);
+  const isRunning = timer.status === 'running';
+  const time = Math.max(0, timer.totalDuration - timer.elapsedTime);
+  const startTime = timer.lastUpdatedAt; // renamed field
+  const initialTime = timer.totalDuration;
+  const progress = initialTime > 0 ? (timer.elapsedTime / initialTime) * 100 : 0;
+  const timerSynced = true; // this flag no longer exists — remove related logic later
+  const breakGoal = useAppSelector(state => state.break.breakGoal);
+  const playerType = useAppSelector(state => state.break.playerState.type);
+  const showCompleteTaskButton = false;
 
+  console.log('Timer render:', {
+    currentPage,
+    isRunning,
+    time,
+    startTime,
+    initialTime,
+    timerSynced,
+    breakGoal,
+    playerType,
+    selectedBreak: selectedBreak?.title || 'none'
+  });
+  // const [time, setTime] = useState(() => {
+  //   const saved = localStorage.getItem('conciously_timer_time');
+  //   return saved ? parseInt(saved) : 25 * 60;
+  // });
+  // const [startTime, setStartTime] = useState(() => {
+  //   const saved = localStorage.getItem('conciously_timer_startTime');
+  //   return saved ? parseInt(saved) : Date.now();
+  // });
+  // const [initialTime, setInitialTime] = useState(() => {
+  //   const saved = localStorage.getItem('conciously_timer_initialTime');
+  //   return saved ? parseInt(saved) : 25 * 60;
+  // });
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+  
+    if (isRunning && time > 0) {
+      interval = setInterval(() => {
+        const now = Date.now();
+        const elapsed = Math.floor((now - (timer.lastUpdatedAt || now)) / 1000);
+        const newElapsedTime = timer.elapsedTime + elapsed;
+  
+        if (newElapsedTime >= timer.totalDuration) {
+          dispatch(setStatus('stopped'));
+          dispatch(setElapsedTime(0));
+          dispatch(setPlaybackPosition(0));
+        } else {
+          dispatch(setElapsedTime(newElapsedTime));
+          dispatch(setLastUpdatedAt(now));
+        }
+      }, 1000);
+    }
+  
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isRunning, timer.elapsedTime, timer.totalDuration, timer.lastUpdatedAt, dispatch]);
+
+  // useEffect(() => {
+  //   if (isRunning && startTime && initialTime && !timerSynced) {
+  //     const now = Date.now();
+  //     const elapsed = Math.floor((now - startTime) / 1000);
+  //     const calculatedTime = Math.max(0, initialTime - elapsed);
+      
+  //     // Only update if the calculated time is different from current time
+  //     // This ensures smooth transitions when switching tabs
+  //     if (calculatedTime !== time && calculatedTime >= 0) {
+  //       dispatch(setTime(calculatedTime));
+  //     }
+  //   }
+  //   // Reset the sync flag after initialization
+  //   dispatch(setSynced(false));
+  // }, [isRunning, startTime, initialTime, dispatch]); // Removed 'time' from dependencies to prevent loops
+
+  const {
+    session,
+    startFocusSession,
+    startBreakSession,
+    pauseSession,
+    resumeSession,
+    completeSession,
+    interruptSession,
+    isTracking,
+  } = useSessionTracking();
+  
+  useEffect(() => {
+    if (time === 0 && timer.status !== 'running') {
+      // Complete the current session before switching modes
+      if (isTracking) {
+        completeSession();
+      }
+  
+      if (currentPage === 'focus') {
+        // Switch to break mode
+        dispatch(setCurrentPage('break'));
+        dispatch(resetTimerState({
+          totalDuration: 5 * 60,
+          elapsedTime: 0,
+          lastUpdatedAt: Date.now(),
+        }));
+        dispatch(setPlaybackPosition(0));
+        dispatch(setSelectedBreak(null));
+        dispatch(setPlayerType(null));
+      } else {
+        // Switch to focus mode
+        dispatch(setCurrentPage('focus'));
+        dispatch(resetTimerState({
+          totalDuration: 25 * 60,
+          elapsedTime: 0,
+          lastUpdatedAt: Date.now(),
+        }));
+        dispatch(setPlaybackPosition(0));
+        dispatch(setSelectedBreak(null));
+        dispatch(setPlayerType(null));
+      }
+    }
+  }, [time, timer.status, currentPage, isTracking, completeSession, dispatch]);
+  
+
+  const { getCurrentTask } = useTaskContext();
+  const currentTask = getCurrentTask();
+
+  // Timer handlers
+  const handlePlayPauseClick = () => {
+    if (!selectedBreak && currentPage === 'break') {
+      dispatch(setShowBreakLibrary(true));
+      return;
+    }
+  
+    const now = Date.now();
+  
+    if (currentPage === 'focus') {
+      if (isRunning) {
+        pauseSession();
+        dispatch(setStatus('paused'));
+      } else {
+        if (!isTracking) {
+          const currentTask = getCurrentTask();
+          const goalMinutes = Math.round(time / 60);
+          startFocusSession(goalMinutes, currentTask?.id);
+          dispatch(setLastUpdatedAt(now));
+          dispatch(setStatus('running'));
+          dispatch(setIsFocused(true));
+        } else if (session.status === 'paused') {
+          resumeSession();
+          dispatch(setLastUpdatedAt(now));
+          dispatch(setStatus('running'));
+        }
+      }
+    } else {
+      // BREAK mode
+      if (isRunning) {
+        pauseSession();
+        dispatch(setStatus('paused'));
+      } else {
+        if (isTracking && session.status === 'paused') {
+          resumeSession();
+          dispatch(setLastUpdatedAt(now));
+          dispatch(setStatus('running'));
+        } else {
+          const breakDuration = selectedBreak ? selectedBreak.duration * 60 : 5 * 60;
+          const breakTypeMap: Record<string, string> = {
+            Physical: 'Movement',
+            Mindfulness: 'Mindfulness',
+            Creative: 'Creative',
+            Reset: 'Reset',
+          };
+          const mappedBreakType = (selectedBreak?.breakType
+            ? breakTypeMap[selectedBreak.breakType] || 'Other'
+            : 'Other') as MappedBreakCategory;
+  
+          startBreakSession(breakGoal, mappedBreakType, 'timer');
+          dispatch(resetTimerState({
+            totalDuration: breakDuration,
+            elapsedTime: 0,
+            lastUpdatedAt: now,
+          }));
+          dispatch(setStatus('running'));
+        }
+      }
+    }
+  };
+
+  const handleModeChange = async (newMode: "FOCUS" | "BREAK") => {
+    // Always interrupt any active session before switching modes
+    if (isTracking) {
+      await interruptSession();
+    }
+  
+    dispatch(setCurrentPage(newMode.toLowerCase() as PageType));
+    dispatch(setStatus('stopped'));
+    dispatch(setElapsedTime(0));
+    dispatch(setPlaybackPosition(0));
+  
+    const now = Date.now();
+  
+    if (newMode === "FOCUS") {
+      dispatch(resetTimerState({
+        totalDuration: 25 * 60,
+        elapsedTime: 0,
+        lastUpdatedAt: now,
+      }));
+      dispatch(setSelectedBreak(null));
+      dispatch(setPlayerType(null));
+      dispatch(setShowBreakLibrary(false));
+    } else {
+      dispatch(resetTimerState({
+        totalDuration: 5 * 60,
+        elapsedTime: 0,
+        lastUpdatedAt: now,
+      }));
+      dispatch(setShowBreakLibrary(true));
+    }
+  };
+  
+
+  const handleStop = async () => {
+    dispatch(setStatus('stopped'));
+    dispatch(setElapsedTime(0));
+    dispatch(setPlaybackPosition(0));
+  
+    await handleModeChange('FOCUS');
+  
+    if (isTracking) {
+      await interruptSession();
+    }
+  };
+  
+
+  const handleSnooze = () => {
+    const newDuration = timer.totalDuration + 2 * 60;
+    dispatch(setTotalDuration(newDuration));
+  };
+  
+
+  const handlePlayerStop = async () => {
+    dispatch(setStatus('stopped'));
+    dispatch(setElapsedTime(0));
+    dispatch(setPlaybackPosition(0));
+    dispatch(setSelectedBreak(null));
+    dispatch(setPlayerType(null));
+  
+    await handleModeChange("FOCUS");
+  
+    if (isTracking) {
+      await interruptSession();
+    }
+  };
+  
   return (
     <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-6 min-h-screen">
       {/* Timer Circle - Absolutely positioned in center */}
@@ -101,7 +366,7 @@ export default function Timer({
               
               {/* Selected break name - fixed position below timer */}
               {currentPage === "break" && selectedBreak && (
-                <div className="absolute left-1/2 -translate-x-1/2 top-[293px] text-white text-2xl cursor-pointer hover:text-white/80 transition-colors whitespace-nowrap" onClick={onPlayPauseClick}>
+                <div className="absolute left-1/2 -translate-x-1/2 top-[293px] text-white text-2xl cursor-pointer hover:text-white/80 transition-colors whitespace-nowrap" onClick={handlePlayPauseClick}>
                   {selectedBreak.title}
                 </div>
               )}
@@ -119,7 +384,7 @@ export default function Timer({
               )}
               
               {/* Optional thumbnail for video breaks */}
-              {currentPage === "break" && selectedBreak && selectedMediaType === 'video' && (selectedBreak as any).thumbnail_url && (
+              {currentPage === "break" && selectedBreak && playerType === 'video' && (selectedBreak as any).thumbnail_url && (
                 <img src={(selectedBreak as any).thumbnail_url} alt="thumbnail" className="absolute inset-0 w-full h-full object-cover rounded-full opacity-20 pointer-events-none" />
               )}
 
@@ -129,7 +394,7 @@ export default function Timer({
               >
                 <button
                   id="timer-play-button"
-                  onClick={onPlayPauseClick}
+                  onClick={handlePlayPauseClick}
                   className={`
                     w-full h-full rounded-full 
                     border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)]
@@ -167,7 +432,7 @@ export default function Timer({
             </button> */}
             {isRunning && (
               <button
-                onClick={onStop}
+                onClick={handleStop}
                 className="bg-gray-500/20 hover:bg-gray-500/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
                 title="Stop"
               >
@@ -177,7 +442,7 @@ export default function Timer({
           </div>
           {showCompleteTaskButton && currentTask && (
             <button
-              onClick={onCompleteTask}
+              onClick={() => { console.log('task completion logic not implemented')}}
               className="bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 px-6 py-2 rounded-full text-sm font-medium shadow-lg transition-colors"
             >
               Complete Task
@@ -191,10 +456,10 @@ export default function Timer({
       {/* Break Mode Running Controls - Positioned below center */}
       {isRunning && currentPage === 'break' && (
         <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex items-center justify-center space-x-4">
-          <button onClick={onSnooze} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+          <button onClick={handleSnooze} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
             <Clock size={16} /> +2 min
           </button>
-          <button onClick={onPlayerStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+          <button onClick={handlePlayerStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
             <XCircle size={16} /> Stop
           </button>
         </div>
@@ -217,4 +482,4 @@ export default function Timer({
       )} */}
     </div>
   )
-} 
+}

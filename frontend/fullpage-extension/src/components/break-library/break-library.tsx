@@ -4,9 +4,9 @@ import { BreaksService } from '../../services/BreaksService';
 import AudioPlayer from '../media-player/audio-player';
 import VideoPlayer from '../media-player/video-player';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { setPlayerState, setSelectedBreak } from '@/store/slices/breakSlice';
+import { setPlayerState, setPlayerType, setSelectedBreak } from '@/store/slices/breakSlice';
 import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
-import { setBreakTimer } from '@/store/slices/timerSlice';
+import { setElapsedTime, setLastUpdatedAt, setStatus, setTotalDuration } from '@/store/slices/timerSlice';
 
 // Use the BreakActivity interface from the service
 export type Break = {
@@ -204,13 +204,13 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   const handleVideoClick = () => {
     // setShowVideoPlayer(true);
     setIsCardSelected(false); // Return to carousel view
-    dispatch(setPlayerState({ type: 'video' }));
+    dispatch(setPlayerType('video'));
   };
 
   const handleAudioClick = () => {
     // setShowAudioPlayer(true);
     setIsCardSelected(false); // Return to carousel view
-    dispatch(setPlayerState({ type: 'audio' }))
+    dispatch(setPlayerType('audio'))
   };
 
   const handleCloseAudioPlayer = () => {
@@ -245,11 +245,16 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     dispatch(setSelectedBreak(breakItem));
     dispatch(setShowBreakLibrary(false));
     dispatch(setCurrentPage('break'));
-    dispatch(setBreakTimer({
-      totalDuration: breakItem.duration * 60,
-      timeElapsed: 0,
-      startTime: Date.now()
-    }))
+    // dispatch(setBreakTimer({
+    //   totalDuration: breakItem.duration * 60,
+    //   timeElapsed: 0,
+    //   startTime: Date.now()
+    // }))
+
+    dispatch(setTotalDuration(breakItem.duration * 60));
+    dispatch(setElapsedTime(0));
+    dispatch(setStatus('stopped'));
+    dispatch(setLastUpdatedAt(Date.now()))
   };
 
   // Show 6 cards at the bottom

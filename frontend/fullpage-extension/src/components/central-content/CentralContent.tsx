@@ -10,20 +10,15 @@ interface CentralContentProps {
   shouldDoBigWelcome: boolean;
   // showTimer: boolean;
   // mode: "FOCUS" | "BREAK";
-  time: number;
-  initialTime: number;
-  isRunning: boolean;
+  // time: number;
+  // initialTime: number;
+  // isRunning: boolean;
   // selectedBreak: Break | null;
-  selectedMediaType: 'audio' | 'video' | null;
-  showCompleteTaskButton: boolean;
-  currentTask: any;
-  breakGoal: number;
-  onStartFocusMode: () => void;
-  onPlayPauseClick: () => void;
-  onStop: () => void;
-  onCompleteTask: () => void;
-  onSnooze: () => void;
-  onPlayerStop: () => void;
+  // selectedMediaType: 'audio' | 'video' | null;
+  // showCompleteTaskButton: boolean;
+  // currentTask: any;
+  // breakGoal: number;
+  // onStartFocusMode: () => void;
   // onCloseBreakLibrary: () => void;
   // onBreakSelect: (breakItem: Break) => void;
   // onDirectMediaPlay: (breakItem: Break, mediaType: 'audio' | 'video') => void;
@@ -39,20 +34,15 @@ export const CentralContent: React.FC<CentralContentProps> = ({
   shouldDoBigWelcome,
   // showTimer,
   // mode,
-  time,
-  initialTime,
-  isRunning,
+  // time,
+  // initialTime,
+  // isRunning,
   // selectedBreak,
-  selectedMediaType,
-  showCompleteTaskButton,
-  currentTask,
-  breakGoal,
-  onStartFocusMode,
-  onPlayPauseClick,
-  onStop,
-  onCompleteTask,
-  onSnooze,
-  onPlayerStop,
+  // selectedMediaType,
+  // showCompleteTaskButton,
+  // currentTask,
+  // breakGoal,
+  // onStartFocusMode,
   // onCloseBreakLibrary,
   // onBreakSelect,
   // onDirectMediaPlay,
@@ -69,9 +59,9 @@ export const CentralContent: React.FC<CentralContentProps> = ({
     return (
       <div className="flex-1 flex flex-col items-center justify-center px-6 relative z-10">
         {shouldDoBigWelcome ? (
-          <BigWelcome onStartFocusMode={onStartFocusMode} />
+          <BigWelcome />
         ) : (
-          <Home onStartFocusMode={onStartFocusMode} />
+          <Home />
         )}
       </div>
     );
@@ -81,18 +71,13 @@ export const CentralContent: React.FC<CentralContentProps> = ({
     <div className="flex-1 flex flex-col items-center justify-center relative z-10">
       {currentPage === 'focus' || !showBreakLibrary ? (
         <Timer
-          time={time}
-          progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
-          isRunning={isRunning}
+          // time={time}
+          // progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
+          // isRunning={isRunning}
           // selectedBreak={selectedBreak}
-          selectedMediaType={selectedMediaType}
-          showCompleteTaskButton={showCompleteTaskButton}
-          currentTask={currentTask}
-          onPlayPauseClick={onPlayPauseClick}
-          onStop={onStop}
-          onCompleteTask={onCompleteTask}
-          onSnooze={onSnooze}
-          onPlayerStop={onPlayerStop}
+          // selectedMediaType={selectedMediaType}
+          // showCompleteTaskButton={showCompleteTaskButton}
+          // currentTask={currentTask}
         />
       ) : (
         <BreakLibrary />

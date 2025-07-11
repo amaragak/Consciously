@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/auth-context';
+import { useAppDispatch } from '@/store/hooks';
+import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
+import { resetTimerState, setElapsedTime, setIntention, setLastUpdatedAt, setStatus, setTotalDuration } from '@/store/slices/timerSlice';
 
 interface BigWelcomeProps {
-  onStartFocusMode: () => void;
+  // onStartFocusMode: () => void;
 }
 
-export const BigWelcome: React.FC<BigWelcomeProps> = ({ onStartFocusMode }) => {
+export const BigWelcome: React.FC<BigWelcomeProps> = ({ /* onStartFocusMode */ }) => {
   const [animationStage, setAnimationStage] = useState(0);
   const { user } = useAuth();
+  const dispatch = useAppDispatch();
 
   // Animation sequence
   useEffect(() => {
@@ -27,6 +31,12 @@ export const BigWelcome: React.FC<BigWelcomeProps> = ({ onStartFocusMode }) => {
       return user.attributes.email.split('@')[0];
     }
     return 'there';
+  };
+
+  const handleStartFocusMode = () => {
+    dispatch(resetTimerState({ totalDuration: 25*60 }))
+    dispatch(setShowBreakLibrary(false));
+    dispatch(setCurrentPage('focus'));
   };
 
   return (
@@ -49,7 +59,7 @@ export const BigWelcome: React.FC<BigWelcomeProps> = ({ onStartFocusMode }) => {
         animationStage >= 2 ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'
       }`}>
         <button 
-          onClick={onStartFocusMode}
+          onClick={handleStartFocusMode}
           className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105"
         >
           Start Focus Mode

@@ -11,20 +11,21 @@ import { useLightDarkMode } from '../context/light-dark-context';
 import { UserDataProvider, useUserDataContext } from '../context/user-data-context';
 import { CentralContent } from './central-content';
 import { Break } from './break-library/break-library';
+import { useTabSync } from '@/hooks/use-tab-sync';
 
 // Dummy variable to control animation style
 const shouldDoBigWelcome = false;
 
 interface UnifiedLayoutProps {
   showWelcome: boolean;
-  onStartFocusMode: (mode?: "FOCUS" | "BREAK") => void;
+  // onStartFocusMode: (mode?: "FOCUS" | "BREAK") => void;
   onExit: () => void;
   setShowWelcome: (show: boolean) => void;
 }
 
 export default function UnifiedLayout({
   showWelcome,
-  onStartFocusMode,
+  // onStartFocusMode,
   onExit,
   setShowWelcome,
 }: UnifiedLayoutProps) {
@@ -32,7 +33,7 @@ export default function UnifiedLayout({
     <UserDataProvider>
       <UnifiedLayoutContent 
         showWelcome={showWelcome}
-        onStartFocusMode={onStartFocusMode}
+        // onStartFocusMode={onStartFocusMode}
         onExit={onExit}
         setShowWelcome={setShowWelcome}
       />
@@ -43,7 +44,7 @@ export default function UnifiedLayout({
 // Separate component for the content that uses the context
 function UnifiedLayoutContent({
   showWelcome,
-  onStartFocusMode,
+  // onStartFocusMode,
   onExit,
   setShowWelcome,
 }: UnifiedLayoutProps) {
@@ -51,7 +52,7 @@ function UnifiedLayoutContent({
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const { user } = useAuth();
-  const { getCurrentTask } = useTaskContext();
+  // const { getCurrentTask } = useTaskContext();
   const { textColor, cardColor, borderColor, hoverBackgroundColor } = useLightDarkMode();
   const userData = useUserDataContext();
 
@@ -60,14 +61,14 @@ function UnifiedLayoutContent({
     const saved = localStorage.getItem('conciously_timer_mode');
     return saved ? saved as "FOCUS" | "BREAK" : "FOCUS";
   });
-  const [time, setTime] = useState(() => {
-    const saved = localStorage.getItem('conciously_timer_time');
-    return saved ? parseInt(saved) : 25 * 60;
-  });
-  const [initialTime, setInitialTime] = useState(() => {
-    const saved = localStorage.getItem('conciously_timer_initialTime');
-    return saved ? parseInt(saved) : 25 * 60;
-  });
+  // const [time, setTime] = useState(() => {
+  //   const saved = localStorage.getItem('conciously_timer_time');
+  //   return saved ? parseInt(saved) : 25 * 60;
+  // });
+  // const [initialTime, setInitialTime] = useState(() => {
+  //   const saved = localStorage.getItem('conciously_timer_initialTime');
+  //   return saved ? parseInt(saved) : 25 * 60;
+  // });
   const [isRunning, setIsRunning] = useState(() => {
     const saved = localStorage.getItem('conciously_timer_isRunning');
     return saved ? saved === 'true' : false;
@@ -76,11 +77,11 @@ function UnifiedLayoutContent({
     const saved = localStorage.getItem('conciously_timer_intention');
     return saved || "";
   });
-  const [startTime, setStartTime] = useState(() => {
-    const saved = localStorage.getItem('conciously_timer_startTime');
-    return saved ? parseInt(saved) : Date.now();
-  });
-  const [isFocused, setIsFocused] = useState(false);
+  // const [startTime, setStartTime] = useState(() => {
+  //   const saved = localStorage.getItem('conciously_timer_startTime');
+  //   return saved ? parseInt(saved) : Date.now();
+  // });
+  // const [isFocused, setIsFocused] = useState(false);
   const [selectedBreak, setSelectedBreak] = useState<Break | null>(null);
   const [selectedMediaType, setSelectedMediaType] = useState<'audio' | 'video' | null>(null);
   const [isAudioMinimized, setIsAudioMinimized] = useState(false);
@@ -88,7 +89,7 @@ function UnifiedLayoutContent({
   const [elapsedTime, setElapsedTime] = useState(0);
   const [playbackPosition, setPlaybackPosition] = useState(0);
   const [currentTask, setCurrentTask] = useState<any>(null);
-  const [showCompleteTaskButton, setShowCompleteTaskButton] = useState(false);
+  // const [showCompleteTaskButton, setShowCompleteTaskButton] = useState(false);
   const [showTimerFade, setShowTimerFade] = useState(false);
 
   // UI state - initialize from localStorage or defaults
@@ -175,253 +176,255 @@ function UnifiedLayoutContent({
   }, []);
 
   // Track if we're mounted (to prevent writing to localStorage on initial load)
-  const isMountedRef = useRef(false);
-  const timerSyncedRef = useRef(false);
+  // const isMountedRef = useRef(false);
+  // const timerSyncedRef = useRef(false);
+
+  // useTabSync();
 
   // Sync state across tabs
-  useEffect(() => {
-    isMountedRef.current = true;
+  // useEffect(() => {
+  //   isMountedRef.current = true;
     
-    function handleStorage(event: StorageEvent) {
-      if (event.key === 'conciously_showWelcome' && event.newValue !== null) {
-        setLocalShowWelcome(event.newValue === 'true');
-      }
-      if (event.key === 'conciously_activeMenu' && event.newValue !== null) {
-        setLocalActiveMenu(event.newValue);
-      }
-      if (event.key === 'conciously_timer_mode' && event.newValue !== null) {
-        setMode(event.newValue as "FOCUS" | "BREAK");
-      }
-      if (event.key === 'conciously_timer_time' && event.newValue !== null) {
-        setTime(parseInt(event.newValue));
-        timerSyncedRef.current = true; // Mark as synchronized
-      }
-      if (event.key === 'conciously_timer_initialTime' && event.newValue !== null) {
-        setInitialTime(parseInt(event.newValue));
-      }
-      if (event.key === 'conciously_timer_isRunning' && event.newValue !== null) {
-        setIsRunning(event.newValue === 'true');
-      }
-      if (event.key === 'conciously_timer_intention' && event.newValue !== null) {
-        setIntention(event.newValue);
-      }
-      if (event.key === 'conciously_timer_startTime' && event.newValue !== null) {
-        setStartTime(parseInt(event.newValue));
-      }
-      if (event.key === 'conciously_breakGoal' && event.newValue !== null) {
-        setBreakGoal(parseInt(event.newValue));
-      }
-      if (event.key === 'conciously_showTimer' && event.newValue !== null) {
-        setShowTimer(event.newValue === 'true');
-      }
-      if (event.key === 'conciously_showBreakLibrary' && event.newValue !== null) {
-        setShowBreakLibrary(event.newValue === 'true');
-      }
-      if (event.key === 'conciously_selectedBreak' && event.newValue !== null) {
-        try {
-          setSelectedBreak(JSON.parse(event.newValue));
-        } catch (e) {
-          console.error('Error parsing selectedBreak from storage event:', e);
-        }
-      }
-    }
+  //   function handleStorage(event: StorageEvent) {
+  //     if (event.key === 'conciously_showWelcome' && event.newValue !== null) {
+  //       setLocalShowWelcome(event.newValue === 'true');
+  //     }
+  //     if (event.key === 'conciously_activeMenu' && event.newValue !== null) {
+  //       setLocalActiveMenu(event.newValue);
+  //     }
+  //     if (event.key === 'conciously_timer_mode' && event.newValue !== null) {
+  //       setMode(event.newValue as "FOCUS" | "BREAK");
+  //     }
+  //     if (event.key === 'conciously_timer_time' && event.newValue !== null) {
+  //       setTime(parseInt(event.newValue));
+  //       timerSyncedRef.current = true; // Mark as synchronized
+  //     }
+  //     if (event.key === 'conciously_timer_initialTime' && event.newValue !== null) {
+  //       setInitialTime(parseInt(event.newValue));
+  //     }
+  //     if (event.key === 'conciously_timer_isRunning' && event.newValue !== null) {
+  //       setIsRunning(event.newValue === 'true');
+  //     }
+  //     if (event.key === 'conciously_timer_intention' && event.newValue !== null) {
+  //       setIntention(event.newValue);
+  //     }
+  //     if (event.key === 'conciously_timer_startTime' && event.newValue !== null) {
+  //       setStartTime(parseInt(event.newValue));
+  //     }
+  //     if (event.key === 'conciously_breakGoal' && event.newValue !== null) {
+  //       setBreakGoal(parseInt(event.newValue));
+  //     }
+  //     if (event.key === 'conciously_showTimer' && event.newValue !== null) {
+  //       setShowTimer(event.newValue === 'true');
+  //     }
+  //     if (event.key === 'conciously_showBreakLibrary' && event.newValue !== null) {
+  //       setShowBreakLibrary(event.newValue === 'true');
+  //     }
+  //     if (event.key === 'conciously_selectedBreak' && event.newValue !== null) {
+  //       try {
+  //         setSelectedBreak(JSON.parse(event.newValue));
+  //       } catch (e) {
+  //         console.error('Error parsing selectedBreak from storage event:', e);
+  //       }
+  //     }
+  //   }
     
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  //   window.addEventListener('storage', handleStorage);
+  //   return () => window.removeEventListener('storage', handleStorage);
+  // }, []);
 
   // Save state to localStorage when it changes (only after mount)
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_showWelcome', localShowWelcome.toString());
-    }
-  }, [localShowWelcome]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_showWelcome', localShowWelcome.toString());
+  //   }
+  // }, [localShowWelcome]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      if (localActiveMenu !== null) {
-        localStorage.setItem('conciously_activeMenu', localActiveMenu);
-      } else {
-        localStorage.removeItem('conciously_activeMenu');
-      }
-    }
-  }, [localActiveMenu]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     if (localActiveMenu !== null) {
+  //       localStorage.setItem('conciously_activeMenu', localActiveMenu);
+  //     } else {
+  //       localStorage.removeItem('conciously_activeMenu');
+  //     }
+  //   }
+  // }, [localActiveMenu]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_timer_mode', mode);
-    }
-  }, [mode]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_timer_mode', mode);
+  //   }
+  // }, [mode]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_timer_time', time.toString());
-    }
-  }, [time]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_timer_time', time.toString());
+  //   }
+  // }, [time]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_timer_initialTime', initialTime.toString());
-    }
-  }, [initialTime]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_timer_initialTime', initialTime.toString());
+  //   }
+  // }, [initialTime]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_timer_isRunning', isRunning.toString());
-    }
-  }, [isRunning]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_timer_isRunning', isRunning.toString());
+  //   }
+  // }, [isRunning]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_timer_intention', intention);
-    }
-  }, [intention]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_timer_intention', intention);
+  //   }
+  // }, [intention]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_timer_startTime', startTime.toString());
-    }
-  }, [startTime]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_timer_startTime', startTime.toString());
+  //   }
+  // }, [startTime]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_breakGoal', breakGoal.toString());
-    }
-  }, [breakGoal]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_breakGoal', breakGoal.toString());
+  //   }
+  // }, [breakGoal]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_showTimer', showTimer.toString());
-    }
-  }, [showTimer]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_showTimer', showTimer.toString());
+  //   }
+  // }, [showTimer]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      localStorage.setItem('conciously_showBreakLibrary', showBreakLibrary.toString());
-    }
-  }, [showBreakLibrary]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     localStorage.setItem('conciously_showBreakLibrary', showBreakLibrary.toString());
+  //   }
+  // }, [showBreakLibrary]);
 
-  useEffect(() => {
-    if (isMountedRef.current) {
-      if (selectedBreak) {
-        localStorage.setItem('conciously_selectedBreak', JSON.stringify(selectedBreak));
-      } else {
-        localStorage.removeItem('conciously_selectedBreak');
-      }
-    }
-  }, [selectedBreak]);
+  // useEffect(() => {
+  //   if (isMountedRef.current) {
+  //     if (selectedBreak) {
+  //       localStorage.setItem('conciously_selectedBreak', JSON.stringify(selectedBreak));
+  //     } else {
+  //       localStorage.removeItem('conciously_selectedBreak');
+  //     }
+  //   }
+  // }, [selectedBreak]);
 
   // Timer countdown effect with accurate time sync
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
+  // useEffect(() => {
+  //   let interval: NodeJS.Timeout | null = null;
     
-    if (isRunning && time > 0) {
-      interval = setInterval(() => {
-        const now = Date.now();
-        const elapsed = Math.floor((now - startTime) / 1000);
-        const newTime = Math.max(0, initialTime - elapsed);
+  //   if (isRunning && time > 0) {
+  //     interval = setInterval(() => {
+  //       const now = Date.now();
+  //       const elapsed = Math.floor((now - startTime) / 1000);
+  //       const newTime = Math.max(0, initialTime - elapsed);
         
-        if (newTime <= 0) {
-          // Timer completed
-          setIsRunning(false);
-          setElapsedTime(0);
-          setPlaybackPosition(0);
-          setTime(0);
-        } else {
-          setTime(newTime);
-        }
-      }, 1000);
-    }
+  //       if (newTime <= 0) {
+  //         // Timer completed
+  //         setIsRunning(false);
+  //         setElapsedTime(0);
+  //         setPlaybackPosition(0);
+  //         setTime(0);
+  //       } else {
+  //         setTime(newTime);
+  //       }
+  //     }, 1000);
+  //   }
 
-    return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
-  }, [isRunning, startTime, initialTime]);
+  //   return () => {
+  //     if (interval) {
+  //       clearInterval(interval);
+  //     }
+  //   };
+  // }, [isRunning, startTime, initialTime]);
 
   // Initialize timer state when component mounts or when switching tabs
-  useEffect(() => {
-    if (isRunning && startTime && initialTime && !timerSyncedRef.current) {
-      const now = Date.now();
-      const elapsed = Math.floor((now - startTime) / 1000);
-      const calculatedTime = Math.max(0, initialTime - elapsed);
+  // useEffect(() => {
+  //   if (isRunning && startTime && initialTime && !timerSyncedRef.current) {
+  //     const now = Date.now();
+  //     const elapsed = Math.floor((now - startTime) / 1000);
+  //     const calculatedTime = Math.max(0, initialTime - elapsed);
       
-      // Only update if the calculated time is different from current time
-      // This ensures smooth transitions when switching tabs
-      if (calculatedTime !== time && calculatedTime >= 0) {
-        setTime(calculatedTime);
-      }
-    }
-    // Reset the sync flag after initialization
-    timerSyncedRef.current = false;
-  }, [isRunning, startTime, initialTime]); // Removed 'time' from dependencies to prevent loops
+  //     // Only update if the calculated time is different from current time
+  //     // This ensures smooth transitions when switching tabs
+  //     if (calculatedTime !== time && calculatedTime >= 0) {
+  //       setTime(calculatedTime);
+  //     }
+  //   }
+  //   // Reset the sync flag after initialization
+  //   timerSyncedRef.current = false;
+  // }, [isRunning, startTime, initialTime]); // Removed 'time' from dependencies to prevent loops
 
   // Handle timer completion
-  useEffect(() => {
-    if (time === 0 && !isRunning) {
-      // Complete the current session before switching modes
-      if (isTracking) {
-        completeSession();
-      }
+  // useEffect(() => {
+  //   if (time === 0 && !isRunning) {
+  //     // Complete the current session before switching modes
+  //     if (isTracking) {
+  //       completeSession();
+  //     }
       
-      // Handle timer completion
-      if (mode === "FOCUS") {
-        // Switch to break mode when focus timer completes
-        const wasOnWelcome = localShowWelcome;
-        setMode("BREAK");
-        setIsRunning(false);
-        setElapsedTime(0);
-        setPlaybackPosition(0);
-        setTime(5 * 60); // Default 5 minutes for break timer
-        setInitialTime(5 * 60); // Default 5 minutes for break timer
-        setStartTime(Date.now());
-        setSelectedBreak(null);
-        setSelectedMediaType(null);
+  //     // Handle timer completion
+  //     if (mode === "FOCUS") {
+  //       // Switch to break mode when focus timer completes
+  //       const wasOnWelcome = localShowWelcome;
+  //       setMode("BREAK");
+  //       setIsRunning(false);
+  //       setElapsedTime(0);
+  //       setPlaybackPosition(0);
+  //       setTime(5 * 60); // Default 5 minutes for break timer
+  //       setInitialTime(5 * 60); // Default 5 minutes for break timer
+  //       setStartTime(Date.now());
+  //       setSelectedBreak(null);
+  //       setSelectedMediaType(null);
         
-        if (wasOnWelcome) {
-          onboardingUtils.markWelcomeShown();
-          setLocalShowWelcome(false);
-          setShowTimerFade(true);
-        } else {
-          setShowTimerFade(false);
-        }
-      } else {
-        // Break timer completed, switch back to focus
-        const wasOnWelcome = localShowWelcome;
-        setMode("FOCUS");
-        setIsRunning(false);
-        setElapsedTime(0);
-        setPlaybackPosition(0);
-        setTime(25 * 60); // Default focus time
-        setInitialTime(25 * 60); // Default focus time
-        setStartTime(Date.now());
-        setSelectedBreak(null);
-        setSelectedMediaType(null);
+  //       if (wasOnWelcome) {
+  //         onboardingUtils.markWelcomeShown();
+  //         setLocalShowWelcome(false);
+  //         setShowTimerFade(true);
+  //       } else {
+  //         setShowTimerFade(false);
+  //       }
+  //     } else {
+  //       // Break timer completed, switch back to focus
+  //       const wasOnWelcome = localShowWelcome;
+  //       setMode("FOCUS");
+  //       setIsRunning(false);
+  //       setElapsedTime(0);
+  //       setPlaybackPosition(0);
+  //       setTime(25 * 60); // Default focus time
+  //       setInitialTime(25 * 60); // Default focus time
+  //       setStartTime(Date.now());
+  //       setSelectedBreak(null);
+  //       setSelectedMediaType(null);
         
-        if (wasOnWelcome) {
-          onboardingUtils.markWelcomeShown();
-          setLocalShowWelcome(false);
-          setShowTimerFade(true);
-        } else {
-          setShowTimerFade(false);
-        }
-      }
-    }
-  }, [time, isRunning, mode, localShowWelcome, isTracking, completeSession, breakGoal]);
+  //       if (wasOnWelcome) {
+  //         onboardingUtils.markWelcomeShown();
+  //         setLocalShowWelcome(false);
+  //         setShowTimerFade(true);
+  //       } else {
+  //         setShowTimerFade(false);
+  //       }
+  //     }
+  //   }
+  // }, [time, isRunning, mode, localShowWelcome, isTracking, completeSession, breakGoal]);
 
-  const handleStartFocusMode = () => {
-    onboardingUtils.markWelcomeShown();
-    setMode("FOCUS");
-    setTime(25 * 60);
-    setInitialTime(25 * 60);
-    setStartTime(Date.now());
-    setLocalShowWelcome(false);
-    setShowTimerFade(true);
-    setShowTimer(true);
-    setShowBreakLibrary(false);
-    onStartFocusMode();
-  };
+  // const handleStartFocusMode = () => {
+  //   onboardingUtils.markWelcomeShown();
+  //   setMode("FOCUS");
+  //   setTime(25 * 60);
+  //   setInitialTime(25 * 60);
+  //   setStartTime(Date.now());
+  //   setLocalShowWelcome(false);
+  //   setShowTimerFade(true);
+  //   setShowTimer(true);
+  //   setShowBreakLibrary(false);
+  //   onStartFocusMode();
+  // };
 
   const openMenu = (menuName: string) => {
     setLocalActiveMenu(localActiveMenu === menuName ? null : menuName);
@@ -454,160 +457,160 @@ function UnifiedLayoutContent({
 
   const shouldCollapseBreakLibrary = localActiveMenu !== null && localActiveMenu !== "focusStats";
 
-  // Timer handlers
-  const handlePlayPauseClick = () => {
-    if (!selectedBreak && mode === "BREAK") {
-      setShowBreakLibrary(true);
-      setShowTimer(false);
-      return;
-    }
+  // // Timer handlers
+  // const handlePlayPauseClick = () => {
+  //   if (!selectedBreak && mode === "BREAK") {
+  //     setShowBreakLibrary(true);
+  //     setShowTimer(false);
+  //     return;
+  //   }
 
-    if (mode === "FOCUS") {
-      // Check if we should start a new session
-      if (!isTracking) {
-        // Starting focus session
-        const currentTask = getCurrentTask();
-        const goalMinutes = Math.round(time / 60);
-        startFocusSession(goalMinutes, currentTask?.id);
-        setStartTime(Date.now());
-        setIsRunning(true);
-        setIsFocused(true);
-      } else if (session.status === 'active') {
-        // Pausing focus session
-        pauseSession();
-        setIsRunning(false);
-      } else if (session.status === 'paused') {
-        // Resuming focus session
-        resumeSession();
-        setStartTime(Date.now() - (initialTime - time) * 1000);
-        setIsRunning(true);
-      }
-    } else {
-      // BREAK mode - simplified without audio/video
-      if (isRunning) {
-        pauseSession();
-        setIsRunning(false);
-      } else {
-        if (isTracking && session.status === 'paused') {
-          resumeSession();
-          setStartTime(Date.now() - (initialTime - time) * 1000);
-          setIsRunning(true);
-        } else {
-          // Start break session
-          const breakDuration = selectedBreak ? selectedBreak.duration * 60 : 5 * 60;
+  //   if (mode === "FOCUS") {
+  //     // Check if we should start a new session
+  //     if (!isTracking) {
+  //       // Starting focus session
+  //       const currentTask = getCurrentTask();
+  //       const goalMinutes = Math.round(time / 60);
+  //       startFocusSession(goalMinutes, currentTask?.id);
+  //       setStartTime(Date.now());
+  //       setIsRunning(true);
+  //       setIsFocused(true);
+  //     } else if (session.status === 'active') {
+  //       // Pausing focus session
+  //       pauseSession();
+  //       setIsRunning(false);
+  //     } else if (session.status === 'paused') {
+  //       // Resuming focus session
+  //       resumeSession();
+  //       setStartTime(Date.now() - (initialTime - time) * 1000);
+  //       setIsRunning(true);
+  //     }
+  //   } else {
+  //     // BREAK mode - simplified without audio/video
+  //     if (isRunning) {
+  //       pauseSession();
+  //       setIsRunning(false);
+  //     } else {
+  //       if (isTracking && session.status === 'paused') {
+  //         resumeSession();
+  //         setStartTime(Date.now() - (initialTime - time) * 1000);
+  //         setIsRunning(true);
+  //       } else {
+  //         // Start break session
+  //         const breakDuration = selectedBreak ? selectedBreak.duration * 60 : 5 * 60;
           
-          // Map break types from break library to break stats
-          const breakTypeMap: Record<string, string> = {
-            'Physical': 'Movement',
-            'Mindfulness': 'Mindfulness',
-            'Creative': 'Creative',
-            'Reset': 'Reset'
-          };
+  //         // Map break types from break library to break stats
+  //         const breakTypeMap: Record<string, string> = {
+  //           'Physical': 'Movement',
+  //           'Mindfulness': 'Mindfulness',
+  //           'Creative': 'Creative',
+  //           'Reset': 'Reset'
+  //         };
           
-          const mappedBreakType = selectedBreak?.breakType 
-            ? (breakTypeMap[selectedBreak.breakType] as any || 'Other')
-            : 'Other';
+  //         const mappedBreakType = selectedBreak?.breakType 
+  //           ? (breakTypeMap[selectedBreak.breakType] as any || 'Other')
+  //           : 'Other';
             
-          // Use consistent break goal instead of break duration
-          startBreakSession(breakGoal, mappedBreakType, 'timer');
-          setStartTime(Date.now());
-          setIsRunning(true);
-        }
-      }
-    }
-  };
+  //         // Use consistent break goal instead of break duration
+  //         startBreakSession(breakGoal, mappedBreakType, 'timer');
+  //         setStartTime(Date.now());
+  //         setIsRunning(true);
+  //       }
+  //     }
+  //   }
+  // };
 
-  // Media type selection handler removed - no longer needed
+  // // Media type selection handler removed - no longer needed
 
-  const handleStop = async () => {
-    if (isTracking) {
-      // Always interrupt when stop button is pressed
-      await interruptSession();
-    }
+  // const handleStop = async () => {
+  //   if (isTracking) {
+  //     // Always interrupt when stop button is pressed
+  //     await interruptSession();
+  //   }
     
-    setIsRunning(false);
-    setElapsedTime(0);
-    setPlaybackPosition(0);
-    handleModeChange("FOCUS");
-  };
+  //   setIsRunning(false);
+  //   setElapsedTime(0);
+  //   setPlaybackPosition(0);
+  //   handleModeChange("FOCUS");
+  // };
 
-  const handleSnooze = () => {
-    setTime(prev => prev + 2 * 60); // Add 2 minutes
-  };
+  // const handleSnooze = () => {
+  //   setTime(prev => prev + 2 * 60); // Add 2 minutes
+  // };
 
-  const handleModeChange = async (newMode: "FOCUS" | "BREAK") => {
-    // Always interrupt any active session before switching modes
-    if (isTracking) {
-      await interruptSession();
-    }
+  // const handleModeChange = async (newMode: "FOCUS" | "BREAK") => {
+  //   // Always interrupt any active session before switching modes
+  //   if (isTracking) {
+  //     await interruptSession();
+  //   }
 
-    const wasOnWelcome = localShowWelcome;
-    setMode(newMode);
-    setIsRunning(false);
-    setElapsedTime(0);
-    setPlaybackPosition(0);
+  //   const wasOnWelcome = localShowWelcome;
+  //   setMode(newMode);
+  //   setIsRunning(false);
+  //   setElapsedTime(0);
+  //   setPlaybackPosition(0);
 
-    if (newMode === "FOCUS") {
-      setTime(25 * 60);
-      setInitialTime(25 * 60);
-      setStartTime(Date.now());
-      setSelectedBreak(null);
-      setSelectedMediaType(null);
-      setShowBreakLibrary(false);
-      setShowTimer(true);
-    } else {
-      setTime(5 * 60); // Default 5 minutes for break timer
-      setInitialTime(5 * 60); // Default 5 minutes for break timer
-      setStartTime(Date.now());
-      setShowBreakLibrary(true);
-      setShowTimer(false);
-    }
+  //   if (newMode === "FOCUS") {
+  //     setTime(25 * 60);
+  //     setInitialTime(25 * 60);
+  //     setStartTime(Date.now());
+  //     setSelectedBreak(null);
+  //     setSelectedMediaType(null);
+  //     setShowBreakLibrary(false);
+  //     setShowTimer(true);
+  //   } else {
+  //     setTime(5 * 60); // Default 5 minutes for break timer
+  //     setInitialTime(5 * 60); // Default 5 minutes for break timer
+  //     setStartTime(Date.now());
+  //     setShowBreakLibrary(true);
+  //     setShowTimer(false);
+  //   }
 
-    // If on welcome page, exit to timer with fade
-    if (wasOnWelcome) {
-      onboardingUtils.markWelcomeShown();
-      setLocalShowWelcome(false);
-      setShowTimerFade(true);
-    } else {
-      // If switching between modes, reset fade state
-      setShowTimerFade(false);
-    }
-  };
+  //   // If on welcome page, exit to timer with fade
+  //   if (wasOnWelcome) {
+  //     onboardingUtils.markWelcomeShown();
+  //     setLocalShowWelcome(false);
+  //     setShowTimerFade(true);
+  //   } else {
+  //     // If switching between modes, reset fade state
+  //     setShowTimerFade(false);
+  //   }
+  // };
 
-  const handleSetIntention = (newIntention: string) => {
-    setIntention(newIntention);
-  };
+  // const handleSetIntention = (newIntention: string) => {
+  //   setIntention(newIntention);
+  // };
 
-  const handleSetIsFocused = (focused: boolean) => {
-    setIsFocused(focused);
-  };
+  // const handleSetIsFocused = (focused: boolean) => {
+  //   setIsFocused(focused);
+  // };
 
-  const handleCompleteTask = async () => {
-    // Task completion logic would go here
-    console.log('Task completed');
-  };
+  // const handleCompleteTask = async () => {
+  //   // Task completion logic would go here
+  //   console.log('Task completed');
+  // };
 
   // Audio and video handlers removed - no longer needed for break mode
 
   // Audio/video handlers removed - no longer needed
 
-  const handlePlayerStop = async () => {
-    if (isTracking) {
-      // Always interrupt when stop button is pressed
-      await interruptSession();
-    }
+  // const handlePlayerStop = async () => {
+  //   if (isTracking) {
+  //     // Always interrupt when stop button is pressed
+  //     await interruptSession();
+  //   }
     
-    setIsRunning(false);
-    setElapsedTime(0);
-    setPlaybackPosition(0);
-    setSelectedBreak(null);
-    setSelectedMediaType(null);
-    handleModeChange("FOCUS");
-  };
+  //   setIsRunning(false);
+  //   setElapsedTime(0);
+  //   setPlaybackPosition(0);
+  //   setSelectedBreak(null);
+  //   setSelectedMediaType(null);
+  //   handleModeChange("FOCUS");
+  // };
 
-  const handlePlayerPlay = () => {
-    handlePlayPauseClick();
-  };
+  // const handlePlayerPlay = () => {
+  //   handlePlayPauseClick();
+  // };
 
   const handleFocusIntention = () => {
     intentionInputRef.current?.focus();
@@ -653,20 +656,20 @@ function UnifiedLayoutContent({
         shouldDoBigWelcome={shouldDoBigWelcome}
         // showTimer={showTimer}
         // mode={mode}
-        time={time}
-        initialTime={initialTime}
-        isRunning={isRunning}
+        // time={time}
+        // initialTime={initialTime}
+        // isRunning={isRunning}
         // selectedBreak={selectedBreak}
-        selectedMediaType={selectedMediaType}
-        showCompleteTaskButton={showCompleteTaskButton}
-        currentTask={currentTask}
-        breakGoal={breakGoal}
-        onStartFocusMode={handleStartFocusMode}
-        onPlayPauseClick={handlePlayPauseClick}
-        onStop={handleStop}
-        onCompleteTask={handleCompleteTask}
-        onSnooze={handleSnooze}
-        onPlayerStop={handlePlayerStop}
+        // selectedMediaType={selectedMediaType}
+        // showCompleteTaskButton={showCompleteTaskButton}
+        // currentTask={currentTask}
+        // breakGoal={breakGoal}
+        // onStartFocusMode={handleStartFocusMode}
+        // onPlayPauseClick={handlePlayPauseClick}
+        // onStop={handleStop}
+        // onCompleteTask={handleCompleteTask}
+        // onSnooze={handleSnooze}
+        // onPlayerStop={handlePlayerStop}
         // onCloseBreakLibrary={handleCloseBreakLibrary}
         // onBreakSelect={handleBreakSelect}
         // onDirectMediaPlay={handleDirectMediaPlay}

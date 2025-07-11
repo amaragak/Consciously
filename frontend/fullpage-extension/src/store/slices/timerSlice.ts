@@ -1,49 +1,60 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
+export type TimerStatus = 'running' | 'paused' | 'stopped';
+
 export type IndividualTimerState = {
-  totalDuration: number;
-  timeElapsed: number;
-  startTime: number | null;
+  status: TimerStatus;
+  totalDuration: number;     // total set time (e.g., 25 min in seconds)
+  elapsedTime: number;       // how much time has passed (in seconds)
+  lastUpdatedAt?: number;    // timestamp of the last tick/resume (Date.now())
+  intention?: string | null; // optional label
 };
 
-export interface PageState {
-  focusTimer: IndividualTimerState;
-  breakTimer: IndividualTimerState;
+const initialTimerState: IndividualTimerState = {
+  status: 'stopped',
+  totalDuration: 25 * 60,
+  elapsedTime: 0,
+  lastUpdatedAt: undefined,
+  intention: null,
 }
 
-const initialState: PageState = {
-  focusTimer: {
-    totalDuration: 25 * 60,
-    timeElapsed: 0,
-    startTime: null
-  },
-  breakTimer: {
-    totalDuration: 5 * 60,
-    timeElapsed: 0,
-    startTime: null
-  }
+const initialState: { timer: IndividualTimerState } = {
+  timer: initialTimerState
 };
 
 const timerSlice = createSlice({
   name: 'timer',
   initialState,
   reducers: {
-    setFocusTimer: (state, action: PayloadAction<IndividualTimerState>) => {
-      state.focusTimer = action.payload;
+    setStatus: (state, action: PayloadAction<TimerStatus>) => {
+      state.timer.status = action.payload;
     },
-    setBreakTimer: (state, action: PayloadAction<IndividualTimerState>) => {
-      state.breakTimer = action.payload;
+    setTotalDuration: (state, action: PayloadAction<number>) => {
+      state.timer.totalDuration = action.payload;
     },
-    resetTimerState: (state) => {
-      return initialState;
+    setElapsedTime: (state, action: PayloadAction<number>) => {
+      state.timer.elapsedTime = action.payload;
     },
+    setLastUpdatedAt: (state, action: PayloadAction<number | undefined>) => {
+      state.timer.lastUpdatedAt = action.payload;
+    },
+    setIntention: (state, action: PayloadAction<string | null>) => {
+      state.timer.intention = action.payload;
+    },
+    resetTimerState: (state, action: PayloadAction<Partial<IndividualTimerState> | undefined>) => {
+      state.timer = { ...initialTimerState, ...(action.payload || {}) };
+    },
+    
   },
 });
 
 export const {
-  setFocusTimer,
-  setBreakTimer,
-  resetTimerState
+  setStatus,
+  setTotalDuration,
+  setElapsedTime,
+  setLastUpdatedAt,
+  setIntention,
+  resetTimerState,
 } = timerSlice.actions;
 
-export default timerSlice.reducer; 
+export default timerSlice.reducer;
