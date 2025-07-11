@@ -42,8 +42,23 @@ if (!window.__hasRegisteredReduxSyncListener) {
         ...message.action,
         meta: { ...message.action.meta, synced: true },
       });
+
+      chrome.storage.local.set({ reduxState: store.getState() }, () => {
+        console.log('[tab] updated reduxState in storage after SYNC_ACTION');
+      });
     }
   });
+
+  const bc = new BroadcastChannel('redux_sync');
+  bc.onmessage = (event) => {
+    if (event.data?.type === 'SYNC_ACTION') {
+      console.log('[tab] received BroadcastChannel SYNC_ACTION:', event.data.action);
+      store.dispatch({
+        ...event.data.action,
+        meta: { ...event.data.action.meta, synced: true },
+      });
+    }
+  };
 }
 
 function AppContent() {
@@ -52,6 +67,27 @@ function AppContent() {
   const [shouldOpenSettings, setShouldOpenSettings] = useState(false);
 
   console.log('showWelcome', showWelcome);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        chrome.storage.local.get('reduxState', (result) => {
+          if (result.reduxState) {
+            console.log('[tab] visibilitychange: rehydrating reduxState');
+            store.dispatch({
+              type: 'REHYDRATE_STATE',
+              payload: result.reduxState,
+            });
+          }
+        });
+      }
+    };
+  
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     if (!hasRehydrated) {

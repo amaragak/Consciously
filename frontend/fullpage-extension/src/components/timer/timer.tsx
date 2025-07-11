@@ -188,6 +188,7 @@ export default function Timer({
   // Timer handlers
   const handlePlayPauseClick = () => {
     if (!selectedBreak && currentPage === 'break') {
+      console.log(1)
       dispatch(setShowBreakLibrary(true));
       return;
     }
@@ -196,26 +197,21 @@ export default function Timer({
   
     if (currentPage === 'focus') {
       if (isRunning) {
-        pauseSession();
+        if (isTracking) pauseSession();
         dispatch(setStatus('paused'));
       } else {
-        if (!isTracking) {
-          const currentTask = getCurrentTask();
-          const goalMinutes = Math.round(time / 60);
-          startFocusSession(goalMinutes, currentTask?.id);
-          dispatch(setLastUpdatedAt(now));
-          dispatch(setStatus('running'));
-          dispatch(setIsFocused(true));
-        } else if (session.status === 'paused') {
-          resumeSession();
-          dispatch(setLastUpdatedAt(now));
-          dispatch(setStatus('running'));
-        }
+        const currentTask = getCurrentTask();
+        const goalMinutes = Math.round(time / 60);
+        dispatch(setLastUpdatedAt(now));
+        dispatch(setStatus('running'));
+        dispatch(setIsFocused(true));
+        if (!isTracking) startFocusSession(goalMinutes, currentTask?.id);
+        else resumeSession()
       }
     } else {
       // BREAK mode
       if (isRunning) {
-        pauseSession();
+        if (isTracking) pauseSession();
         dispatch(setStatus('paused'));
       } else {
         if (isTracking && session.status === 'paused') {
