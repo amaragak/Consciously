@@ -1,17 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Header from './header/Header';
 import Footer from './footer/Footer';
-import QuestionPopup from './popups/question-popup';
-import { XCircle, NotebookText } from 'lucide-react';
 import { useAuth } from '../context/auth-context';
-import { onboardingUtils } from '../utils/onboarding';
 import { useSessionTracking } from '../hooks/use-session-tracking';
-import { useTaskContext } from '../context/task-context';
 import { useLightDarkMode } from '../context/light-dark-context';
 import { UserDataProvider, useUserDataContext } from '../context/user-data-context';
 import { CentralContent } from './central-content';
 import { Break } from './break-library/break-library';
-import { useTabSync } from '@/hooks/use-tab-sync';
 
 // Dummy variable to control animation style
 const shouldDoBigWelcome = false;
