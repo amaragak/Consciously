@@ -8,6 +8,7 @@ import soundscapeReducer from './slices/soundscapeSlice';
 import syncReducer from './slices/syncSlice';
 import syncToBackgroundMiddleware from './middleware/syncToBackgroundMiddleware';
 import persistStateToStorage from './middleware/persistStateToStorage';
+import { partialStorageSync } from './middleware/partialStorageSync';
 
 const rootReducer = combineReducers({
   page: pageReducer,
@@ -25,8 +26,9 @@ export const store = configureStore({
   reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
-      .concat(syncToBackgroundMiddleware)
-      .concat(persistStateToStorage)
+      // .concat(syncToBackgroundMiddleware)
+      // .concat(persistStateToStorage)
+      .concat(partialStorageSync)
 });
 
 export type AppDispatch = typeof store.dispatch;

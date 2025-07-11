@@ -30,6 +30,14 @@ const pageSlice = createSlice({
     resetPageState: () => {
       return initialState;
     },
+    // rehydrateFromStorage: (
+    //   state,
+    //   action: PayloadAction<PageState>
+    // ) => {
+    //   if (action.payload) {
+    //     state = action.payload;
+    //   }
+    // },
   },
   extraReducers: (builder) => {
     builder.addCase('REHYDRATE_STATE', (state, action: any) => {

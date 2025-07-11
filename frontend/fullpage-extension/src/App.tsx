@@ -11,6 +11,7 @@ import { Amplify } from 'aws-amplify';
 import ClipboardService from './services/ClipboardService';
 import { ReduxProvider } from './store/ReduxProvider';
 import { store } from './store';
+import { getTabSyncId } from './store/middleware/partialStorageSync';
 
 const awsconfig = {
   Auth: {
@@ -24,42 +25,42 @@ const awsconfig = {
 console.log('Configuring amplify:', awsconfig);
 Amplify.configure(awsconfig);
 
-let hasRehydrated = false;
+// let hasRehydrated = false;
 
-declare global {
-  interface Window {
-    __hasRegisteredReduxSyncListener?: boolean;
-  }
-}
+// declare global {
+//   interface Window {
+//     __hasRegisteredReduxSyncListener?: boolean;
+//   }
+// }
 
-if (!window.__hasRegisteredReduxSyncListener) {
-  window.__hasRegisteredReduxSyncListener = true;
+// if (!window.__hasRegisteredReduxSyncListener) {
+//   window.__hasRegisteredReduxSyncListener = true;
 
-  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.type === 'SYNC_ACTION' && message.action) {
-      console.log('[tab] received SYNC_ACTION:', message.action);
-      store.dispatch({
-        ...message.action,
-        meta: { ...message.action.meta, synced: true },
-      });
+//   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+//     if (message.type === 'SYNC_ACTION' && message.action) {
+//       console.log('[tab] received SYNC_ACTION:', message.action);
+//       store.dispatch({
+//         ...message.action,
+//         meta: { ...message.action.meta, synced: true },
+//       });
 
-      chrome.storage.local.set({ reduxState: store.getState() }, () => {
-        console.log('[tab] updated reduxState in storage after SYNC_ACTION');
-      });
-    }
-  });
+//       chrome.storage.local.set({ reduxState: store.getState() }, () => {
+//         console.log('[tab] updated reduxState in storage after SYNC_ACTION');
+//       });
+//     }
+//   });
 
-  const bc = new BroadcastChannel('redux_sync');
-  bc.onmessage = (event) => {
-    if (event.data?.type === 'SYNC_ACTION') {
-      console.log('[tab] received BroadcastChannel SYNC_ACTION:', event.data.action);
-      store.dispatch({
-        ...event.data.action,
-        meta: { ...event.data.action.meta, synced: true },
-      });
-    }
-  };
-}
+//   const bc = new BroadcastChannel('redux_sync');
+//   bc.onmessage = (event) => {
+//     if (event.data?.type === 'SYNC_ACTION') {
+//       console.log('[tab] received BroadcastChannel SYNC_ACTION:', event.data.action);
+//       store.dispatch({
+//         ...event.data.action,
+//         meta: { ...event.data.action.meta, synced: true },
+//       });
+//     }
+//   };
+// }
 
 function AppContent() {
   const { user, loading, isAuthenticated } = useAuth();
@@ -68,40 +69,83 @@ function AppContent() {
 
   console.log('showWelcome', showWelcome);
 
+  // useEffect(() => {
+  //   const handleVisibilityChange = () => {
+  //     if (document.visibilityState === 'visible') {
+  //       chrome.storage.local.get('reduxState', (result) => {
+  //         if (result.reduxState) {
+  //           console.log('[tab] visibilitychange: rehydrating reduxState');
+  //           store.dispatch({
+  //             type: 'REHYDRATE_STATE',
+  //             payload: result.reduxState,
+  //           });
+  //         }
+  //       });
+  //     }
+  //   };
+  
+  //   document.addEventListener('visibilitychange', handleVisibilityChange);
+  //   return () => {
+  //     document.removeEventListener('visibilitychange', handleVisibilityChange);
+  //   };
+  // }, []);
+
+  // useEffect(() => {
+  //   if (!hasRehydrated) {
+  //     chrome.storage.local.get('reduxState', (result) => {
+  //       if (result.reduxState) {
+  //         store.dispatch({
+  //           type: 'REHYDRATE_STATE',
+  //           payload: result.reduxState,
+  //         });
+  //       }
+  //       hasRehydrated = true;
+  //     });
+  //   }
+  // }, [])
+
+  // useEffect(() => {
+  //   const handleVisibilityChange = () => {
+  //     if (document.visibilityState === 'visible') {
+  //       chrome.storage.local.get('syncedReduxSlices', (result) => {
+  //         console.log('[rehydrate] Fetched from storage:', result.syncedReduxSlices);
+  //         if (result.syncedReduxSlices) {
+  //           store.dispatch({ type: 'REHYDRATE_STATE', payload: result.syncedReduxSlices })
+  //         }
+  //       });
+  //     }
+  //   };
+  
+  //   document.addEventListener('visibilitychange', handleVisibilityChange);
+  //   return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  // }, []);
+
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        chrome.storage.local.get('reduxState', (result) => {
-          if (result.reduxState) {
-            console.log('[tab] visibilitychange: rehydrating reduxState');
+    const tabId = getTabSyncId();
+
+    const handleStorageChange = ((changes: { [key: string]: chrome.storage.StorageChange }, areaName: string) => {
+      if (areaName === 'local' && changes.syncedReduxSlices) {
+        chrome.storage.local.get('syncSource', (result) => {
+          if (result.syncSource !== tabId) {
+            console.log('[rehydrate] Detected change from another tab');
             store.dispatch({
               type: 'REHYDRATE_STATE',
-              payload: result.reduxState,
+              payload: changes.syncedReduxSlices.newValue,
+              meta: { fromStorage: true }
             });
+          } else {
+            console.log('[rehydrate] Ignored own tab sync');
           }
         });
       }
-    };
-  
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    }) as unknown as Parameters<typeof chrome.storage.onChanged.addListener>[0];
+
+    chrome.storage.onChanged.addListener(handleStorageChange);
+
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      chrome.storage.onChanged.removeListener(handleStorageChange);
     };
   }, []);
-
-  useEffect(() => {
-    if (!hasRehydrated) {
-      chrome.storage.local.get('reduxState', (result) => {
-        if (result.reduxState) {
-          store.dispatch({
-            type: 'REHYDRATE_STATE',
-            payload: result.reduxState,
-          });
-        }
-        hasRehydrated = true;
-      });
-    }
-  }, [])
 
   useEffect(() => {
     console.log('[tab] extension app loaded at', window.location.href);
