@@ -3,6 +3,10 @@ import { ChevronLeft, ChevronRight, Volume2, Video, Play, Pause } from 'lucide-r
 import { BreaksService } from '../../services/BreaksService';
 import AudioPlayer from '../media-player/audio-player';
 import VideoPlayer from '../media-player/video-player';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setPlayerState, setSelectedBreak } from '@/store/slices/breakSlice';
+import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
+import { setBreakTimer } from '@/store/slices/timerSlice';
 
 // Use the BreakActivity interface from the service
 export type Break = {
@@ -15,20 +19,20 @@ export type Break = {
 };
 
 interface BreakLibraryProps {
-  isOpen?: boolean;
-  onToggle?: () => void;
-  onBreakSelect?: (breakItem: Break) => void;
-  selectedBreak?: Break | null;
+  // isOpen?: boolean;
+  // onToggle?: () => void;
+  // onBreakSelect?: (breakItem: Break) => void;
+  // selectedBreak?: Break | null;
   shouldCollapse?: boolean;
   onDirectMediaPlay?: (breakItem: Break, mediaType: 'audio' | 'video') => void;
   breakGoal?: number; // Break goal in minutes
 }
 
 const BreakLibrary: React.FC<BreakLibraryProps> = ({
-  isOpen = true,
-  onToggle,
-  onBreakSelect,
-  selectedBreak,
+  // isOpen = true,
+  // onToggle,
+  // onBreakSelect,
+  // selectedBreak,
   shouldCollapse = false,
   onDirectMediaPlay,
   breakGoal = 90 // Default to 90 minutes if not provided
@@ -41,6 +45,8 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   const [showAudioPlayer, setShowAudioPlayer] = useState(false);
   const [showVideoPlayer, setShowVideoPlayer] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const dispatch = useAppDispatch();
+  const showBreakLibrary = useAppSelector(state => state.page.showBreakLibrary);
   
   // New state for fetched breaks and filtering
   const [allBreaks, setAllBreaks] = useState<Break[]>([]);
@@ -71,7 +77,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
 
   // Trigger fade-in animation when component mounts
   useEffect(() => {
-    if (isOpen) {
+    if (showBreakLibrary) {
       // Small delay to ensure the component is rendered before starting animation
       const timer = setTimeout(() => {
         setIsVisible(true);
@@ -80,7 +86,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     } else {
       setIsVisible(false);
     }
-  }, [isOpen]);
+  }, [showBreakLibrary]);
 
   // Fetch breaks from backend
   useEffect(() => {
@@ -152,6 +158,11 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     }
   };
 
+  // const handleCloseBreakLibrary = () => {
+  //   setShowBreakLibrary(false);
+  //   setShowTimer(true);
+  // };
+
   const handleNext = () => {
     if (isCardSelected) {
       setBottomCardsStartIndex((prev) => Math.min(filteredBreaks.length - 6, prev + 1));
@@ -179,25 +190,27 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     }
   };
 
-  const handleCardClick = (card: Break) => {
-    setSelectedCardData(card);
-    setIsCardSelected(true);
-  };
+  // const handleCardClick = (card: Break) => {
+  //   setSelectedCardData(card);
+  //   setIsCardSelected(true);
+  // };
 
-  const handleBackToCarousel = () => {
-    setIsCardSelected(false);
-    setSelectedCardData(null);
-    setShowBreakTimer(false); // Reset break timer state
-  };
+  // const handleBackToCarousel = () => {
+  //   setIsCardSelected(false);
+  //   setSelectedCardData(null);
+  //   setShowBreakTimer(false); // Reset break timer state
+  // };
 
   const handleVideoClick = () => {
-    setShowVideoPlayer(true);
+    // setShowVideoPlayer(true);
     setIsCardSelected(false); // Return to carousel view
+    dispatch(setPlayerState({ type: 'video' }));
   };
 
   const handleAudioClick = () => {
-    setShowAudioPlayer(true);
+    // setShowAudioPlayer(true);
     setIsCardSelected(false); // Return to carousel view
+    dispatch(setPlayerState({ type: 'audio' }))
   };
 
   const handleCloseAudioPlayer = () => {
@@ -208,6 +221,26 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   const handleCloseVideoPlayer = () => {
     setShowVideoPlayer(false);
     setIsPlaying(false);
+  };
+
+  const handleBreakSelect = (breakItem: Break) => {
+    // setSelectedBreak(breakItem);
+    // setShowBreakLibrary(false);
+    // setShowTimer(true);
+    // setMode("BREAK");
+    // // Use the selected break's duration (in minutes) for the timer
+    // setTime(breakItem.duration * 60);
+    // setInitialTime(breakItem.duration * 60);
+    // setStartTime(Date.now());
+    
+    dispatch(setSelectedBreak(breakItem));
+    dispatch(setShowBreakLibrary(false));
+    dispatch(setCurrentPage('break'));
+    dispatch(setBreakTimer({
+      totalDuration: breakItem.duration * 60,
+      timeElapsed: 0,
+      startTime: Date.now()
+    }))
   };
 
   // Show 6 cards at the bottom
@@ -381,7 +414,7 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
                           </button>
                           <button
                             className="px-3 py-2 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-2 text-sm font-semibold shadow-md"
-                            onClick={() => onBreakSelect && onBreakSelect(card)}
+                            onClick={() => handleBreakSelect(card)}
                           >
                             <Play size={16} /> TIMER
                           </button>

@@ -13,7 +13,7 @@ interface CentralContentProps {
   time: number;
   initialTime: number;
   isRunning: boolean;
-  selectedBreak: Break | null;
+  // selectedBreak: Break | null;
   selectedMediaType: 'audio' | 'video' | null;
   showCompleteTaskButton: boolean;
   currentTask: any;
@@ -24,8 +24,8 @@ interface CentralContentProps {
   onCompleteTask: () => void;
   onSnooze: () => void;
   onPlayerStop: () => void;
-  onCloseBreakLibrary: () => void;
-  onBreakSelect: (breakItem: Break) => void;
+  // onCloseBreakLibrary: () => void;
+  // onBreakSelect: (breakItem: Break) => void;
   onDirectMediaPlay: (breakItem: Break, mediaType: 'audio' | 'video') => void;
   shouldCollapseBreakLibrary: boolean;
   showEnergyPopup: boolean;
@@ -42,7 +42,7 @@ export const CentralContent: React.FC<CentralContentProps> = ({
   time,
   initialTime,
   isRunning,
-  selectedBreak,
+  // selectedBreak,
   selectedMediaType,
   showCompleteTaskButton,
   currentTask,
@@ -53,8 +53,8 @@ export const CentralContent: React.FC<CentralContentProps> = ({
   onCompleteTask,
   onSnooze,
   onPlayerStop,
-  onCloseBreakLibrary,
-  onBreakSelect,
+  // onCloseBreakLibrary,
+  // onBreakSelect,
   onDirectMediaPlay,
   shouldCollapseBreakLibrary,
   showEnergyPopup,
@@ -84,7 +84,7 @@ export const CentralContent: React.FC<CentralContentProps> = ({
           time={time}
           progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
           isRunning={isRunning}
-          selectedBreak={selectedBreak}
+          // selectedBreak={selectedBreak}
           selectedMediaType={selectedMediaType}
           showCompleteTaskButton={showCompleteTaskButton}
           currentTask={currentTask}
@@ -96,10 +96,9 @@ export const CentralContent: React.FC<CentralContentProps> = ({
         />
       ) : (
         <BreakLibrary
-          isOpen={true}
-          onToggle={onCloseBreakLibrary}
-          onBreakSelect={onBreakSelect}
-          selectedBreak={selectedBreak}
+          // onToggle={onCloseBreakLibrary}
+          // onBreakSelect={onBreakSelect}
+          // selectedBreak={selectedBreak}
           shouldCollapse={shouldCollapseBreakLibrary}
           onDirectMediaPlay={onDirectMediaPlay}
           breakGoal={breakGoal}

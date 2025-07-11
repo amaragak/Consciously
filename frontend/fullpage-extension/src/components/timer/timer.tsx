@@ -12,7 +12,7 @@ interface TimerProps {
   time: number
   progress: number
   isRunning: boolean
-  selectedBreak: any
+  // selectedBreak: any
   selectedMediaType: string | null
   showCompleteTaskButton: boolean
   currentTask: any
@@ -27,7 +27,7 @@ export default function Timer({
   time,
   progress,
   isRunning,
-  selectedBreak,
+  // selectedBreak,
   selectedMediaType,
   showCompleteTaskButton,
   currentTask,
@@ -45,6 +45,7 @@ export default function Timer({
 
   const dispatch = useAppDispatch();
   const currentPage = useAppSelector(state => state.page.currentPage);
+  const selectedBreak = useAppSelector(state => state.break.selectedBreak);
 
   return (
     <div className="relative z-10 flex flex-col items-center justify-center w-full max-w-2xl px-8 py-6 min-h-screen">

@@ -436,23 +436,21 @@ function UnifiedLayoutContent({
     setShowBreakLibrary(!showBreakLibrary);
   };
 
+  // const handleCloseBreakLibrary = () => {
+  //   setShowBreakLibrary(false);
+  //   setShowTimer(true);
+  // };
 
-
-  const handleCloseBreakLibrary = () => {
-    setShowBreakLibrary(false);
-    setShowTimer(true);
-  };
-
-  const handleBreakSelect = (breakItem: Break) => {
-    setSelectedBreak(breakItem);
-    setShowBreakLibrary(false);
-    setShowTimer(true);
-    setMode("BREAK");
-    // Use the selected break's duration (in minutes) for the timer
-    setTime(breakItem.duration * 60);
-    setInitialTime(breakItem.duration * 60);
-    setStartTime(Date.now());
-  };
+  // const handleBreakSelect = (breakItem: Break) => {
+  //   setSelectedBreak(breakItem);
+  //   setShowBreakLibrary(false);
+  //   setShowTimer(true);
+  //   setMode("BREAK");
+  //   // Use the selected break's duration (in minutes) for the timer
+  //   setTime(breakItem.duration * 60);
+  //   setInitialTime(breakItem.duration * 60);
+  //   setStartTime(Date.now());
+  // };
 
   const shouldCollapseBreakLibrary = localActiveMenu !== null && localActiveMenu !== "focusStats";
 
@@ -667,7 +665,7 @@ function UnifiedLayoutContent({
         time={time}
         initialTime={initialTime}
         isRunning={isRunning}
-        selectedBreak={selectedBreak}
+        // selectedBreak={selectedBreak}
         selectedMediaType={selectedMediaType}
         showCompleteTaskButton={showCompleteTaskButton}
         currentTask={currentTask}
@@ -678,8 +676,8 @@ function UnifiedLayoutContent({
         onCompleteTask={handleCompleteTask}
         onSnooze={handleSnooze}
         onPlayerStop={handlePlayerStop}
-        onCloseBreakLibrary={handleCloseBreakLibrary}
-        onBreakSelect={handleBreakSelect}
+        // onCloseBreakLibrary={handleCloseBreakLibrary}
+        // onBreakSelect={handleBreakSelect}
         onDirectMediaPlay={handleDirectMediaPlay}
         shouldCollapseBreakLibrary={shouldCollapseBreakLibrary}
         showEnergyPopup={showEnergyPopup}
