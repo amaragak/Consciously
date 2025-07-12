@@ -39,11 +39,11 @@ const pageSlice = createSlice({
     //   }
     // },
   },
-  extraReducers: (builder) => {
-    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-      return action.payload?.page || state;
-    });
-  },
+  // extraReducers: (builder) => {
+  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+  //     return action.payload?.page || state;
+  //   });
+  // },
 });
 
 export const {

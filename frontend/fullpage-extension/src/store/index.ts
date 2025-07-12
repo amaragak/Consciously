@@ -10,7 +10,7 @@ import syncToBackgroundMiddleware from './middleware/syncToBackgroundMiddleware'
 import persistStateToStorage from './middleware/persistStateToStorage';
 import { partialStorageSync } from './middleware/partialStorageSync';
 
-const rootReducer = combineReducers({
+export const rootReducer = combineReducers({
   page: pageReducer,
   timer: timerReducer,
   break: breakReducer,
@@ -26,8 +26,8 @@ export const store = configureStore({
   reducer: rootReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
-      .concat(syncToBackgroundMiddleware)
-      .concat(persistStateToStorage)
+      // .concat(syncToBackgroundMiddleware)
+      // .concat(persistStateToStorage)
       // .concat(partialStorageSync)
 });
 

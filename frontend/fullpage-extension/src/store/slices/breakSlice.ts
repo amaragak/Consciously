@@ -54,11 +54,11 @@ const breakSlice = createSlice({
     //   }
     // },
   },
-  extraReducers: (builder) => {
-    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-      return action.payload?.break || state;
-    });
-  },
+  // extraReducers: (builder) => {
+  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+  //     return action.payload?.break || state;
+  //   });
+  // },
 });
 
 export const {

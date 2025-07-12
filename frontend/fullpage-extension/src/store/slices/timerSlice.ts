@@ -55,11 +55,11 @@ const timerSlice = createSlice({
     //   }
     // },
   },
-  extraReducers: (builder) => {
-    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-      return action.payload?.timer || state;
-    });
-  },
+  // extraReducers: (builder) => {
+  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+  //     return action.payload?.timer || state;
+  //   });
+  // },
 });
 
 export const {

@@ -27,11 +27,11 @@ const focusSlice = createSlice({
     //   }
     // },
   },
-  extraReducers: (builder) => {
-    builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-      return action.payload?.focus || state;
-    });
-  },
+  // extraReducers: (builder) => {
+  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
+  //     return action.payload?.focus || state;
+  //   });
+  // },
 });
 
 export const {
