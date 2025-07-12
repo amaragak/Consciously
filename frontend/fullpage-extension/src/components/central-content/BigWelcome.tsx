@@ -4,11 +4,7 @@ import { useAppDispatch } from '@/store/hooks';
 import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
 import { resetTimerState, setElapsedTime, setIntention, setLastUpdatedAt, setStatus, setTotalDuration } from '@/store/slices/timerSlice';
 
-interface BigWelcomeProps {
-  // onStartFocusMode: () => void;
-}
-
-export const BigWelcome: React.FC<BigWelcomeProps> = ({ /* onStartFocusMode */ }) => {
+export const BigWelcome: React.FC<{}> = () => {
   const [animationStage, setAnimationStage] = useState(0);
   const { user } = useAuth();
   const dispatch = useAppDispatch();

@@ -4,11 +4,7 @@ import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
 import { resetTimerState } from '@/store/slices/timerSlice';
 import { useAppDispatch } from '@/store/hooks';
 
-interface HomeProps {
-  // onStartFocusMode: () => void;
-}
-
-export const Home: React.FC<HomeProps> = ({ /* onStartFocusMode */ }) => {
+export const Home: React.FC<{}> = ({}) => {
   const { user } = useAuth();
   const dispatch = useAppDispatch();
 

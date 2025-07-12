@@ -17,21 +17,8 @@ const focusSlice = createSlice({
     },
     resetLoadingState: () => {
       return initialState;
-    },
-    // rehydrateFromStorage: (
-    //   state,
-    //   action: PayloadAction<FocusState>
-    // ) => {
-    //   if (action.payload) {
-    //     state = action.payload;
-    //   }
-    // },
-  },
-  // extraReducers: (builder) => {
-  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-  //     return action.payload?.focus || state;
-  //   });
-  // },
+    }
+  }
 });
 
 export const {

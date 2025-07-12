@@ -27,21 +27,8 @@ const soundscapeSlice = createSlice({
     },
     resetSoundscapeState: () => {
       return initialState;
-    },
-    // rehydrateFromStorage: (
-    //   state,
-    //   action: PayloadAction<SoundscapeState>
-    // ) => {
-    //   if (action.payload) {
-    //     state = action.payload;
-    //   }
-    // },
-  },
-  // extraReducers: (builder) => {
-  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-  //     return action.payload?.soundscape || state;
-  //   });
-  // },
+    }
+  }
 });
 
 export const {

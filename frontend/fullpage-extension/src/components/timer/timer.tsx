@@ -16,42 +16,9 @@ import { useSessionTracking } from '@/hooks/use-session-tracking'
 import { useTaskContext } from '@/context/task-context'
 import { setIsFocused } from '@/store/slices/focusSlice'
 
-type FocusMode = "FOCUS" | "BREAK"
 type MappedBreakCategory = "Movement" | "Mindfulness" | "Creative" | "Reset" | "Other" | "Stillness" | "Social";
 
-interface TimerProps {
-  // time: number
-  // progress: number
-  // isRunning: boolean
-  // selectedBreak: any
-  // selectedMediaType: string | null
-  // showCompleteTaskButton: boolean
-  // currentTask: any
-  // onPlayPauseClick: () => void
-  // onStop: () => void
-  // onCompleteTask: () => void
-  // onSnooze: () => void
-  // onPlayerStop: () => void
-}
-
-// time={time}
-// progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
-// isRunning={isRunning}
-
-export default function Timer({
-  // time,
-  // progress,
-  // isRunning,
-  // selectedBreak,
-  // selectedMediaType,
-  // showCompleteTaskButton,
-  // currentTask,
-  // onPlayPauseClick,
-  // onStop,
-  // onCompleteTask,
-  // onSnooze,
-  // onPlayerStop,
-}: TimerProps) {
+export default function Timer() {
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
@@ -64,37 +31,12 @@ export default function Timer({
   const timer = useAppSelector(state => state.timer.timer);
   const isRunning = timer.status === 'running';
   const time = Math.max(0, timer.totalDuration - timer.elapsedTime);
-  const startTime = timer.lastUpdatedAt; // renamed field
   const initialTime = timer.totalDuration;
   const progress = initialTime > 0 ? (timer.elapsedTime / initialTime) * 100 : 0;
-  const timerSynced = true; // this flag no longer exists — remove related logic later
   const breakGoal = useAppSelector(state => state.break.breakGoal);
   const playerType = useAppSelector(state => state.break.playerState.type);
   const showCompleteTaskButton = false;
 
-  // console.log('Timer render:', {
-  //   currentPage,
-  //   isRunning,
-  //   time,
-  //   startTime,
-  //   initialTime,
-  //   timerSynced,
-  //   breakGoal,
-  //   playerType,
-  //   selectedBreak: selectedBreak?.title || 'none'
-  // });
-  // const [time, setTime] = useState(() => {
-  //   const saved = localStorage.getItem('conciously_timer_time');
-  //   return saved ? parseInt(saved) : 25 * 60;
-  // });
-  // const [startTime, setStartTime] = useState(() => {
-  //   const saved = localStorage.getItem('conciously_timer_startTime');
-  //   return saved ? parseInt(saved) : Date.now();
-  // });
-  // const [initialTime, setInitialTime] = useState(() => {
-  //   const saved = localStorage.getItem('conciously_timer_initialTime');
-  //   return saved ? parseInt(saved) : 25 * 60;
-  // });
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
@@ -120,22 +62,6 @@ export default function Timer({
       if (interval) clearInterval(interval);
     };
   }, [isRunning, timer.elapsedTime, timer.totalDuration, timer.lastUpdatedAt, dispatch]);
-
-  // useEffect(() => {
-  //   if (isRunning && startTime && initialTime && !timerSynced) {
-  //     const now = Date.now();
-  //     const elapsed = Math.floor((now - startTime) / 1000);
-  //     const calculatedTime = Math.max(0, initialTime - elapsed);
-      
-  //     // Only update if the calculated time is different from current time
-  //     // This ensures smooth transitions when switching tabs
-  //     if (calculatedTime !== time && calculatedTime >= 0) {
-  //       dispatch(setTime(calculatedTime));
-  //     }
-  //   }
-  //   // Reset the sync flag after initialization
-  //   dispatch(setSynced(false));
-  // }, [isRunning, startTime, initialTime, dispatch]); // Removed 'time' from dependencies to prevent loops
 
   const {
     session,
@@ -420,12 +346,6 @@ export default function Timer({
       {currentPage === "focus" && (
         <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-4">
           <div className="flex items-center gap-6">
-            {/* <button
-              onClick={onPlayPauseClick}
-              className="bg-white/20 hover:bg-white/30 text-white rounded-full w-20 h-20 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
-            >
-              {isRunning ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8" />}
-            </button> */}
             {isRunning && (
               <button
                 onClick={handleStop}
@@ -447,8 +367,6 @@ export default function Timer({
         </div>
       )}
 
-      {/* Break Mode Controls - Removed audio/video buttons */}
-
       {/* Break Mode Running Controls - Positioned below center */}
       {isRunning && currentPage === 'break' && (
         <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex items-center justify-center space-x-4">
@@ -460,22 +378,6 @@ export default function Timer({
           </button>
         </div>
       )}
-
-      {/* Focus Intention Input */}
-      {/* {mode === "FOCUS" && (
-        <div className="relative cursor-text mt-4" onClick={onFocusIntention}>
-          <input
-            ref={intentionInputRef}
-            type="text"
-            value={currentTask?.text || intention}
-            onChange={(e) => onIntentionChange(e.target.value)}
-            placeholder={currentTask?.text || "I will focus on..."}
-            className="bg-transparent border-none outline-none text-white/90 text-2xl text-center w-80 placeholder:text-white/70 focus:border-b focus:border-white/30"
-            onBlur={onIntentionBlur}
-          />
-          {isFocused && <span className="absolute -left-2 top-0 h-full w-0.5 bg-white/70 animate-pulse"></span>}
-        </div>
-      )} */}
     </div>
   )
 }

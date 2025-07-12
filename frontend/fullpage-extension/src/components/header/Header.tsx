@@ -12,43 +12,10 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setCurrentPage } from '@/store/slices/pageSlice';
 import { resetTimerState } from '@/store/slices/timerSlice';
 
-interface HeaderProps {
-  // mode: "FOCUS" | "BREAK";
-  // showWelcome: boolean;
-  // onModeChange: (mode: "FOCUS" | "BREAK") => void;
-  // onExitToWelcome: () => void;
-}
-
-export default function Header({
-  // mode = "FOCUS",
-  // showWelcome = false,
-  // onModeChange,
-  // onExitToWelcome,
-}: HeaderProps) {
+export default function Header() {
   const { signOut } = useAuth();
   const currentPage = useAppSelector(state => state.page.currentPage);
   const dispatch = useAppDispatch();
-
-  // Single-click handlers for mode buttons
-  // const handleFocusClick = () => {
-  //   if (!showWelcome && mode === "FOCUS" && onExitToWelcome) {
-  //     // If already in Focus mode and not on welcome page, go back to welcome
-  //     onExitToWelcome();
-  //   } else if (onModeChange) {
-  //     // Otherwise switch to Focus mode
-  //     onModeChange("FOCUS");
-  //   }
-  // };
-
-  // const handleBreakClick = () => {
-  //   if (!showWelcome && mode === "BREAK" && onExitToWelcome) {
-  //     // If already in Break mode and not on welcome page, go back to welcome
-  //     onExitToWelcome();
-  //   } else if (onModeChange) {
-  //     // Otherwise switch to Break mode
-  //     onModeChange("BREAK");
-  //   }
-  // };
 
   const handleFocusClick = () => {
     if (currentPage === 'focus') {

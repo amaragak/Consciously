@@ -23,12 +23,7 @@ const loadingSlice = createSlice({
     resetLoadingState: () => {
       return initialState;
     },
-  },
-  // extraReducers: (builder) => {
-  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-  //     return action.payload?.loading || state;
-  //   });
-  // },
+  }
 });
 
 export const {

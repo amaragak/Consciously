@@ -6,23 +6,7 @@ import QuestionPopup from '../popups/question-popup';
 import { useAppSelector } from '@/store/hooks';
 
 interface CentralContentProps {
-  // showWelcome: boolean;
   shouldDoBigWelcome: boolean;
-  // showTimer: boolean;
-  // mode: "FOCUS" | "BREAK";
-  // time: number;
-  // initialTime: number;
-  // isRunning: boolean;
-  // selectedBreak: Break | null;
-  // selectedMediaType: 'audio' | 'video' | null;
-  // showCompleteTaskButton: boolean;
-  // currentTask: any;
-  // breakGoal: number;
-  // onStartFocusMode: () => void;
-  // onCloseBreakLibrary: () => void;
-  // onBreakSelect: (breakItem: Break) => void;
-  // onDirectMediaPlay: (breakItem: Break, mediaType: 'audio' | 'video') => void;
-  shouldCollapseBreakLibrary: boolean;
   showEnergyPopup: boolean;
   energyPromptType: "start" | "end";
   onEnergySelect: (energy: string | number) => void;
@@ -30,23 +14,7 @@ interface CentralContentProps {
 }
 
 export const CentralContent: React.FC<CentralContentProps> = ({
-  // showWelcome,
   shouldDoBigWelcome,
-  // showTimer,
-  // mode,
-  // time,
-  // initialTime,
-  // isRunning,
-  // selectedBreak,
-  // selectedMediaType,
-  // showCompleteTaskButton,
-  // currentTask,
-  // breakGoal,
-  // onStartFocusMode,
-  // onCloseBreakLibrary,
-  // onBreakSelect,
-  // onDirectMediaPlay,
-  shouldCollapseBreakLibrary,
   showEnergyPopup,
   energyPromptType,
   onEnergySelect,
@@ -70,15 +38,7 @@ export const CentralContent: React.FC<CentralContentProps> = ({
   return (
     <div className="flex-1 flex flex-col items-center justify-center relative z-10">
       {currentPage === 'focus' || !showBreakLibrary ? (
-        <Timer
-          // time={time}
-          // progress={initialTime > 0 ? ((initialTime - time) / initialTime) * 100 : 0}
-          // isRunning={isRunning}
-          // selectedBreak={selectedBreak}
-          // selectedMediaType={selectedMediaType}
-          // showCompleteTaskButton={showCompleteTaskButton}
-          // currentTask={currentTask}
-        />
+        <Timer />
       ) : (
         <BreakLibrary />
       )}

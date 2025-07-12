@@ -18,25 +18,7 @@ export type Break = {
   category?: string;
 };
 
-interface BreakLibraryProps {
-  // isOpen?: boolean;
-  // onToggle?: () => void;
-  // onBreakSelect?: (breakItem: Break) => void;
-  // selectedBreak?: Break | null;
-  // shouldCollapse?: boolean;
-  // onDirectMediaPlay?: (breakItem: Break, mediaType: 'audio' | 'video') => void;
-  // breakGoal?: number; // Break goal in minutes
-}
-
-const BreakLibrary: React.FC<BreakLibraryProps> = ({
-  // isOpen = true,
-  // onToggle,
-  // onBreakSelect,
-  // selectedBreak,
-  // shouldCollapse = false,
-  // onDirectMediaPlay,
-  // breakGoal = 90 // Default to 90 minutes if not provided
-}) => {
+const BreakLibrary: React.FC<{}> = ({}) => {
   // Set currentIndex to 0 by default
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isCardSelected, setIsCardSelected] = useState(false);
@@ -158,11 +140,6 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
     }
   };
 
-  // const handleCloseBreakLibrary = () => {
-  //   setShowBreakLibrary(false);
-  //   setShowTimer(true);
-  // };
-
   const handleNext = () => {
     if (isCardSelected) {
       setBottomCardsStartIndex((prev) => Math.min(filteredBreaks.length - 6, prev + 1));
@@ -189,17 +166,6 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
       requestAnimationFrame(animate);
     }
   };
-
-  // const handleCardClick = (card: Break) => {
-  //   setSelectedCardData(card);
-  //   setIsCardSelected(true);
-  // };
-
-  // const handleBackToCarousel = () => {
-  //   setIsCardSelected(false);
-  //   setSelectedCardData(null);
-  //   setShowBreakTimer(false); // Reset break timer state
-  // };
 
   const handleVideoClick = () => {
     // setShowVideoPlayer(true);
@@ -233,24 +199,9 @@ const BreakLibrary: React.FC<BreakLibraryProps> = ({
   };
 
   const handleBreakSelect = (breakItem: Break) => {
-    // setSelectedBreak(breakItem);
-    // setShowBreakLibrary(false);
-    // setShowTimer(true);
-    // setMode("BREAK");
-    // // Use the selected break's duration (in minutes) for the timer
-    // setTime(breakItem.duration * 60);
-    // setInitialTime(breakItem.duration * 60);
-    // setStartTime(Date.now());
-    
     dispatch(setSelectedBreak(breakItem));
     dispatch(setShowBreakLibrary(false));
     dispatch(setCurrentPage('break'));
-    // dispatch(setBreakTimer({
-    //   totalDuration: breakItem.duration * 60,
-    //   timeElapsed: 0,
-    //   startTime: Date.now()
-    // }))
-
     dispatch(setTotalDuration(breakItem.duration * 60));
     dispatch(setElapsedTime(0));
     dispatch(setStatus('stopped'));

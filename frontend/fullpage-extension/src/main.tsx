@@ -11,10 +11,6 @@ console.log('Extension loading without AWS dependencies...');
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {/* <Provider store={store}> */}
-    {/* <ReduxProvider> */}
-      <App />
-    {/* </ReduxProvider> */}
-    {/* </Provide r> */}
+    <App />
   </React.StrictMode>,
 ) 

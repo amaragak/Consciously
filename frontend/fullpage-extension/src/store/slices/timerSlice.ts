@@ -45,21 +45,8 @@ const timerSlice = createSlice({
     },
     resetTimerState: (state, action: PayloadAction<Partial<IndividualTimerState> | undefined>) => {
       state.timer = { ...initialTimerState, ...(action.payload || {}) };
-    },
-    // rehydrateFromStorage: (
-    //   state,
-    //   action: PayloadAction<TimerState>
-    // ) => {
-    //   if (action.payload) {
-    //     state = action.payload;
-    //   }
-    // },
-  },
-  // extraReducers: (builder) => {
-  //   builder.addCase('REHYDRATE_STATE', (state, action: any) => {
-  //     return action.payload?.timer || state;
-  //   });
-  // },
+    }
+  }
 });
 
 export const {
