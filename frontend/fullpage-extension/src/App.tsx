@@ -1,3 +1,4 @@
+// App.tsx
 import React, { useState, useEffect } from 'react';
 import { TaskProvider } from './context/task-context';
 import { NotesProvider } from './context/notes-context';
@@ -9,12 +10,9 @@ import UnifiedLayout from './components/unified-layout';
 import { onboardingUtils } from './utils/onboarding';
 import { Amplify } from 'aws-amplify';
 import ClipboardService from './services/ClipboardService';
-import { Store } from 'webext-redux';
+import { createBackgroundSyncedStore } from './store/backgroundSyncedStore';
+import { BackgroundReduxProvider } from './store/BackgroundReduxContext';
 import { Provider } from 'react-redux';
-import { configureStore, EnhancedStore } from '@reduxjs/toolkit';
-import { rootReducer, RootState } from './store';
-import persistStateToStorage from './store/middleware/persistStateToStorage';
-import syncToBackgroundMiddleware from './store/middleware/syncToBackgroundMiddleware';
 
 const awsconfig = {
   Auth: {
@@ -28,15 +26,82 @@ const awsconfig = {
 console.log('Configuring amplify:', awsconfig);
 Amplify.configure(awsconfig);
 
+// Initialize store once at module level
+let storeInstance: any = null;
+
+const getStore = async () => {
+  if (!storeInstance) {
+    try {
+      // Get initial state from background
+      const response = await chrome.runtime.sendMessage({ type: 'GET_STATE' });
+      const initialState = response.success ? response.state : undefined;
+      
+      storeInstance = createBackgroundSyncedStore(initialState);
+      console.log('[App] Store initialized with background state');
+    } catch (error) {
+      console.error('[App] Failed to initialize store:', error);
+      storeInstance = createBackgroundSyncedStore();
+    }
+  }
+  return storeInstance;
+};
+
+function ReduxProvider({ children }: { children: React.ReactNode }) {
+  const [store, setStore] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getStore()
+      .then(setStore)
+      .catch((err) => {
+        console.error('[ReduxProvider] Failed to get store:', err);
+        setError('Failed to initialize Redux store');
+      });
+  }, []);
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center text-red-500">
+          <p>Error: {error}</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="mt-2 px-4 py-2 bg-red-600 text-white rounded"
+          >
+            Reload
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!store) {
+    return (
+      <LightDarkProvider>
+        <BackgroundProvider>
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="text-center text-white">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto"></div>
+              <p className="mt-2">Initializing...</p>
+            </div>
+          </div>
+        </BackgroundProvider>
+      </LightDarkProvider>
+    );
+  }
+
+  return (
+    <Provider store={store}>
+      <BackgroundReduxProvider>
+        {children}
+      </BackgroundReduxProvider>
+    </Provider>
+  );
+}
+
 function AppContent() {
   const { user, loading, isAuthenticated } = useAuth();
   const [showWelcome, setShowWelcome] = useState(true);
-  const [shouldOpenSettings, setShouldOpenSettings] = useState(false);
-  // const [store, setStore] = useState<any | null>(null);
-  const [reduxReady, setReduxReady] = useState(false);
-  const [store, setStore] = useState<EnhancedStore<RootState> | null>(null);
-
-  console.log(loading, store, reduxReady);
 
   useEffect(() => {
     console.log('[tab] extension app loaded at', window.location.href);
@@ -45,7 +110,6 @@ function AppContent() {
   // Check if welcome should be shown for this session
   useEffect(() => {
     if (isAuthenticated) {
-      // Initialize session when user is authenticated
       onboardingUtils.initializeSession();
       const shouldShow = onboardingUtils.shouldShowWelcome();
       setShowWelcome(shouldShow);
@@ -53,97 +117,12 @@ function AppContent() {
       // Initialize clipboard service
       ClipboardService.getInstance();
     } else {
-      // Reset welcome state when user logs out
       setShowWelcome(true);
     }
   }, [isAuthenticated]);
 
-  // useEffect(() => {
-  //   console.log('initialising store')
-  //   const proxyStore = new Store({ channelName: 'CONCIOUSLY_SYNC '});
-  //   setStore(proxyStore);
-  //   proxyStore.ready().then(() => {
-  //     console.log('store initialised')
-  //     setReduxReady(true);
-  //   });
-  // }, []);
-
-  useEffect(() => {
-    const createStoreWithPreloadedState = async () => {
-      return new Promise<EnhancedStore<RootState>>((resolve, reject) => {
-        chrome.storage.local.get(['reduxState'], (result) => {
-          if (chrome.runtime.lastError) {
-            console.error('Failed to load state from storage:', chrome.runtime.lastError);
-            reject(chrome.runtime.lastError);
-            return;
-          }
-
-          // If not found, result.reduxState will be undefined
-          // This is perfect - Redux will use initial state from reducers
-          const preloadedState = result.reduxState || undefined;
-          
-          console.log('Creating store with preloaded state:', preloadedState ? 'found' : 'using defaults');
-          
-          const store = configureStore({
-            reducer: rootReducer,
-            preloadedState,
-            middleware: (getDefaultMiddleware) =>
-              getDefaultMiddleware()
-                .concat(persistStateToStorage)
-                .concat(syncToBackgroundMiddleware)
-          });
-          
-          resolve(store);
-        });
-      });
-    };
-
-    const initStore = async () => {
-      try {
-        const storeInstance = await createStoreWithPreloadedState();
-        setStore(storeInstance);
-        console.log('Store initialized successfully');
-      } catch (error) {
-        console.error('Failed to initialize store:', error);
-        // Fallback: create store without preloaded state
-        const fallbackStore = configureStore({
-          reducer: rootReducer,
-          middleware: (getDefaultMiddleware) =>
-            getDefaultMiddleware()
-              .concat(persistStateToStorage)
-              .concat(syncToBackgroundMiddleware)
-        });
-        setStore(fallbackStore);
-      }
-      setReduxReady(true);
-    };
-
-    initStore();
-  }, []);
-
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        chrome.storage.local.get(['reduxState'], (result) => {
-          if (result.reduxState) {
-            console.log('[tab] visibilitychange: rehydrating reduxState');
-            store?.dispatch({
-              type: 'REHYDRATE_STATE',
-              payload: result.reduxState,
-            });
-          }
-        });
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [store]);
-
   // Show loading state while checking authentication
-  if (loading || !store || !reduxReady) {
+  if (loading) {
     return (
       <LightDarkProvider>
         <BackgroundProvider>
@@ -164,7 +143,6 @@ function AppContent() {
       <LightDarkProvider>
         <BackgroundProvider>
           <FullscreenAuth onAuthSuccess={() => {
-            // The AuthProvider will handle the state change
             console.log('Authentication successful');
           }} />
         </BackgroundProvider>
@@ -174,7 +152,7 @@ function AppContent() {
 
   // Show unified layout with conditional content
   return (
-    <Provider store={store}>
+    <ReduxProvider>
       <LightDarkProvider>
         <BackgroundProvider>
           <TaskProvider>
@@ -188,7 +166,7 @@ function AppContent() {
           </TaskProvider>
         </BackgroundProvider>
       </LightDarkProvider>
-    </Provider>
+    </ReduxProvider>
   );
 }
 

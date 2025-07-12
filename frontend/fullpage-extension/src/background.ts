@@ -1,17 +1,180 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { createWrapStore } from 'webext-redux'; // ✅ default export
-import { rootReducer } from './store';
+import { configureStore, Store } from '@reduxjs/toolkit';
+import { rootReducer, RootState } from './store'; // Import your root reducer and type
 
-// const store = configureStore({
-//   reducer: rootReducer,
-// });
+// Message types
+interface GetStateMessage {
+  type: 'GET_STATE';
+}
 
-// const wrapStore = createWrapStore({ channelName: 'CONCIOUSLY_SYNC '});
+interface DispatchActionMessage {
+  type: 'DISPATCH_ACTION';
+  action: any;
+}
 
-// wrapStore(store);
+type BackgroundMessage = GetStateMessage | DispatchActionMessage;
 
-// Background script for Chrome extension
-// Offscreen document management for persistent audio
+interface MessageResponse {
+  success: boolean;
+  state?: RootState;
+  error?: string;
+}
+
+// Single source of truth - background script maintains the state
+let backgroundStore: Store<RootState> | null = null;
+
+// Initialize store in background
+const initializeBackgroundStore = async (): Promise<void> => {
+  try {
+    // Load persisted state from storage
+    const result = await new Promise<{reduxState?: RootState}>((resolve) => {
+      chrome.storage.local.get(['reduxState'], (items) => {
+        resolve(items as {reduxState?: RootState});
+      });
+    });
+    const preloadedState: RootState | undefined = result.reduxState || undefined;
+    
+    backgroundStore = configureStore({
+      reducer: rootReducer,
+      preloadedState,
+      // Remove your persistStateToStorage middleware - we'll handle persistence here
+      middleware: (getDefaultMiddleware) => getDefaultMiddleware({
+        serializableCheck: {
+          // Ignore these action types for serialization checks
+          ignoredActions: ['persist/PERSIST', 'persist/REHYDRATE'],
+        },
+      })
+    });
+    
+    // Persist state changes to storage
+    backgroundStore.subscribe(() => {
+      if (backgroundStore) {
+        const state = backgroundStore.getState();
+        chrome.storage.local.set({ reduxState: state }, () => {
+          if (chrome.runtime.lastError) {
+            console.error('[Background] Failed to persist state:', chrome.runtime.lastError);
+          }
+        });
+      }
+    });
+    
+    console.log('[Background] Store initialized with state:', backgroundStore.getState());
+  } catch (error) {
+    console.error('[Background] Failed to initialize store:', error);
+  }
+};
+
+// Initialize on startup
+initializeBackgroundStore();
+
+// Handle messages from tabs
+chrome.runtime.onMessage.addListener((
+  message: BackgroundMessage, 
+  sender: chrome.runtime.MessageSender, 
+  sendResponse: (response: MessageResponse) => void
+): boolean => {
+  switch (message.type) {
+    case 'GET_STATE':
+      // Send current state to requesting tab
+      if (backgroundStore) {
+        sendResponse({ 
+          success: true, 
+          state: backgroundStore.getState() 
+        });
+      } else {
+        sendResponse({ 
+          success: false, 
+          error: 'Store not initialized' 
+        });
+      }
+      break;
+      
+    case 'DISPATCH_ACTION':
+      // Dispatch action to background store
+      if (backgroundStore) {
+        try {
+          console.log('[Background] Dispatching action:', message.action);
+          backgroundStore.dispatch(message.action);
+          
+          const newState = backgroundStore.getState();
+          
+          // Broadcast state update to all tabs
+          broadcastStateToAllTabs(newState, sender.tab?.id);
+          
+          sendResponse({ 
+            success: true, 
+            state: newState 
+          });
+        } catch (error) {
+          console.error('[Background] Error dispatching action:', error);
+          sendResponse({
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+        }
+      } else {
+        sendResponse({ 
+          success: false, 
+          error: 'Store not initialized' 
+        });
+      }
+      break;
+      
+    default:
+      sendResponse({ success: false, error: 'Unknown message type' });
+  }
+  
+  return true; // Keep message channel open for async response
+});
+
+// Broadcast state to all tabs except the sender
+const broadcastStateToAllTabs = (state: RootState, senderTabId?: number): void => {
+  chrome.tabs.query({}, (tabs: chrome.tabs.Tab[]) => {
+    tabs.forEach(tab => {
+      // Don't send back to the tab that triggered the action
+      if (tab.id && tab.id !== senderTabId) {
+        chrome.tabs.sendMessage(tab.id, {
+          type: 'STATE_UPDATED',
+          state: state
+        }, () => {
+          if (chrome.runtime.lastError) {
+            // Tab might be closed or not ready, ignore errors
+          }
+        });
+      }
+    });
+  });
+};
+
+// Handle tab visibility changes for rehydration
+chrome.tabs.onActivated.addListener((activeInfo: chrome.tabs.TabActiveInfo) => {
+  if (backgroundStore) {
+    // Send fresh state when tab becomes active
+    chrome.tabs.sendMessage(activeInfo.tabId, {
+      type: 'STATE_UPDATED',
+      state: backgroundStore.getState()
+    }, () => {
+      if (chrome.runtime.lastError) {
+        // Tab might not be ready yet
+      }
+    });
+  }
+});
+
+// Handle extension startup/install
+chrome.runtime.onStartup.addListener(() => {
+  console.log('[Background] Extension startup');
+  if (!backgroundStore) {
+    initializeBackgroundStore();
+  }
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  console.log('[Background] Extension installed');
+  if (!backgroundStore) {
+    initializeBackgroundStore();
+  }
+});
+
 let offscreenDocumentCreated = false;
 
 async function createOffscreenDocument() {
@@ -49,21 +212,6 @@ async function closeOffscreenDocument() {
     console.error('Error closing offscreen document:', error);
   }
 }
-
-// 🔁 Redux action sync relay from middleware (one tab) to all others
-chrome.runtime.onMessage.addListener((message, sender) => {
-  if (message.type === 'REDUX_ACTION' && message.action) {
-    console.log('[background] received REDUX_ACTION:', message.action);
-
-    // ✅ Broadcast to all extension contexts (e.g., full-page tabs)
-    chrome.runtime.sendMessage({
-      type: 'SYNC_ACTION',
-      action: message.action,
-    });
-
-    // ✅ Optional: respond to the sender (not required unless using sendResponse)
-  }
-});
 
 chrome.runtime.onInstalled.addListener(() => {
   console.log('conciously Extension installed');

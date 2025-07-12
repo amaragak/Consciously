@@ -6,9 +6,6 @@ import loadingReducer from './slices/loadingSlice';
 import focusReducer from './slices/focusSlice';
 import soundscapeReducer from './slices/soundscapeSlice';
 import syncReducer from './slices/syncSlice';
-import syncToBackgroundMiddleware from './middleware/syncToBackgroundMiddleware';
-import persistStateToStorage from './middleware/persistStateToStorage';
-import { partialStorageSync } from './middleware/partialStorageSync';
 
 export const rootReducer = combineReducers({
   page: pageReducer,
@@ -22,13 +19,13 @@ export const rootReducer = combineReducers({
 
 export type RootState = ReturnType<typeof rootReducer>;
 
-export const store = configureStore({
-  reducer: rootReducer,
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware()
-      .concat(persistStateToStorage)
-      .concat(syncToBackgroundMiddleware)
-      // .concat(partialStorageSync)
-});
+export const createTabStore = (preloadedState?: Partial<RootState>) => {
+  return configureStore({
+    reducer: rootReducer,
+    preloadedState,
+    middleware: (getDefaultMiddleware) =>
+      getDefaultMiddleware()
+  });
+};
 
-export type AppDispatch = typeof store.dispatch;
+export type AppDispatch = ReturnType<typeof createTabStore>['dispatch'];
