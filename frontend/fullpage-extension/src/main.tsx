@@ -15,6 +15,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     {/* <ReduxProvider> */}
       <App />
     {/* </ReduxProvider> */}
-    {/* </Provider> */}
+    {/* </Provide r> */}
   </React.StrictMode>,
 ) 

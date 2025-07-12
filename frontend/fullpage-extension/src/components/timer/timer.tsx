@@ -72,17 +72,17 @@ export default function Timer({
   const playerType = useAppSelector(state => state.break.playerState.type);
   const showCompleteTaskButton = false;
 
-  console.log('Timer render:', {
-    currentPage,
-    isRunning,
-    time,
-    startTime,
-    initialTime,
-    timerSynced,
-    breakGoal,
-    playerType,
-    selectedBreak: selectedBreak?.title || 'none'
-  });
+  // console.log('Timer render:', {
+  //   currentPage,
+  //   isRunning,
+  //   time,
+  //   startTime,
+  //   initialTime,
+  //   timerSynced,
+  //   breakGoal,
+  //   playerType,
+  //   selectedBreak: selectedBreak?.title || 'none'
+  // });
   // const [time, setTime] = useState(() => {
   //   const saved = localStorage.getItem('conciously_timer_time');
   //   return saved ? parseInt(saved) : 25 * 60;

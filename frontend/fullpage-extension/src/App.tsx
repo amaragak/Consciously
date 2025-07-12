@@ -69,7 +69,7 @@ function AppContent() {
   const [showWelcome, setShowWelcome] = useState(true);
   const [shouldOpenSettings, setShouldOpenSettings] = useState(false);
   const [store, setStore] = useState<any | null>(null);
-  const reduxReady = !!store;
+  const [reduxReady, setReduxReady] = useState(false)
 
   console.log('showWelcome', showWelcome);
 
@@ -174,15 +174,15 @@ function AppContent() {
   useEffect(() => {
     console.log('initialising store')
     const proxyStore = new Store({ channelName: 'CONCIOUSLY_SYNC '});
+    setStore(proxyStore);
     proxyStore.ready().then(() => {
-      setStore(proxyStore);
       console.log('store initialised')
-      // setStore(myStore);
+      setReduxReady(true);
     });
   }, []);
 
   // Show loading state while checking authentication
-  if (loading || !reduxReady) {
+  if (loading || (!store && !reduxReady)) {
     return (
       <LightDarkProvider>
         <BackgroundProvider>
