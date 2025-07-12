@@ -1,6 +1,20 @@
 // Background script for Chrome extension
 // Offscreen document management for persistent audio
+import { configureStore } from '@reduxjs/toolkit';
+import { createWrapStore } from 'webext-redux'
+import { rootReducer } from './store';
+
+export const store = configureStore({
+  reducer: rootReducer,
+});
+
+const wrapStore = createWrapStore({
+  channelName: 'CONCIOUSLY_SYNC'
+});
+
 let offscreenDocumentCreated = false;
+
+wrapStore(store);
 
 async function createOffscreenDocument() {
   if (offscreenDocumentCreated) {
