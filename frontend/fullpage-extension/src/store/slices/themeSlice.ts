@@ -19,6 +19,14 @@ const breakSlice = createSlice({
     resetThemeState: () => {
       return initialState;
     }
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE' as any, (state, action) => {
+      if (action.payload?.theme) {
+        return action.payload.theme;
+      }
+      return state;
+    });
   }
 });
 

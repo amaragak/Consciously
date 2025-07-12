@@ -11,6 +11,10 @@ import { Amplify } from 'aws-amplify';
 import ClipboardService from './services/ClipboardService';
 import { Store } from 'webext-redux';
 import { Provider } from 'react-redux';
+import { configureStore, EnhancedStore } from '@reduxjs/toolkit';
+import { rootReducer, RootState } from './store';
+import persistStateToStorage from './store/middleware/persistStateToStorage';
+import syncToBackgroundMiddleware from './store/middleware/syncToBackgroundMiddleware';
 
 const awsconfig = {
   Auth: {
@@ -28,8 +32,11 @@ function AppContent() {
   const { user, loading, isAuthenticated } = useAuth();
   const [showWelcome, setShowWelcome] = useState(true);
   const [shouldOpenSettings, setShouldOpenSettings] = useState(false);
-  const [store, setStore] = useState<any | null>(null);
-  const [reduxReady, setReduxReady] = useState(false)
+  // const [store, setStore] = useState<any | null>(null);
+  const [reduxReady, setReduxReady] = useState(false);
+  const [store, setStore] = useState<EnhancedStore<RootState> | null>(null);
+
+  console.log(loading, store, reduxReady);
 
   useEffect(() => {
     console.log('[tab] extension app loaded at', window.location.href);
@@ -51,18 +58,92 @@ function AppContent() {
     }
   }, [isAuthenticated]);
 
+  // useEffect(() => {
+  //   console.log('initialising store')
+  //   const proxyStore = new Store({ channelName: 'CONCIOUSLY_SYNC '});
+  //   setStore(proxyStore);
+  //   proxyStore.ready().then(() => {
+  //     console.log('store initialised')
+  //     setReduxReady(true);
+  //   });
+  // }, []);
+
   useEffect(() => {
-    console.log('initialising store')
-    const proxyStore = new Store({ channelName: 'CONCIOUSLY_SYNC '});
-    setStore(proxyStore);
-    proxyStore.ready().then(() => {
-      console.log('store initialised')
+    const createStoreWithPreloadedState = async () => {
+      return new Promise<EnhancedStore<RootState>>((resolve, reject) => {
+        chrome.storage.local.get(['reduxState'], (result) => {
+          if (chrome.runtime.lastError) {
+            console.error('Failed to load state from storage:', chrome.runtime.lastError);
+            reject(chrome.runtime.lastError);
+            return;
+          }
+
+          // If not found, result.reduxState will be undefined
+          // This is perfect - Redux will use initial state from reducers
+          const preloadedState = result.reduxState || undefined;
+          
+          console.log('Creating store with preloaded state:', preloadedState ? 'found' : 'using defaults');
+          
+          const store = configureStore({
+            reducer: rootReducer,
+            preloadedState,
+            middleware: (getDefaultMiddleware) =>
+              getDefaultMiddleware()
+                .concat(persistStateToStorage)
+                .concat(syncToBackgroundMiddleware)
+          });
+          
+          resolve(store);
+        });
+      });
+    };
+
+    const initStore = async () => {
+      try {
+        const storeInstance = await createStoreWithPreloadedState();
+        setStore(storeInstance);
+        console.log('Store initialized successfully');
+      } catch (error) {
+        console.error('Failed to initialize store:', error);
+        // Fallback: create store without preloaded state
+        const fallbackStore = configureStore({
+          reducer: rootReducer,
+          middleware: (getDefaultMiddleware) =>
+            getDefaultMiddleware()
+              .concat(persistStateToStorage)
+              .concat(syncToBackgroundMiddleware)
+        });
+        setStore(fallbackStore);
+      }
       setReduxReady(true);
-    });
+    };
+
+    initStore();
   }, []);
 
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        chrome.storage.local.get(['reduxState'], (result) => {
+          if (result.reduxState) {
+            console.log('[tab] visibilitychange: rehydrating reduxState');
+            store?.dispatch({
+              type: 'REHYDRATE_STATE',
+              payload: result.reduxState,
+            });
+          }
+        });
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [store]);
+
   // Show loading state while checking authentication
-  if (loading || (!store && !reduxReady)) {
+  if (loading || !store || !reduxReady) {
     return (
       <LightDarkProvider>
         <BackgroundProvider>

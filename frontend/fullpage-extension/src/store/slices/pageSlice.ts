@@ -30,6 +30,14 @@ const pageSlice = createSlice({
     resetPageState: () => {
       return initialState;
     }
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE' as any, (state, action) => {
+      if (action.payload?.page) {
+        return action.payload.page;
+      }
+      return state;
+    });
   }
 });
 

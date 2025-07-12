@@ -45,6 +45,14 @@ const breakSlice = createSlice({
     resetBreakState: () => {
       return initialState;
     }
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE' as any, (state, action) => {
+      if (action.payload?.break) {
+        return action.payload.break;
+      }
+      return state;
+    });
   }
 });
 

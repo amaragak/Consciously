@@ -28,6 +28,14 @@ const soundscapeSlice = createSlice({
     resetSoundscapeState: () => {
       return initialState;
     }
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE' as any, (state, action) => {
+      if (action.payload?.soundscape) {
+        return action.payload.soundscape;
+      }
+      return state;
+    });
   }
 });
 

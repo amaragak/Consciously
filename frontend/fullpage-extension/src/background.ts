@@ -2,13 +2,13 @@ import { configureStore } from '@reduxjs/toolkit';
 import { createWrapStore } from 'webext-redux'; // ✅ default export
 import { rootReducer } from './store';
 
-const store = configureStore({
-  reducer: rootReducer,
-});
+// const store = configureStore({
+//   reducer: rootReducer,
+// });
 
-const wrapStore = createWrapStore({ channelName: 'CONCIOUSLY_SYNC '});
+// const wrapStore = createWrapStore({ channelName: 'CONCIOUSLY_SYNC '});
 
-wrapStore(store);
+// wrapStore(store);
 
 // Background script for Chrome extension
 // Offscreen document management for persistent audio
@@ -51,19 +51,19 @@ async function closeOffscreenDocument() {
 }
 
 // 🔁 Redux action sync relay from middleware (one tab) to all others
-// chrome.runtime.onMessage.addListener((message, sender) => {
-//   if (message.type === 'REDUX_ACTION' && message.action) {
-//     console.log('[background] received REDUX_ACTION:', message.action);
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (message.type === 'REDUX_ACTION' && message.action) {
+    console.log('[background] received REDUX_ACTION:', message.action);
 
-//     // ✅ Broadcast to all extension contexts (e.g., full-page tabs)
-//     chrome.runtime.sendMessage({
-//       type: 'SYNC_ACTION',
-//       action: message.action,
-//     });
+    // ✅ Broadcast to all extension contexts (e.g., full-page tabs)
+    chrome.runtime.sendMessage({
+      type: 'SYNC_ACTION',
+      action: message.action,
+    });
 
-//     // ✅ Optional: respond to the sender (not required unless using sendResponse)
-//   }
-// });
+    // ✅ Optional: respond to the sender (not required unless using sendResponse)
+  }
+});
 
 chrome.runtime.onInstalled.addListener(() => {
   console.log('conciously Extension installed');

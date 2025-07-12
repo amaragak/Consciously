@@ -18,6 +18,14 @@ const focusSlice = createSlice({
     resetLoadingState: () => {
       return initialState;
     }
+  },
+  extraReducers: (builder) => {
+    builder.addCase('REHYDRATE_STATE' as any, (state, action) => {
+      if (action.payload?.focus) {
+        return action.payload.focus;
+      }
+      return state;
+    });
   }
 });
 
