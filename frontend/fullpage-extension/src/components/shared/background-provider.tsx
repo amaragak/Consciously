@@ -14,6 +14,7 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
 
   // Wait for theme to be loaded from storage
   useEffect(() => {
+    if (themeLoaded) return;
     const checkThemeLoaded = () => {
       chrome.storage.sync.get(['selectedTheme'], (result) => {
         setThemeLoaded(true);
@@ -31,7 +32,7 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
     const timer = setTimeout(checkThemeLoaded, 100);
     
     return () => clearTimeout(timer);
-  }, [theme.currentTheme]);
+  }, []);
 
   // Preload background image to prevent flashing
   useEffect(() => {
