@@ -291,7 +291,7 @@ function showBreakReminderOverlay(message: string, type: string) {
 function resolveThemeBackground(callback: (style: string) => void) {
   const fallback = 'linear-gradient(135deg, #1e293b 0%, #334155 100%)';
 
-  const themeBackgrounds: Record<string, string | undefined> = {
+  const themeBackgrounds: Recxord<string, string | undefined> = {
     earth: '/themes/earth.png',
     nebula: '/themes/nebula.jpg',
     oceansun: '/themes/oceansun.jpg',

@@ -25,42 +25,42 @@ const awsconfig = {
 console.log('Configuring amplify:', awsconfig);
 Amplify.configure(awsconfig);
 
-// let hasRehydrated = false;
+let hasRehydrated = false;
 
-// declare global {
-//   interface Window {
-//     __hasRegisteredReduxSyncListener?: boolean;
-//   }
-// }
+declare global {
+  interface Window {
+    __hasRegisteredReduxSyncListener?: boolean;
+  }
+}
 
-// if (!window.__hasRegisteredReduxSyncListener) {
-//   window.__hasRegisteredReduxSyncListener = true;
+if (!window.__hasRegisteredReduxSyncListener) {
+  window.__hasRegisteredReduxSyncListener = true;
 
-//   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-//     if (message.type === 'SYNC_ACTION' && message.action) {
-//       console.log('[tab] received SYNC_ACTION:', message.action);
-//       store.dispatch({
-//         ...message.action,
-//         meta: { ...message.action.meta, synced: true },
-//       });
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === 'SYNC_ACTION' && message.action) {
+      console.log('[tab] received SYNC_ACTION:', message.action);
+      store.dispatch({
+        ...message.action,
+        meta: { ...message.action.meta, synced: true },
+      });
 
-//       chrome.storage.local.set({ reduxState: store.getState() }, () => {
-//         console.log('[tab] updated reduxState in storage after SYNC_ACTION');
-//       });
-//     }
-//   });
+      chrome.storage.local.set({ reduxState: store.getState() }, () => {
+        console.log('[tab] updated reduxState in storage after SYNC_ACTION');
+      });
+    }
+  });
 
-//   const bc = new BroadcastChannel('redux_sync');
-//   bc.onmessage = (event) => {
-//     if (event.data?.type === 'SYNC_ACTION') {
-//       console.log('[tab] received BroadcastChannel SYNC_ACTION:', event.data.action);
-//       store.dispatch({
-//         ...event.data.action,
-//         meta: { ...event.data.action.meta, synced: true },
-//       });
-//     }
-//   };
-// }
+  const bc = new BroadcastChannel('redux_sync');
+  bc.onmessage = (event) => {
+    if (event.data?.type === 'SYNC_ACTION') {
+      console.log('[tab] received BroadcastChannel SYNC_ACTION:', event.data.action);
+      store.dispatch({
+        ...event.data.action,
+        meta: { ...event.data.action.meta, synced: true },
+      });
+    }
+  };
+}
 
 function AppContent() {
   const { user, loading, isAuthenticated } = useAuth();
@@ -69,26 +69,26 @@ function AppContent() {
 
   console.log('showWelcome', showWelcome);
 
-  // useEffect(() => {
-  //   const handleVisibilityChange = () => {
-  //     if (document.visibilityState === 'visible') {
-  //       chrome.storage.local.get('reduxState', (result) => {
-  //         if (result.reduxState) {
-  //           console.log('[tab] visibilitychange: rehydrating reduxState');
-  //           store.dispatch({
-  //             type: 'REHYDRATE_STATE',
-  //             payload: result.reduxState,
-  //           });
-  //         }
-  //       });
-  //     }
-  //   };
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        chrome.storage.local.get('reduxState', (result) => {
+          if (result.reduxState) {
+            console.log('[tab] visibilitychange: rehydrating reduxState');
+            store.dispatch({
+              type: 'REHYDRATE_STATE',
+              payload: result.reduxState,
+            });
+          }
+        });
+      }
+    };
   
-  //   document.addEventListener('visibilitychange', handleVisibilityChange);
-  //   return () => {
-  //     document.removeEventListener('visibilitychange', handleVisibilityChange);
-  //   };
-  // }, []);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   // useEffect(() => {
   //   if (!hasRehydrated) {
