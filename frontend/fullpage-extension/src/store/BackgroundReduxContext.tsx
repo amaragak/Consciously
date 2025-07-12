@@ -1,6 +1,6 @@
 // contexts/BackgroundReduxContext.tsx
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { RootState } from '../store';
+import { RootState } from '.';
 
 interface BackgroundReduxContextType {
   dispatch: (action: any) => Promise<void>;

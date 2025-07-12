@@ -7,18 +7,10 @@ import { useAppSelector } from '@/store/hooks';
 
 interface CentralContentProps {
   shouldDoBigWelcome: boolean;
-  showEnergyPopup: boolean;
-  energyPromptType: "start" | "end";
-  onEnergySelect: (energy: string | number) => void;
-  onCloseEnergyPopup: () => void;
 }
 
 export const CentralContent: React.FC<CentralContentProps> = ({
-  shouldDoBigWelcome,
-  showEnergyPopup,
-  energyPromptType,
-  onEnergySelect,
-  onCloseEnergyPopup,
+  shouldDoBigWelcome
 }) => {
   const currentPage = useAppSelector(state => state.page.currentPage);
   const showBreakLibrary = useAppSelector(state => state.page.showBreakLibrary);
@@ -41,17 +33,6 @@ export const CentralContent: React.FC<CentralContentProps> = ({
         <Timer />
       ) : (
         <BreakLibrary />
-      )}
-
-      {showEnergyPopup && (
-        <QuestionPopup
-          isOpen={showEnergyPopup}
-          onClose={onCloseEnergyPopup}
-          question={energyPromptType === "start" ? "Energy before break? (1-10)" : "Energy after break? (1-10)"}
-          options={Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: (i + 1).toString() }))}
-          onSelect={onEnergySelect}
-          title="Energy Check-in"
-        />
       )}
     </div>
   );

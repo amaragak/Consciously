@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { X } from "lucide-react"
 
 interface QuestionPopupProps {
@@ -27,6 +27,38 @@ export default function QuestionPopup({
       setSelectedValue(null)
     }, 200)
   }
+
+
+  // Break library state
+  const [showEnergyPopup, setShowEnergyPopup] = useState(false);
+  const [energyPromptType, setEnergyPromptType] = useState<"start" | "end">("start");
+  const [energyCallback, setEnergyCallback] = useState<((energy: number) => void) | null>(null);
+
+  // Persistent break goal state
+  const [breakGoal, setBreakGoal] = useState(90); // Default 90 minutes
+  const [breakGoalLoaded, setBreakGoalLoaded] = useState(false);
+
+  // Load break goal from localStorage on mount
+  useEffect(() => {
+    const savedBreakGoal = localStorage.getItem('conciously_breakGoal');
+    if (savedBreakGoal) {
+      setBreakGoal(parseInt(savedBreakGoal)); // treat as minutes
+    }
+    setBreakGoalLoaded(true);
+  }, []);
+
+  // Save break goal to localStorage when it changes
+  useEffect(() => {
+    if (breakGoalLoaded) {
+      localStorage.setItem('conciously_breakGoal', breakGoal.toString());
+    }
+  }, [breakGoal, breakGoalLoaded]);
+
+  const handleEnergySelect = (energy: string | number) => {
+    if (energyCallback) {
+      energyCallback(typeof energy === 'string' ? parseInt(energy) : energy);
+    }
+  };
 
   if (!isOpen) return null
 
