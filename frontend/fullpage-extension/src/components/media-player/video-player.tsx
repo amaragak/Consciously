@@ -16,6 +16,8 @@ export interface VideoPlayerProps {
   mini?: boolean
   onDirectMediaPlay?: (breakItem: BreakType, mediaType: 'audio' | 'video') => void
   breakGoal?: number // Break goal in minutes
+  layout?: 'compact' | 'fullscreen' // New prop for layout type
+  onLayoutChange?: (layout: 'compact' | 'fullscreen') => void // Callback for layout changes
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ 
@@ -27,7 +29,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   isActuallyPlaying = false,
   mini = false,
   onDirectMediaPlay,
-  breakGoal = 90 // Default to 90 minutes if not provided
+  breakGoal = 90, // Default to 90 minutes if not provided
+  layout = 'compact', // Default to compact layout
+  onLayoutChange
 }) => {
   const theme = useLightDarkMode();
   const breakStatsService = BreakStatsService.getInstance();
@@ -37,12 +41,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [videoBlob, setVideoBlob] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
-  // Debug: Log the break item to see what video URL is available
-  console.log('Video Player - Break Item:', breakItem);
-  console.log('Video Player - Video URL:', breakItem.video_url);
   const [volume, setVolume] = useState(75)
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
+  const [isHovering, setIsHovering] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null)
   const [currentTime, setCurrentTime] = useState(0)
 
@@ -229,6 +231,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   // Fullscreen toggle
   const toggleFullscreen = () => {
     setIsFullscreen(!isFullscreen);
+    // Notify parent component of layout change
+    if (onLayoutChange) {
+      const newLayout = layout === 'compact' ? 'fullscreen' : 'compact';
+      onLayoutChange(newLayout);
+    }
   };
 
   // Download and cache video locally
@@ -255,6 +262,432 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [videoBlob]);
 
+  // Compact Layout (Middle Screen)
+  if (layout === 'compact') {
+    return (
+      <div className="max-w-md mx-auto bg-white rounded-3xl shadow-lg p-4" style={{ border: '0.5px solid #e5e7eb' }}>
+        {/* Header */}
+        <div className="text-center mb-4">
+          <h1 className="text-xl font-bold text-gray-900 mb-1 font-sans">
+            {breakItem.title}
+          </h1>
+          <p className="text-gray-600 text-sm font-sans">
+            Follow along with the guided video
+          </p>
+        </div>
+
+        {/* Video Player Area */}
+        <div className="bg-black rounded-2xl aspect-video mb-4 flex items-center justify-center relative overflow-hidden">
+          <video
+            ref={videoRef}
+            src={videoBlob || breakItem.video_url || `${import.meta.env.VITE_MEDIA_URL}/video/paradise.mp4`}
+            className="w-full h-full object-contain"
+            onLoadedData={() => {
+              if (videoRef.current) {
+                videoRef.current.volume = volume / 100;
+                const duration = videoRef.current.duration;
+                if (duration && duration > 0) {
+                  setVideoDuration(duration);
+                }
+              }
+            }}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onTimeUpdate={() => {
+              if (videoRef.current) {
+                setCurrentTime(videoRef.current.currentTime);
+              }
+            }}
+            onDurationChange={() => {
+              if (videoRef.current) {
+                const duration = videoRef.current.duration;
+                if (duration && duration > 0) {
+                  setVideoDuration(duration);
+                }
+              }
+            }}
+            onError={(e) => {
+              console.error('Video playback error:', e);
+              if (videoRef.current && !breakItem.video_url) {
+                videoRef.current.src = `${import.meta.env.VITE_MEDIA_URL}/video/paradise.mp4`;
+              }
+            }}
+            onLoadStart={() => {
+              if (breakItem.video_url && !videoBlob) {
+                downloadAndCacheVideo(breakItem.video_url);
+              }
+            }}
+          />
+          {/* Play Button Overlay */}
+          {!isPlaying && (
+            <button 
+              onClick={handlePlay}
+              className="bg-white rounded-full p-3 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 group absolute"
+            >
+              <Play className="w-5 h-5 text-gray-700 ml-0.5 group-hover:text-gray-900 transition-colors" fill="currentColor" />
+            </button>
+          )}
+        </div>
+
+        {/* Progress Bar with Time Labels */}
+        <div className="flex items-center space-x-2 mb-4">
+          <div className="relative">
+            <button 
+              onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+              className="p-1 rounded hover:bg-gray-100 transition-colors"
+            >
+              <Volume2 className="w-4 h-4 text-gray-600" />
+            </button>
+            
+            {/* Vertical Volume Slider */}
+            {showVolumeSlider && (
+              <div className="absolute bottom-6 left-0 bg-white rounded-lg shadow-lg p-2 z-10">
+                <div className="h-16 flex items-center">
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={volume}
+                    onChange={(e) => {
+                      const newVolume = Number(e.target.value);
+                      setVolume(newVolume);
+                      if (videoRef.current) {
+                        videoRef.current.volume = newVolume / 100;
+                      }
+                    }}
+                                         className="w-1.5 h-14 bg-gray-200 rounded-full appearance-none cursor-pointer slider vertical-slider"
+                     style={{
+                       background: `linear-gradient(to top, #000000 0%, #000000 ${volume}%, #e5e7eb ${volume}%, #e5e7eb 100%)`,
+                       writingMode: 'vertical-rl' as any
+                     }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+          <span className="text-xs text-gray-600 font-mono leading-none">{formatTime(currentTime)}</span>
+          <div className="flex-1 flex items-center">
+            <input
+              type="range"
+              min={0}
+              max={videoDuration || totalDurationSeconds}
+              value={currentTime}
+              onChange={(e) => {
+                const video = videoRef.current;
+                if (video) {
+                  const newTime = Number(e.target.value);
+                  video.currentTime = newTime;
+                  setCurrentTime(newTime);
+                }
+              }}
+              className="w-full h-1.5 bg-gray-200 rounded-full appearance-none cursor-pointer slider"
+              style={{
+                background: `linear-gradient(to right, #000000 0%, #000000 ${(currentTime/(videoDuration || totalDurationSeconds))*100}%, #e5e7eb ${(currentTime/(videoDuration || totalDurationSeconds))*100}%, #e5e7eb 100%)`
+              }}
+            />
+          </div>
+          <span className="text-xs text-gray-600 font-mono leading-none">{videoDuration ? formatTime(videoDuration) : formatTime(totalDurationSeconds)}</span>
+        </div>
+
+        {/* Control Buttons */}
+        <div className="flex items-center justify-center space-x-3">
+          <button 
+            onClick={handleRewind}
+            className="px-2 py-1 bg-gray-100 rounded text-gray-700 text-xs font-medium hover:bg-gray-200 transition-colors"
+          >
+            -10
+          </button>
+          
+          <button 
+            onClick={handleStop}
+            className="p-1.5 bg-gray-100 rounded hover:bg-gray-200 transition-colors"
+          >
+            <Square className="w-4 h-4 text-gray-700" fill="currentColor" />
+          </button>
+          
+          <button 
+            onClick={handlePlay}
+            className="p-1.5 bg-black rounded-full hover:bg-gray-800 transition-colors"
+          >
+            {isPlaying ? (
+              <Pause className="w-4 h-4 text-white" fill="currentColor" />
+            ) : (
+              <Play className="w-4 h-4 text-white" fill="currentColor" />
+            )}
+          </button>
+          
+          <button 
+            onClick={handleFastForward}
+            className="px-2 py-1 bg-gray-100 rounded text-gray-700 text-xs font-medium hover:bg-gray-200 transition-colors"
+          >
+            +10
+          </button>
+
+          {/* Fullscreen Button */}
+          <button 
+            onClick={toggleFullscreen}
+            className="p-1.5 bg-gray-100 rounded hover:bg-gray-200 transition-colors"
+          >
+            <Maximize2 className="w-4 h-4 text-gray-700" />
+          </button>
+        </div>
+
+        <style>{`
+          .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #000000;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          }
+          
+          .slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #000000;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          }
+        `}</style>
+      </div>
+    );
+  }
+
+  // Fullscreen Layout
+  if (layout === 'fullscreen') {
+    return (
+      <div className="fixed inset-0 bg-black z-50">
+        {/* Video Player Area */}
+        <div 
+          className="w-full h-full flex items-center justify-center relative overflow-hidden"
+          onMouseEnter={() => setIsHovering(true)}
+          onMouseLeave={() => setIsHovering(false)}
+        >
+          <video
+            ref={videoRef}
+            src={videoBlob || breakItem.video_url || `${import.meta.env.VITE_MEDIA_URL}/video/paradise.mp4`}
+            className="w-full h-full object-cover"
+            onLoadedData={() => {
+              if (videoRef.current) {
+                videoRef.current.volume = volume / 100;
+                const duration = videoRef.current.duration;
+                if (duration && duration > 0) {
+                  setVideoDuration(duration);
+                }
+              }
+            }}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onTimeUpdate={() => {
+              if (videoRef.current) {
+                setCurrentTime(videoRef.current.currentTime);
+              }
+            }}
+            onDurationChange={() => {
+              if (videoRef.current) {
+                const duration = videoRef.current.duration;
+                if (duration && duration > 0) {
+                  setVideoDuration(duration);
+                }
+              }
+            }}
+            onError={(e) => {
+              console.error('Video playback error:', e);
+              if (videoRef.current && !breakItem.video_url) {
+                videoRef.current.src = `${import.meta.env.VITE_MEDIA_URL}/video/paradise.mp4`;
+              }
+            }}
+            onLoadStart={() => {
+              if (breakItem.video_url && !videoBlob) {
+                downloadAndCacheVideo(breakItem.video_url);
+              }
+            }}
+          />
+          
+          {/* Play Button - Only shows when not playing */}
+          {!isPlaying && (
+            <button 
+              onClick={handlePlay}
+              className="bg-white rounded-full w-16 h-16 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow duration-200 group absolute"
+            >
+              <Play className="w-6 h-6 text-gray-700 ml-1 group-hover:text-gray-900 transition-colors" fill="currentColor" />
+            </button>
+          )}
+          
+          {/* Progress Bar Overlay - Only shows when playing and hovering */}
+          {isPlaying && isHovering && (
+            <div className="absolute bottom-4 left-4 right-4">
+              <div className="flex items-center space-x-3 mb-3">
+                <div className="relative">
+                  <button 
+                    onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+                    className="p-1 rounded hover:bg-black hover:bg-opacity-20 transition-colors"
+                  >
+                    <Volume2 className="w-4 h-4 text-white drop-shadow-md" />
+                  </button>
+                  
+                  {/* Vertical Volume Slider */}
+                  {showVolumeSlider && (
+                    <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-white rounded-full shadow-lg px-3 py-4 z-10 w-12">
+                      <div className="h-20 flex flex-col items-center justify-end relative">
+                        <div className="w-1 h-full bg-gray-200 rounded-full relative">
+                          <div 
+                            className="w-1 bg-black rounded-full absolute bottom-0 transition-all duration-150"
+                            style={{ height: `${volume}%` }}
+                          ></div>
+                          <div 
+                            className="w-3 h-3 bg-black rounded-full absolute left-1/2 transform -translate-x-1/2 cursor-pointer transition-all duration-150"
+                            style={{ bottom: `calc(${volume}% - 6px)` }}
+                          ></div>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={100 - volume}
+                          onChange={(e) => {
+                            const newVolume = 100 - parseInt(e.target.value);
+                            setVolume(newVolume);
+                            if (videoRef.current) {
+                              videoRef.current.volume = newVolume / 100;
+                            }
+                          }}
+                          className="absolute w-full h-full opacity-0 cursor-pointer transform rotate-180"
+                                                     style={{ 
+                             writingMode: 'vertical-rl' as any,
+                             WebkitAppearance: 'slider-vertical'
+                           }}
+                        />
+                      </div>
+                      <div className="text-xs text-gray-600 text-center mt-2 font-mono">{volume}</div>
+                    </div>
+                  )}
+                </div>
+                <span className="text-xs text-white font-mono leading-none drop-shadow-md">{formatTime(currentTime)}</span>
+                <div className="flex-1 flex items-center">
+                  <input
+                    type="range"
+                    min={0}
+                    max={videoDuration || totalDurationSeconds}
+                    value={currentTime}
+                    onChange={(e) => {
+                      const video = videoRef.current;
+                      if (video) {
+                        const newTime = Number(e.target.value);
+                        video.currentTime = newTime;
+                        setCurrentTime(newTime);
+                      }
+                    }}
+                    className="w-full h-1 bg-white bg-opacity-30 rounded-full appearance-none cursor-pointer slider"
+                    style={{
+                      background: `linear-gradient(to right, #ffffff 0%, #ffffff ${(currentTime/(videoDuration || totalDurationSeconds))*100}%, rgba(255,255,255,0.3) ${(currentTime/(videoDuration || totalDurationSeconds))*100}%, rgba(255,255,255,0.3) 100%)`
+                    }}
+                  />
+                </div>
+                <span className="text-xs text-white font-mono leading-none drop-shadow-md">{videoDuration ? formatTime(videoDuration) : formatTime(totalDurationSeconds)}</span>
+              </div>
+              
+              {/* Control Buttons - Same size and smaller */}
+              <div className="flex items-center justify-center space-x-2">
+                <button 
+                  onClick={handleRewind}
+                  className="w-8 h-8 bg-white bg-opacity-80 rounded flex items-center justify-center text-gray-700 text-xs font-medium hover:bg-opacity-100 transition-colors"
+                >
+                  -10
+                </button>
+                
+                <button 
+                  onClick={handleStop}
+                  className="w-8 h-8 bg-white bg-opacity-80 rounded flex items-center justify-center hover:bg-opacity-100 transition-colors"
+                >
+                  <Square className="w-3 h-3 text-gray-700" fill="currentColor" />
+                </button>
+                
+                <button 
+                  onClick={handlePlay}
+                  className="w-8 h-8 bg-white bg-opacity-80 rounded flex items-center justify-center hover:bg-opacity-100 transition-colors"
+                >
+                  {isPlaying ? (
+                    <Pause className="w-3 h-3 text-gray-700" fill="currentColor" />
+                  ) : (
+                    <Play className="w-3 h-3 text-gray-700" fill="currentColor" />
+                  )}
+                </button>
+                
+                <button 
+                  onClick={handleFastForward}
+                  className="w-8 h-8 bg-white bg-opacity-80 rounded flex items-center justify-center text-gray-700 text-xs font-medium hover:bg-opacity-100 transition-colors"
+                >
+                  +10
+                </button>
+
+                {/* Minimize Button */}
+                <button 
+                  onClick={onMinimize}
+                  className="w-8 h-8 bg-white bg-opacity-80 rounded flex items-center justify-center hover:bg-opacity-100 transition-colors"
+                >
+                  <Minimize2 className="w-3 h-3 text-gray-700" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <style>{`
+          .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+          }
+          
+          .slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+          }
+
+          .vertical-slider {
+            transform: rotate(-90deg);
+            transform-origin: center;
+          }
+
+          .vertical-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #000000;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          }
+          
+          .vertical-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #000000;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+          }
+        `}</style>
+      </div>
+    );
+  }
+
+  // Original layout for backward compatibility
   if (mini) {
     // Mini player UI
     return (
@@ -298,6 +731,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     )
   }
 
+  // Original layout for backward compatibility
   return (
     <div
       className={`mx-auto rounded-2xl shadow-lg p-8 relative flex flex-col ${!theme.light ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}`}

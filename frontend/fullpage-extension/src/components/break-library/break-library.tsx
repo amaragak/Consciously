@@ -27,6 +27,7 @@ const BreakLibrary: React.FC<{}> = ({}) => {
   const [showAudioPlayer, setShowAudioPlayer] = useState(false);
   const [showVideoPlayer, setShowVideoPlayer] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [videoLayout, setVideoLayout] = useState<'compact' | 'fullscreen'>('compact');
   const dispatch = useAppDispatch();
   const showBreakLibrary = useAppSelector(state => state.page.showBreakLibrary);
 
@@ -168,13 +169,14 @@ const BreakLibrary: React.FC<{}> = ({}) => {
   };
 
   const handleVideoClick = () => {
-    // setShowVideoPlayer(true);
+    setShowVideoPlayer(true);
+    setVideoLayout('compact'); // Start with compact layout
     setIsCardSelected(false); // Return to carousel view
     dispatch(setPlayerType('video'));
   };
 
   const handleAudioClick = () => {
-    // setShowAudioPlayer(true);
+    setShowAudioPlayer(true);
     setIsCardSelected(false); // Return to carousel view
     dispatch(setPlayerType('audio'))
   };
@@ -187,6 +189,11 @@ const BreakLibrary: React.FC<{}> = ({}) => {
   const handleCloseVideoPlayer = () => {
     setShowVideoPlayer(false);
     setIsPlaying(false);
+    setVideoLayout('compact'); // Reset to compact layout
+  };
+
+  const handleVideoLayoutChange = (newLayout: 'compact' | 'fullscreen') => {
+    setVideoLayout(newLayout);
   };
 
   // Handle direct media playback from break library
@@ -254,6 +261,8 @@ const BreakLibrary: React.FC<{}> = ({}) => {
             onMinimize={handleCloseVideoPlayer}
             isActuallyPlaying={isPlaying}
             onDirectMediaPlay={handleDirectMediaPlay}
+            layout={videoLayout}
+            onLayoutChange={handleVideoLayoutChange}
           />
         </div>
       ) : (
