@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 
-export type ThemeType = 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel';
+export type ThemeType = 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel' | 'beatific-rivermonk' | 'beatific-borealis';
 
 export interface ThemeConfig {
   name: string;
@@ -11,7 +11,7 @@ export interface ThemeConfig {
   accentColor: string;
   isDefault?: boolean;
   isTransparent?: boolean;
-  category: 'space' | 'nature' | 'spiritual' | 'illustration';
+  category: 'space' | 'nature' | 'spiritual' | 'illustration' | 'beatific';
   customBackgroundStyle?: React.CSSProperties;
 }
 
@@ -172,6 +172,25 @@ export const themes: Record<ThemeType, ThemeConfig> = {
     buttonGradient: 'from-gray-800 to-gray-700',
     accentColor: 'gray',
     category: 'space'
+  },
+  'beatific-rivermonk': {
+    name: 'beatific-rivermonk',
+    displayName: 'River Monk',
+    backgroundImage: '/themes/rivermonk.jpeg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'beatific',
+    isDefault: true
+  },
+  'beatific-borealis': {
+    name: 'beatific-borealis',
+    displayName: 'Borealis',
+    backgroundImage: '/themes/borealis.jpeg',
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: 'beatific'
   }
 };
 
@@ -196,11 +215,16 @@ export const themeCategories = {
     name: 'Illustration',
     icon: '🎨',
     themes: ['suncartoon'] as ThemeType[]
+  },
+  beatific: {
+    name: 'Beatific',
+    icon: '🕊️',
+    themes: ['beatific-rivermonk', 'beatific-borealis'] as ThemeType[]
   }
 };
 
 // Global theme state and listeners
-let currentThemeState: ThemeType = 'mountains';
+let currentThemeState: ThemeType = 'beatific-rivermonk';
 const themeListeners: Set<() => void> = new Set();
 
 const notifyThemeChange = () => {
@@ -216,6 +240,10 @@ export const useTheme = () => {
       if (result.selectedTheme && themes[result.selectedTheme]) {
         currentThemeState = result.selectedTheme;
         setCurrentTheme(result.selectedTheme);
+      } else {
+        // Set default theme if none is stored
+        currentThemeState = 'beatific-rivermonk';
+        setCurrentTheme('beatific-rivermonk');
       }
     });
 

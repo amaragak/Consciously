@@ -291,7 +291,7 @@ function showBreakReminderOverlay(message: string, type: string) {
 function resolveThemeBackground(callback: (style: string) => void) {
   const fallback = 'linear-gradient(135deg, #1e293b 0%, #334155 100%)';
 
-  const themeBackgrounds: Recxord<string, string | undefined> = {
+  const themeBackgrounds: Record<string, string | undefined> = {
     earth: '/themes/earth.png',
     nebula: '/themes/nebula.jpg',
     oceansun: '/themes/oceansun.jpg',
@@ -308,12 +308,60 @@ function resolveThemeBackground(callback: (style: string) => void) {
     heaven: '/themes/heaven.jpg',
     'sistine-chapel': '/themes/sistine-chapel.jpg',
     suncartoon: '/themes/suncartoon.png',
-    milkyway: '/themes/milkyway.jpg'
+    milkyway: '/themes/milkyway.jpg',
+    'beatific-rivermonk': '/themes/rivermonk.jpeg',
+    'beatific-borealis': '/themes/borealis.jpeg',
+    'beatific-holymountain': '/themes/holymountain.jpeg',
+    'beatific-divinepath': '/themes/divinepath.jpeg',
+    'beatific-galaxy': '/themes/galaxy.jpeg',
+    'misc-guid1': '/themes/91184cfe-8aa7-4310-9be8-be02261d73f0.jpeg',
+    'misc-guid2': '/themes/06547a77-a041-4daf-a3a3-d6ef9ba20d09.jpeg',
+    'misc-guid3': '/themes/f0a31413-4fb9-4c3d-a41a-824fdafe36b3.jpeg',
+    'misc-guid4': '/themes/2b50c1b9-6c30-4d75-b2a8-1f7aa362d7fd.jpeg',
+    'misc-guid5': '/themes/42a2c881-afc8-49bd-99bd-58b3da62dcb5.jpeg',
+    'misc-guid6': '/themes/90150da8-0a33-4bf2-b933-512171514ab2.jpeg',
+    'misc-guid7': '/themes/f1558d49-1c6f-4dec-9726-db5d44829c2c.jpeg',
+    'misc-guid8': '/themes/8b442c63-6525-4108-a0a7-429ceed0bffa.jpeg',
+    'misc-guid9': '/themes/9684d346-8592-4f2a-a634-e6da8d35eeee.jpeg',
+    'misc-guid10': '/themes/eb6e2336-9a84-465a-8b8d-c3241c109c11.jpeg',
+    'misc-guid11': '/themes/2eb7c9a3-61de-4dca-b503-06b5d0d9bb54.jpeg',
+    'misc-guid12': '/themes/50a28a5b-4a88-468e-91a2-8ec0ed97a5ee.jpeg',
+    'misc-guid13': '/themes/58bee624-5769-4f26-84b9-10807c84b246.jpeg',
+    'misc-guid14': '/themes/45ea5c46-9bc0-4eaa-9e70-d4099ca892c7.jpeg',
+    'misc-guid15': '/themes/6cd09f9b-4bf7-40f3-abb0-2d1c11990d5f.jpeg',
+    'misc-guid16': '/themes/lotusmountain.jpeg',
+    'misc-guid17': '/themes/fisherman.jpeg',
+    'misc-guid18': '/themes/aitrees.png',
+    'misc-guid19': '/themes/aiblobs.png',
+    'misc-guid20': '/themes/Mountains.png',
+    'aura-orange-circle': '/themes/auras/orangecircle.jpeg',
+    'aura-pink-red-circles': '/themes/auras/pinkredcircles.jpeg',
+    'aura-orange-yellow': '/themes/auras/orangecircle-yellow.jpeg',
+    'aura-blue-white': '/themes/auras/bluecircle-white.jpeg',
+    'aura-orange-yellow-dot': '/themes/auras/orangecircle-yellowdot.jpeg',
+    'aura-purple-blue': '/themes/auras/purplecircle-blue.jpeg',
+    'aura-blue-green': '/themes/auras/bluecircle-green.jpeg',
+    'aura-purple-strands': '/themes/auras/purplestrands.jpeg',
+    'aura-green-blob': '/themes/auras/greenblob.jpeg',
+    'aura-pink-white': '/themes/auras/pinkcircle-white.jpeg',
+    'aura-yellow-circle': '/themes/auras/yellowcircle.jpeg',
+    'aura-purple-circle': '/themes/auras/purplecircle.jpeg',
+    'aura-yellow-green': '/themes/auras/yellowcircle-green.jpeg',
+    'aura-orange-blue': '/themes/auras/orangecircle-blue.jpeg',
+    'aura-white-green': '/themes/auras/whitecircle-green.jpeg',
+    'aura-pink-drops': '/themes/auras/pinkdrops.jpeg',
+    'aura-pink-circle': '/themes/auras/pinkcircle.jpeg',
+    'aura-orange-drops': '/themes/auras/orangedrops.jpeg',
+    'aura-aura': '/themes/auras/aura.jpeg',
+    'aura-aura2': '/themes/auras/aura2.jpeg',
+    'aura-aura3': '/themes/auras/aura3.jpeg',
+    'aura-aura4': '/themes/auras/aura4.jpeg',
+    'aura-aura5': '/themes/auras/aura5.jpeg'
   };
 
   try {
     chrome.storage.sync.get(['selectedTheme'], (result) => {
-      const themeName = (result.selectedTheme || 'mountains') as string;
+      const themeName = (result.selectedTheme || 'beatific-rivermonk') as string;
       console.log('Content script: Theme name:', themeName);
       const relativePath = themeBackgrounds[themeName];
       console.log('Content script: Relative path:', relativePath);

@@ -38,47 +38,49 @@ function BackgroundImageMenu() {
       </div>
 
       {/* Theme Grid */}
-      <div className="grid grid-cols-2 gap-3">
-        {themeCategories[selectedCategory].themes.map((themeKey) => {
-          const theme = themes[themeKey];
-          const isSelected = currentTheme === themeKey;
-          
-          return (
-            <button
-              key={themeKey}
-              onClick={() => changeTheme(themeKey)}
-              className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
-                isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : 'hover:scale-105'
-              }`}
-            >
-              {/* Background Preview */}
-              <div 
-                className="w-full h-20 bg-cover bg-center relative"
-                style={{
-                  backgroundImage: theme.backgroundImage ? `url(${theme.backgroundImage})` : undefined,
-                  ...theme.customBackgroundStyle
-                }}
+      <div className="h-full overflow-y-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: '#d1d5db #f3f4f6' }}>
+        <div className="grid grid-cols-2 gap-3">
+          {themeCategories[selectedCategory].themes.map((themeKey) => {
+            const theme = themes[themeKey];
+            const isSelected = currentTheme === themeKey;
+            
+            return (
+              <button
+                key={themeKey}
+                onClick={() => changeTheme(themeKey)}
+                className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
+                  isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : 'hover:scale-105'
+                }`}
               >
-                {/* Overlay for better text visibility */}
-                <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
+                {/* Background Preview */}
+                <div 
+                  className="w-full h-20 bg-cover bg-center relative"
+                  style={{
+                    backgroundImage: theme.backgroundImage ? `url(${theme.backgroundImage})` : undefined,
+                    ...theme.customBackgroundStyle
+                  }}
+                >
+                  {/* Overlay for better text visibility */}
+                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
+                  
+                  {/* Theme name */}
+                  <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/70 to-transparent">
+                    <p className="text-white text-xs font-medium truncate">{theme.displayName}</p>
+                  </div>
+                </div>
                 
-                {/* Theme name */}
-                <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/70 to-transparent">
-                  <p className="text-white text-xs font-medium truncate">{theme.displayName}</p>
-                </div>
-              </div>
-              
-              {/* Selected indicator */}
-              {isSelected && (
-                <div className="absolute top-2 right-2 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
-                  <svg className="w-2.5 h-2.5 text-white" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-              )}
-            </button>
-          );
-        })}
+                {/* Selected indicator */}
+                {isSelected && (
+                  <div className="absolute top-2 right-2 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
+                    <svg className="w-2.5 h-2.5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -198,6 +200,7 @@ export default function ThemePopup(props: ThemePopupProps) {
       content={<BackgroundImageMenu />}
       headerControls={<ThemeHeaderControls />}
       fixedWidth={true}
+      fixedHeight={true}
       position="bottom-left"
       buttonRef={buttonRef}
     />
