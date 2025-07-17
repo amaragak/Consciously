@@ -13,7 +13,9 @@ interface MenuProps {
   fixedHeight?: boolean;
   fixedWidth?: boolean;
   customWidth?: string;
+  customHeight?: string;
   headerControls?: React.ReactNode;
+  subMenuButtons?: React.ReactNode[];
 }
 
 export function Menu({
@@ -26,14 +28,16 @@ export function Menu({
   fixedHeight = false,
   fixedWidth = false,
   customWidth,
-  headerControls
+  customHeight,
+  headerControls,
+  subMenuButtons
 }: MenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const mouseDownTargetRef = useRef<EventTarget | null>(null);
   const [menuDimensions, setMenuDimensions] = useState({ width: 0, height: 0 });
   const [readyToShow, setReadyToShow] = useState(false);
   const isOpen = useAppSelector(state => state.page.activeMenu === id);
-  const { textColor, cardColor, borderColor, scrollBarColor } = useLightDarkMode();
+  const { textColor, cardColor, borderColor, scrollBarColor, sideBarColor } = useLightDarkMode();
   const dispatch = useAppDispatch();
   const onClose = () => dispatch(setActiveMenu(null));
 
@@ -141,34 +145,60 @@ export function Menu({
       style={getPositionStyle()}
     >
       <div
-        className={`rounded-2xl p-4 shadow-2xl border backdrop-blur-md ${
+        className={`rounded-2xl shadow-2xl border backdrop-blur-md ${
           fixedWidth ? 'w-80' : 'max-w-md w-full'
-        }`}
+        } ${subMenuButtons ? 'p-0' : 'p-4'}`}
         style={{
           backgroundColor: cardColor,
           borderColor: borderColor,
           ...(fixedHeight ? { height: '400px' } : {}),
+          ...(customHeight ? { height: customHeight } : {}),
           ...(customWidth ? { width: customWidth } : {})
         }}
       >
         {/* Title */}
-        <div className="flex items-center justify-between mb-4">
+        <div className={`flex items-center justify-between mb-4 ${subMenuButtons ? 'px-4 pt-4' : ''}`}>
           <h2 className="text-2xl font-bold tracking-tight" style={{ color: textColor }}>
             {title}
           </h2>
           {headerControls && <div className="flex items-center">{headerControls}</div>}
         </div>
 
-        {/* Content */}
-        <div
-          className="overflow-y-auto overflow-x-hidden"
-          style={{
-            ...(fixedHeight ? { height: 'calc(400px - 60px)' } : {}),
-            scrollbarWidth: 'thin',
-            scrollbarColor: scrollBarColor
-          }}
-        >
-          {content}
+        {/* Content with optional side controls */}
+        <div className="flex">
+          {/* Side Controls */}
+          {subMenuButtons && (
+            <div 
+              className="w-12 pt-2 px-2 border-r rounded-bl-2xl"
+              style={{ 
+                backgroundColor: sideBarColor,
+                borderColor: borderColor,
+                ...(fixedHeight ? { height: 'calc(400px - 67px)' } : {}),
+                ...(customHeight ? { height: `calc(${customHeight} - 67px)` } : {})
+              }}
+            >
+              <nav className="space-y-1">
+                {subMenuButtons.map((button, index) => (
+                  <div key={index}>
+                    {button}
+                  </div>
+                ))}
+              </nav>
+            </div>
+          )}
+
+          {/* Main Content */}
+          <div
+            className={`overflow-y-auto overflow-x-hidden ${subMenuButtons ? 'flex-1 p-3' : ''}`}
+            style={{
+              ...(fixedHeight ? { height: 'calc(400px - 60px)' } : {}),
+              ...(customHeight ? { height: `calc(${customHeight} - 60px)` } : {}),
+              scrollbarWidth: 'thin',
+              scrollbarColor: scrollBarColor
+            }}
+          >
+            {content}
+          </div>
         </div>
       </div>
     </div>

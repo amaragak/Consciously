@@ -7,6 +7,8 @@ interface LightDarkContextType {
   textSecondaryColor: string;
   cardColor: string;
   subCardColor: string;
+  subCardHover: string;
+  subSubMenuDivider: string;
   sideBarColor: string;
   borderColor: string;
   scrollBarColor: string;
@@ -49,6 +51,8 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
   const textSecondaryColor = light ? '#6b7280' : '#9ca3af';
   const cardColor = light ? 'rgba(255, 255, 255, 0.93)' : 'rgba(0, 0, 0, 0.67)';
   const subCardColor = light ? '#e5e7eb' : '#4b5563';
+  const subCardHover = light ? '#d1d5db' : '#6b7280';
+  const subSubMenuDivider = light ? '#d1d5db' : '#6b7280';
   const sideBarColor = light ? '#f8fafc' : '#1f2937';
   const borderColor = light ? '#e5e7eb' : '#374151';
   const scrollBarColor = light ? '#d1d5db #f3f4f6' : '#6b7280 #374151';
@@ -70,6 +74,8 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
     textSecondaryColor,
     cardColor,
     subCardColor,
+    subCardHover,
+    subSubMenuDivider,
     sideBarColor,
     borderColor,
     scrollBarColor,

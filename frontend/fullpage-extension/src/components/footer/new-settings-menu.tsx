@@ -1,10 +1,143 @@
 import React, { useState } from 'react';
-import { ChevronRight, ChevronDown, Palette, Settings, Target, Clock, Shield, Play, Timer, Type, Zap, Eye, EyeOff, Sun, Moon } from 'lucide-react';
+import { ChevronRight, ChevronDown, Palette, Settings, Target, Clock, Shield, Play, Timer, Type, Zap, Eye, EyeOff, Sun, Moon, LucideIcon } from 'lucide-react';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
-const MRSettingsUI = () => {
-  const [activeMenu, setActiveMenu] = useState('customization');
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [expandedSections, setExpandedSections] = useState({
+// Type definitions
+type MenuId = 'customization' | 'controls' | 'components' | 'time' | 'goals';
+
+type SectionId = 'fonts' | 'animations' | 'colors' | 'videoPlayer' | 'timer' | 'blocker' | 'widgets' | 'components' | 'region' | 'clock' | 'focus' | 'break';
+
+type FontSize = 'small' | 'medium' | 'large';
+type FontFamily = 'inter' | 'roboto' | 'poppins' | 'system';
+type AnimationStyle = 'fade' | 'slide' | 'bounce' | 'typewriter';
+type VideoPlayerStyle = 'minimal' | 'modern' | 'classic' | 'floating';
+type TimerStyle = 'circular' | 'linear' | 'digital' | 'minimal';
+type BlockerOverlay = 'default' | 'blur' | 'custom' | 'motivational';
+type ClockFormat = '12h' | '24h';
+type PreferredBreakType = 'mindfulness' | 'creative' | 'reset' | 'physical';
+
+interface WidgetSettings {
+  weather: boolean;
+  network: boolean;
+  clipboard: boolean;
+}
+
+interface SettingsState {
+  // Customization
+  fontSize: FontSize;
+  fontFamily: FontFamily;
+  animationStyle: AnimationStyle;
+  lightModeColor: string;
+  darkModeColor: string;
+  videoPlayerStyle: VideoPlayerStyle;
+  timerStyle: TimerStyle;
+  // Site Blocker Overlay
+  blockerOverlay: BlockerOverlay;
+  
+  // Controls
+  widgets: WidgetSettings;
+  
+  // Components
+  showComponents: boolean;
+  
+  // Time
+  regionSearch: string;
+  selectedRegion: string;
+  clockFormat: ClockFormat;
+  
+  // Goals
+  focusGoal: number;
+  breakGoal: number;
+  preferredBreakType: PreferredBreakType;
+  
+  // Custom backgrounds
+  customPlayerBackground: string | null;
+  videoPlayerImages: Record<string, string>;
+}
+
+interface ExpandedSections {
+  fonts: boolean;
+  animations: boolean;
+  colors: boolean;
+  videoPlayer: boolean;
+  timer: boolean;
+  blocker: boolean;
+  widgets: boolean;
+  components: boolean;
+  region: boolean;
+  clock: boolean;
+  focus: boolean;
+  break: boolean;
+}
+
+interface MenuButtonProps {
+  id: string;
+  icon: LucideIcon;
+  label: string;
+  isActive: boolean;
+  onClick: (id: string) => void;
+}
+
+interface SectionHeaderProps {
+  section: SectionId;
+  icon: LucideIcon;
+  title: string;
+  isExpanded: boolean;
+  onToggle: (section: SectionId) => void;
+}
+
+interface SelectOptionProps {
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}
+
+interface ColorPickerProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+interface ToggleSwitchProps {
+  label: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}
+
+interface NumberInputProps {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+  suffix: string;
+}
+
+interface TimerPreviewProps {
+  type: TimerStyle;
+}
+
+interface VideoPlayerPreviewProps {
+  type: VideoPlayerStyle;
+}
+
+interface AnimationPreviewProps {
+  type: AnimationStyle;
+}
+
+interface NewSettingsMenuProps {
+  activeMenu?: MenuId;
+}
+
+const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalActiveMenu }) => {
+  const [internalActiveMenu, setInternalActiveMenu] = useState<MenuId>('customization');
+  const { textColor, subCardColor, menuButtonHoverColor, subSubMenuDivider, subCardHover } = useLightDarkMode();
+  
+  // Use external activeMenu if provided, otherwise use internal state
+  const activeMenu = externalActiveMenu || internalActiveMenu;
+  const setActiveMenu = externalActiveMenu ? (() => {}) : setInternalActiveMenu;
+  const [expandedSections, setExpandedSections] = useState<ExpandedSections>({
     fonts: false,
     animations: false,
     colors: false,
@@ -19,7 +152,7 @@ const MRSettingsUI = () => {
     break: false
   });
 
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<SettingsState>({
     // Customization
     fontSize: 'medium',
     fontFamily: 'inter',
@@ -56,7 +189,7 @@ const MRSettingsUI = () => {
     videoPlayerImages: {}
   });
 
-  const TimerPreview = ({ type }) => {
+  const TimerPreview: React.FC<TimerPreviewProps> = ({ type }) => {
     const getTimerStyle = () => {
       switch (type) {
         case 'circular':
@@ -131,7 +264,7 @@ const MRSettingsUI = () => {
     return getTimerStyle();
   };
 
-  const VideoPlayerPreview = ({ type }) => {
+  const VideoPlayerPreview: React.FC<VideoPlayerPreviewProps> = ({ type }) => {
     const getPlayerStyle = () => {
       switch (type) {
         case 'minimal':
@@ -199,7 +332,7 @@ const MRSettingsUI = () => {
     return getPlayerStyle();
   };
 
-  const AnimationPreview = ({ type }) => {
+  const AnimationPreview: React.FC<AnimationPreviewProps> = ({ type }) => {
     const [isAnimating, setIsAnimating] = useState(false);
 
     React.useEffect(() => {
@@ -245,7 +378,7 @@ const MRSettingsUI = () => {
           {getText()}
         </div>
         {type === 'typewriter' && isAnimating && (
-          <style jsx>{`
+          <style>{`
             .typewriter {
               width: 0;
               animation: typing 1s steps(6) forwards;
@@ -260,13 +393,13 @@ const MRSettingsUI = () => {
     );
   };
 
-  const toggleSection = (section) => {
+  const toggleSection = (section: SectionId) => {
     setExpandedSections(prev => {
       // Close all sections first
       const allClosed = Object.keys(prev).reduce((acc, key) => {
-        acc[key] = false;
+        acc[key as keyof ExpandedSections] = false;
         return acc;
-      }, {});
+      }, {} as ExpandedSections);
       
       // Then open only the clicked section if it was previously closed
       return {
@@ -276,14 +409,14 @@ const MRSettingsUI = () => {
     });
   };
 
-  const updateSetting = (key, value) => {
+  const updateSetting = (key: keyof SettingsState, value: any) => {
     setSettings(prev => ({
       ...prev,
       [key]: value
     }));
   };
 
-  const updateWidgetSetting = (widget, value) => {
+  const updateWidgetSetting = (widget: keyof WidgetSettings, value: boolean) => {
     setSettings(prev => ({
       ...prev,
       widgets: {
@@ -293,15 +426,16 @@ const MRSettingsUI = () => {
     }));
   };
 
-  const MenuButton = ({ id, icon: Icon, label, isActive, onClick }) => (
+  const MenuButton: React.FC<MenuButtonProps> = ({ id, icon: Icon, label, isActive, onClick }) => (
     <div className="relative group">
       <button
         onClick={() => onClick(id)}
         className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
           isActive 
             ? 'bg-teal-500 text-white' 
-            : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
+            : 'hover:bg-slate-100 dark:hover:bg-slate-700'
         }`}
+        style={{ color: isActive ? 'white' : textColor }}
       >
         <Icon size={14} />
       </button>
@@ -314,26 +448,36 @@ const MRSettingsUI = () => {
     </div>
   );
 
-  const SectionHeader = ({ section, icon: Icon, title, isExpanded, onToggle }) => (
+  const SectionHeader: React.FC<SectionHeaderProps> = ({ section, icon: Icon, title, isExpanded, onToggle }) => (
     <button
       onClick={() => onToggle(section)}
-      className="w-full flex items-center justify-between p-2 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
+      className="w-full flex items-center justify-between p-2 rounded-lg transition-colors"
+      style={{ backgroundColor: isExpanded ? subCardHover : 'transparent' }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.backgroundColor = subCardHover;
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = isExpanded ? subCardHover : 'transparent';
+      }}
     >
       <div className="flex items-center gap-2">
-        <Icon size={14} className="text-slate-600 dark:text-slate-400" />
-        <span className="font-medium text-sm text-slate-800 dark:text-slate-200">{title}</span>
+        <Icon size={14} style={{ color: textColor }} />
+        <span className="font-medium text-sm" style={{ color: textColor }}>{title}</span>
       </div>
-      {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+      <div style={{ color: textColor }}>
+        {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+      </div>
     </button>
   );
 
-  const SelectOption = ({ label, value, options, onChange }) => (
+  const SelectOption: React.FC<SelectOptionProps> = ({ label, value, options, onChange }) => (
     <div className="flex items-center justify-between py-1">
-      <span className="text-xs text-slate-600 dark:text-slate-400">{label}</span>
+      <span className="text-xs" style={{ color: textColor }}>{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"
+        style={{ color: textColor }}
       >
         {options.map(option => (
           <option key={option.value} value={option.value}>{option.label}</option>
@@ -342,9 +486,9 @@ const MRSettingsUI = () => {
     </div>
   );
 
-  const ColorPicker = ({ label, value, onChange }) => (
+  const ColorPicker: React.FC<ColorPickerProps> = ({ label, value, onChange }) => (
     <div className="flex items-center justify-between py-1">
-      <span className="text-xs text-slate-600 dark:text-slate-400">{label}</span>
+      <span className="text-xs" style={{ color: textColor }}>{label}</span>
       <div className="flex items-center gap-1">
         <input
           type="color"
@@ -352,101 +496,162 @@ const MRSettingsUI = () => {
           onChange={(e) => onChange(e.target.value)}
           className="w-6 h-6 rounded border border-slate-300 cursor-pointer"
         />
-        <span className="text-xs text-slate-500 font-mono">{value}</span>
+        <span className="text-xs font-mono" style={{ color: textColor }}>{value}</span>
       </div>
     </div>
   );
 
-  const ToggleSwitch = ({ label, checked, onChange }) => (
+  const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ label, checked, onChange }) => (
     <div className="flex items-center justify-between py-1">
-      <span className="text-sm font-bold text-slate-600 dark:text-slate-400">{label}</span>
+      <span className="text-xs" style={{ color: textColor }}>{label}</span>
       <button
+        className={`w-10 h-5 flex items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 ${checked ? 'bg-teal-500' : 'bg-slate-300 dark:bg-slate-600'}`}
         onClick={() => onChange(!checked)}
-        className={`relative w-8 h-4 rounded-full transition-colors ${
-          checked ? 'bg-teal-500' : 'bg-slate-300 dark:bg-slate-600'
-        }`}
+        type="button"
+        aria-pressed={checked}
       >
-        <div
-          className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-transform ${
-            checked ? 'translate-x-4' : 'translate-x-0.5'
-          }`}
+        <span
+          className={`inline-block w-4 h-4 transform bg-white rounded-full shadow transition-transform duration-200 ${checked ? 'translate-x-5' : 'translate-x-1'}`}
         />
       </button>
     </div>
   );
 
-  const NumberInput = ({ label, value, onChange, min, max, suffix }) => (
+  const NumberInput: React.FC<NumberInputProps> = ({ label, value, onChange, min, max, suffix }) => (
     <div className="flex items-center justify-between py-1">
-      <span className="text-xs text-slate-600 dark:text-slate-400">{label}</span>
+      <span className="text-xs" style={{ color: textColor }}>{label}</span>
       <div className="flex items-center gap-1">
         <input
           type="number"
           value={value}
-          onChange={(e) => onChange(parseInt(e.target.value))}
           min={min}
           max={max}
-          className="w-12 px-1 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs text-center"
+          onChange={e => onChange(Number(e.target.value))}
+          className="w-16 px-2 py-1 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs text-right"
+          style={{ color: textColor }}
         />
-        {suffix && <span className="text-xs text-slate-500">{suffix}</span>}
+        <span className="text-xs" style={{ color: textColor }}>{suffix}</span>
       </div>
     </div>
   );
 
   const renderCustomizationMenu = () => (
     <div className="space-y-2">
-      <SectionHeader
-        section="fonts"
-        icon={Type}
-        title="Fonts"
-        isExpanded={expandedSections.fonts}
-        onToggle={toggleSection}
-      />
-      {expandedSections.fonts && (
-        <div className="ml-6 space-y-4 pb-4">
-          <SelectOption
-            label="Font Size"
-            value={settings.fontSize}
-            options={[
-              { value: 'small', label: 'Small' },
-              { value: 'medium', label: 'Medium' },
-              { value: 'large', label: 'Large' }
-            ]}
-            onChange={(value) => updateSetting('fontSize', value)}
-          />
-          
-          <div className="space-y-2">
-            <span className="text-sm text-slate-600 dark:text-slate-400">Font Family</span>
-            <div className="grid grid-cols-2 gap-3">
+      <div 
+        className="rounded-lg p-1 transition-colors cursor-pointer" 
+        style={{ 
+          backgroundColor: subCardColor
+        }}
+      >
+        <SectionHeader
+          section="fonts"
+          icon={Type}
+          title="Fonts"
+          isExpanded={expandedSections.fonts}
+          onToggle={toggleSection}
+        />
+        {expandedSections.fonts && (
+          <div className="ml-6 space-y-4 pb-4 mt-2">
+            <SelectOption
+              label="Font Size"
+              value={settings.fontSize}
+              options={[
+                { value: 'small', label: 'Small' },
+                { value: 'medium', label: 'Medium' },
+                { value: 'large', label: 'Large' }
+              ]}
+              onChange={(value) => updateSetting('fontSize', value)}
+            />
+            
+            <div className="space-y-2">
+              <span className="text-sm" style={{ color: textColor }}>Font Family</span>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { value: 'inter', label: 'Inter', fontClass: 'font-sans' },
+                  { value: 'roboto', label: 'Roboto', fontClass: 'font-sans' },
+                  { value: 'poppins', label: 'Poppins', fontClass: 'font-sans' },
+                  { value: 'system', label: 'System', fontClass: 'font-mono' }
+                ].map((font) => (
+                  <div
+                    key={font.value}
+                    onClick={() => updateSetting('fontFamily', font.value)}
+                    className={`cursor-pointer rounded-lg border-2 transition-all p-3 ${
+                      settings.fontFamily === font.value
+                        ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
+                        : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
+                    }`}
+                  >
+                    <div className="text-center space-y-2">
+                      <div className={`text-lg font-medium ${font.fontClass}`}
+                           style={{ 
+                             color: textColor,
+                             fontFamily: font.value === 'inter' ? 'Inter, sans-serif' :
+                                        font.value === 'roboto' ? 'Roboto, sans-serif' :
+                                        font.value === 'poppins' ? 'Poppins, sans-serif' :
+                                        'system-ui, monospace'
+                           }}>
+                        Aa
+                      </div>
+                      <div className="text-xs" style={{ color: textColor }}>
+                        {font.label}
+                      </div>
+                      {settings.fontFamily === font.value && (
+                        <div className="text-xs text-teal-600 dark:text-teal-400">
+                          ✓ Selected
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div 
+        className="rounded-lg p-1 transition-colors cursor-pointer" 
+        style={{ 
+          backgroundColor: subCardColor
+        }}
+      >
+        <SectionHeader
+          section="animations"
+          icon={Zap}
+          title="Animation Style"
+          isExpanded={expandedSections.animations}
+          onToggle={toggleSection}
+        />
+        {expandedSections.animations && (
+          <div className="ml-6 space-y-4 pb-4 mt-2">
+            <div className="text-sm mb-3" style={{ color: textColor }}>
+              Choose your greeting animation style:
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               {[
-                { value: 'inter', label: 'Inter', fontClass: 'font-sans' },
-                { value: 'roboto', label: 'Roboto', fontClass: 'font-sans' },
-                { value: 'poppins', label: 'Poppins', fontClass: 'font-sans' },
-                { value: 'system', label: 'System', fontClass: 'font-mono' }
-              ].map((font) => (
+                { value: 'fade', label: 'Fade In' },
+                { value: 'slide', label: 'Slide Up' },
+                { value: 'bounce', label: 'Bounce' },
+                { value: 'typewriter', label: 'Typewriter' }
+              ].map((animation) => (
                 <div
-                  key={font.value}
-                  onClick={() => updateSetting('fontFamily', font.value)}
-                  className={`cursor-pointer rounded-lg border-2 transition-all p-3 ${
-                    settings.fontFamily === font.value
+                  key={animation.value}
+                  onClick={() => updateSetting('animationStyle', animation.value)}
+                  className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
+                    settings.animationStyle === animation.value
                       ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
                       : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
                   }`}
                 >
-                  <div className="text-center space-y-2">
-                    <div className={`text-lg font-medium ${font.fontClass} text-slate-800 dark:text-slate-200`}
-                         style={{ 
-                           fontFamily: font.value === 'inter' ? 'Inter, sans-serif' :
-                                      font.value === 'roboto' ? 'Roboto, sans-serif' :
-                                      font.value === 'poppins' ? 'Poppins, sans-serif' :
-                                      'system-ui, monospace'
-                         }}>
-                      Aa
+                  <div className="h-20 bg-slate-100 dark:bg-slate-700 rounded-md mb-2 flex items-center justify-center overflow-hidden">
+                    <AnimationPreview type={animation.value as AnimationStyle} />
+                  </div>
+                  <div className="text-center">
+                    <div className="font-medium text-sm" style={{ color: textColor }}>
+                      {animation.label}
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400">
-                      {font.label}
-                    </div>
-                    {settings.fontFamily === font.value && (
-                      <div className="text-xs text-teal-600 dark:text-teal-400">
+                    {settings.animationStyle === animation.value && (
+                      <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
                         ✓ Selected
                       </div>
                     )}
@@ -455,356 +660,337 @@ const MRSettingsUI = () => {
               ))}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      <SectionHeader
-        section="animations"
-        icon={Zap}
-        title="Animation Style"
-        isExpanded={expandedSections.animations}
-        onToggle={toggleSection}
-      />
-      {expandedSections.animations && (
-        <div className="ml-6 space-y-4 pb-4">
-          <div className="text-sm text-slate-600 dark:text-slate-400 mb-3">
-            Choose your greeting animation style:
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { value: 'fade', label: 'Fade In' },
-              { value: 'slide', label: 'Slide Up' },
-              { value: 'bounce', label: 'Bounce' },
-              { value: 'typewriter', label: 'Typewriter' }
-            ].map((animation) => (
-              <div
-                key={animation.value}
-                onClick={() => updateSetting('animationStyle', animation.value)}
-                className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
-                  settings.animationStyle === animation.value
-                    ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
-                    : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
-                }`}
-              >
-                <div className="h-20 bg-slate-100 dark:bg-slate-700 rounded-md mb-2 flex items-center justify-center overflow-hidden">
-                  <AnimationPreview type={animation.value} />
-                </div>
-                <div className="text-center">
-                  <div className="font-medium text-sm text-slate-800 dark:text-slate-200">
-                    {animation.label}
-                  </div>
-                  {settings.animationStyle === animation.value && (
-                    <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
-                      ✓ Selected
-                    </div>
-                  )}
-                </div>
+      <div 
+        className="rounded-lg p-1 transition-colors cursor-pointer" 
+        style={{ 
+          backgroundColor: subCardColor
+        }}
+      >
+        <SectionHeader
+          section="colors"
+          icon={Palette}
+          title="Font Colors"
+          isExpanded={expandedSections.colors}
+          onToggle={toggleSection}
+        />
+        {expandedSections.colors && (
+          <div className="ml-6 space-y-4 pb-4 mt-2">
+            <div className="space-y-3">
+              <div className="text-sm mb-2" style={{ color: textColor }}>
+                Light Mode Colors
               </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <SectionHeader
-        section="colors"
-        icon={Palette}
-        title="Font Colors"
-        isExpanded={expandedSections.colors}
-        onToggle={toggleSection}
-      />
-      {expandedSections.colors && (
-        <div className="ml-6 space-y-4 pb-4">
-          <div className="space-y-3">
-            <div className="text-sm text-slate-600 dark:text-slate-400 mb-2">
-              Light Mode Colors
+              <div className="grid grid-cols-5 gap-2">
+                {[
+                  { name: 'Ocean Blue', value: '#2563eb' },
+                  { name: 'Forest Green', value: '#16a34a' },
+                  { name: 'Sunset Orange', value: '#ea580c' },
+                  { name: 'Royal Purple', value: '#7c3aed' },
+                  { name: 'Cherry Red', value: '#dc2626' }
+                ].map((color) => (
+                  <div
+                    key={color.value}
+                    onClick={() => updateSetting('lightModeColor', color.value)}
+                    className={`cursor-pointer rounded-lg border-2 transition-all overflow-hidden ${
+                      settings.lightModeColor === color.value
+                        ? 'border-teal-500 ring-2 ring-teal-500'
+                        : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
+                    }`}
+                  >
+                    <div 
+                      className="w-full h-10 flex items-center justify-center"
+                      style={{ backgroundColor: color.value }}
+                    >
+                      {settings.lightModeColor === color.value && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-5 gap-2">
+
+            <div className="space-y-3">
+              <div className="text-sm mb-2" style={{ color: textColor }}>
+                Dark Mode Colors
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {[
+                  { name: 'Cyber Blue', value: '#60a5fa' },
+                  { name: 'Mint Green', value: '#34d399' },
+                  { name: 'Coral Pink', value: '#fb7185' },
+                  { name: 'Lavender', value: '#a78bfa' },
+                  { name: 'Golden Yellow', value: '#fbbf24' }
+                ].map((color) => (
+                  <div
+                    key={color.value}
+                    onClick={() => updateSetting('darkModeColor', color.value)}
+                    className={`cursor-pointer rounded-lg border-2 transition-all overflow-hidden ${
+                      settings.darkModeColor === color.value
+                        ? 'border-teal-500 ring-2 ring-teal-500'
+                        : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
+                    }`}
+                  >
+                    <div 
+                      className="w-full h-10 flex items-center justify-center"
+                      style={{ backgroundColor: color.value }}
+                    >
+                      {settings.darkModeColor === color.value && (
+                        <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div 
+        className="rounded-lg p-1 transition-colors cursor-pointer" 
+        style={{ 
+          backgroundColor: subCardColor
+        }}
+      >
+        <SectionHeader
+          section="videoPlayer"
+          icon={Play}
+          title="Video Player Style"
+          isExpanded={expandedSections.videoPlayer}
+          onToggle={toggleSection}
+        />
+        {expandedSections.videoPlayer && (
+          <div className="ml-6 space-y-4 pb-4 mt-2">
+            <div className="text-sm mb-3" style={{ color: textColor }}>
+              Choose your video player style:
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               {[
-                { name: 'Ocean Blue', value: '#2563eb' },
-                { name: 'Forest Green', value: '#16a34a' },
-                { name: 'Sunset Orange', value: '#ea580c' },
-                { name: 'Royal Purple', value: '#7c3aed' },
-                { name: 'Cherry Red', value: '#dc2626' }
-              ].map((color) => (
+                { value: 'minimal', label: 'Minimal' },
+                { value: 'modern', label: 'Modern' },
+                { value: 'classic', label: 'Classic' },
+                { value: 'floating', label: 'Floating' }
+              ].map((style) => (
                 <div
-                  key={color.value}
-                  onClick={() => updateSetting('lightModeColor', color.value)}
-                  className={`cursor-pointer rounded-lg border-2 transition-all overflow-hidden ${
-                    settings.lightModeColor === color.value
-                      ? 'border-teal-500 ring-2 ring-teal-500'
+                  key={style.value}
+                  onClick={() => updateSetting('videoPlayerStyle', style.value)}
+                  className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
+                    settings.videoPlayerStyle === style.value
+                      ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
                       : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
                   }`}
                 >
-                  <div 
-                    className="w-full h-10 flex items-center justify-center"
-                    style={{ backgroundColor: color.value }}
-                  >
-                    {settings.lightModeColor === color.value && (
-                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
+                  <div className="h-24 bg-slate-100 dark:bg-slate-700 rounded-md mb-2 overflow-hidden">
+                    <VideoPlayerPreview type={style.value as VideoPlayerStyle} />
+                  </div>
+                  <div className="text-center">
+                    <div className="font-medium text-sm" style={{ color: textColor }}>
+                      {style.label}
+                    </div>
+                    {settings.videoPlayerStyle === style.value && (
+                      <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
+                        ✓ Selected
+                      </div>
                     )}
                   </div>
                 </div>
               ))}
             </div>
           </div>
+        )}
+      </div>
 
-          <div className="space-y-3">
-            <div className="text-sm text-slate-600 dark:text-slate-400 mb-2">
-              Dark Mode Colors
+      <div 
+        className="rounded-lg p-1 transition-colors cursor-pointer" 
+        style={{ 
+          backgroundColor: subCardColor
+        }}
+      >
+        <SectionHeader
+          section="timer"
+          icon={Timer}
+          title="Timer Style"
+          isExpanded={expandedSections.timer}
+          onToggle={toggleSection}
+        />
+        {expandedSections.timer && (
+          <div className="ml-6 space-y-4 pb-4 mt-2">
+            <div className="text-sm mb-3" style={{ color: textColor }}>
+              Choose your timer style:
             </div>
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 gap-4">
               {[
-                { name: 'Cyber Blue', value: '#60a5fa' },
-                { name: 'Mint Green', value: '#34d399' },
-                { name: 'Coral Pink', value: '#fb7185' },
-                { name: 'Lavender', value: '#a78bfa' },
-                { name: 'Golden Yellow', value: '#fbbf24' }
-              ].map((color) => (
+                { value: 'circular', label: 'Circular' },
+                { value: 'minimal', label: 'Minimal' }
+              ].map((style) => (
                 <div
-                  key={color.value}
-                  onClick={() => updateSetting('darkModeColor', color.value)}
-                  className={`cursor-pointer rounded-lg border-2 transition-all overflow-hidden ${
-                    settings.darkModeColor === color.value
-                      ? 'border-teal-500 ring-2 ring-teal-500'
-                      : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
+                  key={style.value}
+                  onClick={() => updateSetting('timerStyle', style.value)}
+                  className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
+                    settings.timerStyle === style.value
+                      ? 'ring-2 ring-teal-500'
+                      : 'hover:ring-2 hover:ring-slate-300 dark:hover:ring-slate-600'
                   }`}
                 >
-                  <div 
-                    className="w-full h-10 flex items-center justify-center"
-                    style={{ backgroundColor: color.value }}
-                  >
-                    {settings.darkModeColor === color.value && (
-                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
+                  <div className="relative h-24 bg-slate-100 dark:bg-slate-700">
+                    {/* Placeholder for developer to add images */}
+                    <div className="w-full h-full bg-gradient-to-br from-green-500 to-blue-600 flex items-center justify-center">
+                      <div className="text-white text-center">
+                        <div className="text-xs font-medium">{style.label}</div>
+                        <div className="text-xs opacity-80">Timer Style</div>
+                      </div>
+                    </div>
+                    
+                    {/* Selection indicator */}
+                    {settings.timerStyle === style.value && (
+                      <div className="absolute top-2 right-2 w-4 h-4 bg-teal-500 rounded-full flex items-center justify-center">
+                        <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                        </svg>
+                      </div>
                     )}
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      <SectionHeader
-        section="videoPlayer"
-        icon={Play}
-        title="Video Player Style"
-        isExpanded={expandedSections.videoPlayer}
-        onToggle={toggleSection}
-      />
-      {expandedSections.videoPlayer && (
-        <div className="ml-6 space-y-4 pb-4">
-          <div className="text-sm text-slate-600 dark:text-slate-400 mb-3">
-            Choose your video player style:
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { value: 'minimal', label: 'Minimal' },
-              { value: 'modern', label: 'Modern' },
-              { value: 'classic', label: 'Classic' },
-              { value: 'floating', label: 'Floating' }
-            ].map((style) => (
+      <div 
+        className="rounded-lg p-1 transition-colors cursor-pointer" 
+        style={{ 
+          backgroundColor: subCardColor
+        }}
+      >
+        <SectionHeader
+          section="blocker"
+          icon={Shield}
+          title="Site Blocker Overlay"
+          isExpanded={expandedSections.blocker}
+          onToggle={toggleSection}
+        />
+        {expandedSections.blocker && (
+          <div className="ml-6 space-y-4 pb-4 mt-2">
+            <div className="text-sm mb-3" style={{ color: textColor }}>
+              Choose your site blocker style:
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {/* Current Background Card */}
               <div
-                key={style.value}
-                onClick={() => updateSetting('videoPlayerStyle', style.value)}
+                onClick={() => updateSetting('blockerOverlay', 'default')}
                 className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
-                  settings.videoPlayerStyle === style.value
+                  settings.blockerOverlay === 'default'
                     ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
                     : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
                 }`}
               >
-                <div className="h-24 bg-slate-100 dark:bg-slate-700 rounded-md mb-2 overflow-hidden">
-                  <VideoPlayerPreview type={style.value} />
+                <div className="h-24 bg-gradient-to-br from-blue-500 to-purple-600 rounded-md mb-2 flex items-center justify-center overflow-hidden">
+                  <div className="text-center text-white">
+                    <div className="text-lg mb-1">🚫</div>
+                    <div className="text-xs font-medium">Site Blocked</div>
+                  </div>
                 </div>
                 <div className="text-center">
-                  <div className="font-medium text-sm text-slate-800 dark:text-slate-200">
-                    {style.label}
+                  <div className="font-medium text-sm" style={{ color: textColor }}>
+                    Current Background
                   </div>
-                  {settings.videoPlayerStyle === style.value && (
+                  <div className="text-xs" style={{ color: textColor }}>Default</div>
+                  {settings.blockerOverlay === 'default' && (
                     <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
                       ✓ Selected
                     </div>
                   )}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
 
-      <SectionHeader
-        section="timer"
-        icon={Timer}
-        title="Timer Style"
-        isExpanded={expandedSections.timer}
-        onToggle={toggleSection}
-      />
-      {expandedSections.timer && (
-        <div className="ml-6 space-y-4 pb-4">
-          <div className="text-sm text-slate-600 dark:text-slate-400 mb-3">
-            Choose your timer style:
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { value: 'circular', label: 'Circular' },
-              { value: 'minimal', label: 'Minimal' }
-            ].map((style) => (
+              {/* Add Custom Overlay Card */}
               <div
-                key={style.value}
-                onClick={() => updateSetting('timerStyle', style.value)}
-                className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
-                  settings.timerStyle === style.value
-                    ? 'ring-2 ring-teal-500'
-                    : 'hover:ring-2 hover:ring-slate-300 dark:hover:ring-slate-600'
+                onClick={() => {/* Handle custom overlay upload */}}
+                className="relative cursor-pointer rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-teal-400 dark:hover:border-teal-500 transition-all p-3 bg-slate-50 dark:bg-slate-800/50"
+              >
+                <div className="h-24 rounded-md mb-2 flex items-center justify-center">
+                  <div className="text-center text-slate-500 dark:text-slate-400">
+                    <svg className="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                    <div className="text-xs font-medium">Upload Image</div>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="font-medium text-sm" style={{ color: textColor }}>
+                    Add Custom Overlay
+                  </div>
+                  <div className="text-xs" style={{ color: textColor }}>Upload your own</div>
+                </div>
+              </div>
+
+              {/* Additional overlay options if needed */}
+              <div
+                onClick={() => updateSetting('blockerOverlay', 'blur')}
+                className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
+                  settings.blockerOverlay === 'blur'
+                    ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
+                    : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
                 }`}
               >
-                <div className="relative h-24 bg-slate-100 dark:bg-slate-700">
-                  {/* Placeholder for developer to add images */}
-                  <div className="w-full h-full bg-gradient-to-br from-green-500 to-blue-600 flex items-center justify-center">
-                    <div className="text-white text-center">
-                      <div className="text-xs font-medium">{style.label}</div>
-                      <div className="text-xs opacity-80">Timer Style</div>
-                    </div>
+                <div className="h-24 bg-slate-400 dark:bg-slate-600 rounded-md mb-2 flex items-center justify-center overflow-hidden relative">
+                  <div className="absolute inset-0 bg-slate-300 dark:bg-slate-500 backdrop-blur-sm"></div>
+                  <div className="text-center text-white relative z-10">
+                    <div className="text-lg mb-1">🌫️</div>
+                    <div className="text-xs font-medium">Blurred</div>
                   </div>
-                  
-                  {/* Selection indicator */}
-                  {settings.timerStyle === style.value && (
-                    <div className="absolute top-2 right-2 w-4 h-4 bg-teal-500 rounded-full flex items-center justify-center">
-                      <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
+                </div>
+                <div className="text-center">
+                  <div className="font-medium text-sm" style={{ color: textColor }}>
+                    Blur Effect
+                  </div>
+                  <div className="text-xs" style={{ color: textColor }}>Subtle blur</div>
+                  {settings.blockerOverlay === 'blur' && (
+                    <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
+                      ✓ Selected
                     </div>
                   )}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
 
-      <SectionHeader
-        section="blocker"
-        icon={Shield}
-        title="Site Blocker Overlay"
-        isExpanded={expandedSections.blocker}
-        onToggle={toggleSection}
-      />
-      {expandedSections.blocker && (
-        <div className="ml-6 space-y-4 pb-4">
-          <div className="text-sm text-slate-600 dark:text-slate-400 mb-3">
-            Choose your site blocker style:
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            {/* Current Background Card */}
-            <div
-              onClick={() => updateSetting('blockerOverlay', 'default')}
-              className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
-                settings.blockerOverlay === 'default'
-                  ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
-                  : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
-              }`}
-            >
-              <div className="h-24 bg-gradient-to-br from-blue-500 to-purple-600 rounded-md mb-2 flex items-center justify-center overflow-hidden">
-                <div className="text-center text-white">
-                  <div className="text-lg mb-1">🚫</div>
-                  <div className="text-xs font-medium">Site Blocked</div>
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="font-medium text-sm text-slate-800 dark:text-slate-200">
-                  Current Background
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Default</div>
-                {settings.blockerOverlay === 'default' && (
-                  <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
-                    ✓ Selected
+              <div
+                onClick={() => updateSetting('blockerOverlay', 'motivational')}
+                className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
+                  settings.blockerOverlay === 'motivational'
+                    ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
+                    : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
+                }`}
+              >
+                <div className="h-24 bg-gradient-to-r from-green-400 to-blue-500 rounded-md mb-2 flex items-center justify-center overflow-hidden">
+                  <div className="text-center text-white px-2">
+                    <div className="text-xs font-medium leading-tight">"Stay Focused"</div>
+                    <div className="text-xs opacity-80 mt-1">💪 You got this!</div>
                   </div>
-                )}
-              </div>
-            </div>
-
-            {/* Add Custom Overlay Card */}
-            <div
-              onClick={() => {/* Handle custom overlay upload */}}
-              className="relative cursor-pointer rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-teal-400 dark:hover:border-teal-500 transition-all p-3 bg-slate-50 dark:bg-slate-800/50"
-            >
-              <div className="h-24 rounded-md mb-2 flex items-center justify-center">
-                <div className="text-center text-slate-500 dark:text-slate-400">
-                  <svg className="w-8 h-8 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                  </svg>
-                  <div className="text-xs font-medium">Upload Image</div>
                 </div>
-              </div>
-              <div className="text-center">
-                <div className="font-medium text-sm text-slate-800 dark:text-slate-200">
-                  Add Custom Overlay
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Upload your own</div>
-              </div>
-            </div>
-
-            {/* Additional overlay options if needed */}
-            <div
-              onClick={() => updateSetting('blockerOverlay', 'blur')}
-              className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
-                settings.blockerOverlay === 'blur'
-                  ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
-                  : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
-              }`}
-            >
-              <div className="h-24 bg-slate-400 dark:bg-slate-600 rounded-md mb-2 flex items-center justify-center overflow-hidden relative">
-                <div className="absolute inset-0 bg-slate-300 dark:bg-slate-500 backdrop-blur-sm"></div>
-                <div className="text-center text-white relative z-10">
-                  <div className="text-lg mb-1">🌫️</div>
-                  <div className="text-xs font-medium">Blurred</div>
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="font-medium text-sm text-slate-800 dark:text-slate-200">
-                  Blur Effect
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Subtle blur</div>
-                {settings.blockerOverlay === 'blur' && (
-                  <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
-                    ✓ Selected
+                <div className="text-center">
+                  <div className="font-medium text-sm" style={{ color: textColor }}>
+                    Motivational
                   </div>
-                )}
-              </div>
-            </div>
-
-            <div
-              onClick={() => updateSetting('blockerOverlay', 'motivational')}
-              className={`relative cursor-pointer rounded-lg border-2 transition-all p-3 ${
-                settings.blockerOverlay === 'motivational'
-                  ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20'
-                  : 'border-slate-200 dark:border-slate-600 hover:border-slate-300 dark:hover:border-slate-500'
-              }`}
-            >
-              <div className="h-24 bg-gradient-to-r from-green-400 to-blue-500 rounded-md mb-2 flex items-center justify-center overflow-hidden">
-                <div className="text-center text-white px-2">
-                  <div className="text-xs font-medium leading-tight">"Stay Focused"</div>
-                  <div className="text-xs opacity-80 mt-1">💪 You got this!</div>
+                  <div className="text-xs" style={{ color: textColor }}>Inspiring quotes</div>
+                  {settings.blockerOverlay === 'motivational' && (
+                    <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
+                      ✓ Selected
+                    </div>
+                  )}
                 </div>
-              </div>
-              <div className="text-center">
-                <div className="font-medium text-sm text-slate-800 dark:text-slate-200">
-                  Motivational
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">Inspiring quotes</div>
-                {settings.blockerOverlay === 'motivational' && (
-                  <div className="text-xs text-teal-600 dark:text-teal-400 mt-1">
-                    ✓ Selected
-                  </div>
-                )}
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 
@@ -847,7 +1033,7 @@ const MRSettingsUI = () => {
           checked={settings.showComponents}
           onChange={(value) => updateSetting('showComponents', value)}
         />
-        <div className="text-xs text-slate-500 dark:text-slate-400 pl-2 leading-relaxed">
+        <div className="text-xs pl-2 leading-relaxed" style={{ color: textColor }}>
           {settings.showComponents 
             ? "✓ Component states will persist across tabs. If a component is open, it will stay open when you switch tabs." 
             : "✗ Component states will reset on each new tab. Components will close when switching tabs."}
@@ -868,7 +1054,7 @@ const MRSettingsUI = () => {
   const renderTimeMenu = () => (
     <div className="space-y-4">
       <div className="ml-6 space-y-2 pb-4">
-        <div className="text-sm font-bold text-slate-600 dark:text-slate-400 mb-2">
+        <div className="text-sm font-bold mb-2" style={{ color: textColor }}>
           Your Region
         </div>
         <div className="relative">
@@ -898,7 +1084,7 @@ const MRSettingsUI = () => {
       </div>
 
       <div className="ml-6 space-y-2 pb-4">
-        <div className="text-sm font-bold text-slate-600 dark:text-slate-400 mb-2">
+        <div className="text-sm font-bold mb-2" style={{ color: textColor }}>
           Clock Format
         </div>
         <SelectOption
@@ -917,7 +1103,7 @@ const MRSettingsUI = () => {
   const renderGoalsMenu = () => (
     <div className="space-y-4">
       <div className="ml-6 space-y-2 pb-4">
-        <div className="text-sm font-bold text-slate-600 dark:text-slate-400 mb-2">
+        <div className="text-sm font-bold mb-2" style={{ color: textColor }}>
           Focus Goals
         </div>
         <NumberInput
@@ -931,7 +1117,7 @@ const MRSettingsUI = () => {
       </div>
 
       <div className="ml-6 space-y-2 pb-4">
-        <div className="text-sm font-bold text-slate-600 dark:text-slate-400 mb-2">
+        <div className="text-sm font-bold mb-2" style={{ color: textColor }}>
           Break Goals
         </div>
         <NumberInput
@@ -966,78 +1152,22 @@ const MRSettingsUI = () => {
   ];
 
   return (
-    <div className="fixed top-4 right-4 z-50">
-      <div className={`bg-white dark:bg-slate-900 rounded-xl shadow-lg overflow-hidden transition-all duration-300 ${
-        isExpanded ? 'w-96 h-96' : 'w-12 h-12'
-      }`}>
-        {!isExpanded ? (
-          <button
-            onClick={() => setIsExpanded(true)}
-            className="w-full h-full flex items-center justify-center bg-teal-500 hover:bg-teal-600 rounded-xl transition-colors"
-          >
-            <Settings size={20} className="text-white" />
-          </button>
-        ) : (
-          <div className="flex flex-col h-full">
-            {/* Header */}
-            <div className="flex items-center justify-between p-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 bg-teal-500 rounded-md flex items-center justify-center">
-                  <Settings size={14} className="text-white" />
-                </div>
-                <h1 className="text-lg font-bold text-slate-800 dark:text-slate-200">
-                  Settings
-                </h1>
-              </div>
-              <button
-                onClick={() => setIsExpanded(false)}
-                className="w-6 h-6 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+    <div className="w-full h-full -mt-3">
+      <div className="mb-3">
+        <h2 className="text-base font-semibold capitalize" style={{ color: textColor }}>
+          {activeMenu}
+        </h2>
+      </div>
 
-            <div className="flex flex-1 min-h-0">
-              {/* Sidebar */}
-              <div className="w-12 bg-slate-50 dark:bg-slate-800 p-2 border-r border-slate-200 dark:border-slate-700">
-                <nav className="space-y-1">
-                  {menuItems.map(item => (
-                    <MenuButton
-                      key={item.id}
-                      id={item.id}
-                      icon={item.icon}
-                      label={item.label}
-                      isActive={activeMenu === item.id}
-                      onClick={setActiveMenu}
-                    />
-                  ))}
-                </nav>
-              </div>
-
-              {/* Main Content */}
-              <div className="flex-1 p-3 overflow-y-auto">
-                <div className="mb-3">
-                  <h2 className="text-base font-semibold text-slate-800 dark:text-slate-200 capitalize">
-                    {activeMenu}
-                  </h2>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-slate-800 rounded-lg p-2">
-                  {activeMenu === 'customization' && renderCustomizationMenu()}
-                  {/* {activeMenu === 'controls' && renderControlsMenu()} */}
-                  {activeMenu === 'components' && renderComponentsMenu()}
-                  {activeMenu === 'time' && renderTimeMenu()}
-                  {activeMenu === 'goals' && renderGoalsMenu()}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+      <div>
+        {activeMenu === 'customization' && renderCustomizationMenu()}
+        {/* {activeMenu === 'controls' && renderControlsMenu()} */}
+        {activeMenu === 'components' && renderComponentsMenu()}
+        {activeMenu === 'time' && renderTimeMenu()}
+        {activeMenu === 'goals' && renderGoalsMenu()}
       </div>
     </div>
   );
 };
 
-export default MRSettingsUI;
+export default NewSettingsMenu;
