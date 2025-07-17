@@ -4,10 +4,13 @@ import { useLightDarkMode } from '../../context/light-dark-context';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { setActiveMenu } from '../../store/slices/pageSlice';
 import { Menu } from '../ui/menu';
+import NewThemesMenu from './new-themes-menu';
+import { Rocket, Leaf, Palette, Sparkles, Settings, LucideIcon } from 'lucide-react';
+import type { CategoryName } from '../../hooks/useTheme';
+
 
 function BackgroundImageMenu() {
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof themeCategories>('space');
-  const { subCardColor, selectedColor, selectedBorderColor, selectedTextColor, textColor } = useLightDarkMode();
   const { currentTheme, changeTheme } = useTheme();
 
   return (
@@ -108,101 +111,80 @@ function ThemeHeaderControls() {
   );
 }
 
-function BreakGoalSettings({ breakGoal, onBreakGoalChange }: {
-  breakGoal: number
-  onBreakGoalChange: (goal: number) => void
-}) {
-  const { textColor, subCardColor, selectedColor, selectedBorderColor, selectedTextColor } = useLightDarkMode();
-
-  const formatTime = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    if (hours === 0) return `${mins}m`;
-    if (mins === 0) return `${hours}h`;
-    return `${hours}h ${mins}m`;
-  };
-
-  const goalOptions = [30, 60, 90, 120, 180, 240, 300, 360]; // 30min to 6h
-
-  return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="text-sm font-medium mb-3" style={{ color: textColor }}>
-          Daily Break Goal
-        </h3>
-        <p className="text-xs mb-4" style={{ color: textColor }}>
-          Set your daily break goal. This will be used consistently across all break sessions.
-        </p>
-      </div>
-      
-      <div className="grid grid-cols-2 gap-2">
-        {goalOptions.map((goal) => (
-          <button
-            key={goal}
-            onClick={() => onBreakGoalChange(goal)}
-            className={`px-3 py-2 rounded-md text-sm font-medium ${
-              breakGoal === goal
-                ? 'bg-blue-500 text-white'
-                : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-            }`}
-          >
-            <span>{formatTime(goal)}</span>
-          </button>
-        ))}
-      </div>
-      
-      <div className="text-xs text-center" style={{ color: textColor }}>
-        Current goal: {formatTime(breakGoal)}
-      </div>
-    </div>
-  );
-}
-
 interface ThemePopupProps {
   buttonRef?: React.RefObject<HTMLElement>;
 }
 
 export default function ThemePopup(props: ThemePopupProps) {
-  // const [activeTab, setActiveTab] = useState<'theme' | 'break'>('theme');
-  // const { textColor, subCardColor, selectedColor, selectedBorderColor, selectedTextColor } = useLightDarkMode();
-  // const dispatch = useAppDispatch();
   const isOpen = useAppSelector(state => state.page.activeMenu === 'theme');
   const { buttonRef } = props;
+  const [activeCategory, setActiveCategory] = useState<keyof typeof themeCategories>('space');
+  const { textColor } = useLightDarkMode();
+
+  // Map icon strings to emoji strings
+  const getIconEmoji = (iconName: string) => {
+    switch (iconName) {
+      case '🌌': return '🌌';
+      case '🌿': return '🌿';
+      case '✨': return '✨';
+      case '🎨': return '🎨';
+      case '🕊️': return '🕊️';
+      case '🎲': return '🎲';
+      default: return '🌌';
+    }
+  };
+
+  // Dynamically generate subMenuButtons from themeCategories
+  const subMenuButtons = Object.entries(themeCategories).map(([key, category]) => {
+    return (
+      <div className="relative group" key={key}>
+        <button
+          onClick={() => setActiveCategory(key as keyof typeof themeCategories)}
+          className={`w-8 h-8 flex items-center justify-center rounded-md transition-colors ${
+            activeCategory === key
+              ? 'bg-teal-500 text-white'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-700'
+          }`}
+          title={category.name}
+        >
+          <span style={{ color: textColor, fontSize: 18 }}>{category.icon}</span>
+        </button>
+        {/* Tooltip */}
+        <div className="absolute left-10 top-1/2 -translate-y-1/2 bg-slate-800 dark:bg-slate-700 text-white text-xs px-2 py-1 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+          {category.name}
+          <div className="absolute top-1/2 -left-1 -translate-y-1/2 w-1.5 h-1.5 bg-slate-800 dark:bg-slate-700 rotate-45"></div>
+        </div>
+      </div>
+    );
+  });
+
+  // Helper to map lowercase key to capitalized CategoryName
+  const keyToCategoryName = (key: string): CategoryName => {
+    const categoryMap: Record<string, CategoryName> = {
+      'space': 'Space',
+      'nature': 'Nature',
+      'spiritual': 'Spiritual',
+      'illustration': 'Illustrations',
+      'beatific': 'Beatific',
+      'misc': 'Misc',
+      'aura': 'Aura'
+    };
+    return categoryMap[key] || 'Space';
+  };
 
   if (!isOpen) return null;
-
-  // const renderContent = () => {
-  //   switch (activeTab) {
-  //     case 'theme':
-  //       return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
-  //     case 'break':
-  //       return <BreakGoalSettings breakGoal={30} onBreakGoalChange={() => {}} />;
-  //     default:
-  //       return <BackgroundImageMenu currentTheme="default" onThemeChange={() => {}} />;
-  //   }
-  // };
-
-  // const renderHeaderControls = () => {
-  //   switch (activeTab) {
-  //     case 'theme':
-  //       return <ThemeHeaderControls />;
-  //     case 'break':
-  //       return null;
-  //     default:
-  //       return <ThemeHeaderControls />;
-  //   }
-  // };
 
   return (
     <Menu
       id="theme"
-      title={<span>Themes</span>}
-      content={<BackgroundImageMenu />}
+      title="Themes"
+      content={<NewThemesMenu activeCategory={keyToCategoryName(activeCategory)} />}
       headerControls={<ThemeHeaderControls />}
       fixedWidth={true}
-      fixedHeight={true}
+      customHeight="420px"
       position="bottom-left"
       buttonRef={buttonRef}
+      subMenuButtons={subMenuButtons}
     />
   );
 }
