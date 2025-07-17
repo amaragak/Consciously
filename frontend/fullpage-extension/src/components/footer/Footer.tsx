@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { purposeQuotes } from '../../lib/constants';
+import SettingsButton from './SettingsButton';
 import ThemeButton from './ThemeButton';
 import SoundscapesButton from './SoundscapesButton';
 import TaskManagerButton from './TaskManagerButton';
@@ -39,6 +40,7 @@ export default function Footer({
 
       {/* Bottom Left Menu Buttons */}
       <div className="fixed bottom-6 left-6 z-50 flex gap-4">
+        <SettingsButton />
         <ThemeButton />
         <SoundscapesButton />
       </div>
