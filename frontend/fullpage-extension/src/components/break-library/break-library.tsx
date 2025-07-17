@@ -213,7 +213,10 @@ const BreakLibrary: React.FC<{}> = ({}) => {
     return filteredBreaks.slice(bottomCardsStartIndex, bottomCardsStartIndex + 6);
   };
 
+
   const visibleCards = getVisibleCards();
+  console.log(visibleCards);
+  console.log(allBreaks);
 
   return (
     <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden transition-opacity duration-500 ease-in-out ${
