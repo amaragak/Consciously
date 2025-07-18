@@ -23,7 +23,7 @@ interface NewSoundscapesMenuProps {
 
 const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory: externalActiveCategory }) => {
   const [internalActiveCategory, setInternalActiveCategory] = useState('original');
-  const { textColor } = useLightDarkMode();
+  const { textColor, subCardColor } = useLightDarkMode();
   const { activeSound, toggleSound } = useSoundscape();
   const mediaUrl = import.meta.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net';
   
@@ -422,7 +422,7 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
               }`}
               onClick={() => handleSoundSelect(sound.name, sound.path)}
             >
-              <div className="bg-gray-700 rounded-lg p-1.5 shadow-md hover:shadow-lg transition-shadow duration-200 h-full">
+              <div className="rounded-lg p-1.5 shadow-md hover:shadow-lg transition-shadow duration-200 h-full" style={{ backgroundColor: subCardColor }}>
                 <div className="flex flex-col items-center space-y-0.5">
                   <div className="text-base">{getSoundEmoji(sound.name, activeCategory)}</div>
                   <h3 className="text-xs font-medium text-white text-center leading-tight">

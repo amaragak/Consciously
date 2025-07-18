@@ -50,7 +50,7 @@ export function LightDarkProvider({ children }: { children: ReactNode }) {
   const textColor = light ? 'black' : 'white';
   const textSecondaryColor = light ? '#6b7280' : '#9ca3af';
   const cardColor = light ? 'rgba(255, 255, 255, 0.93)' : 'rgba(0, 0, 0, 0.67)';
-  const subCardColor = light ? '#e5e7eb' : '#4b5563';
+  const subCardColor = light ? '#e5e7eb' : 'rgba(75, 85, 99, 0.3)'; // slate-600/30 for dark mode
   const subCardHover = light ? '#d1d5db' : '#6b7280';
   const subSubMenuDivider = light ? '#d1d5db' : '#6b7280';
   const sideBarColor = light ? '#f8fafc' : '#1f2937';
