@@ -120,13 +120,13 @@ const AnalogTimer: React.FC = () => {
                 </g>
               );
             })}
-            {/* Clock arm - starts at 9 o'clock */}
-            {status === 'running' && (
+            {/* Clock arm - show when running or paused */}
+            {(status === 'running' || status === 'paused') && (
               <line
                 x1="210"
                 y1="210"
-                x2={210 + 145 * Math.cos((progress * 360) * (Math.PI / 180))}
-                y2={210 + 145 * Math.sin((progress * 360) * (Math.PI / 180))}
+                x2={210 + 156 * Math.cos((progress * 360) * (Math.PI / 180))}
+                y2={210 + 156 * Math.sin((progress * 360) * (Math.PI / 180))}
                 stroke="rgba(255, 255, 255, 0.8)"
                 strokeWidth="5"
                 strokeLinecap="round"
@@ -154,6 +154,20 @@ const AnalogTimer: React.FC = () => {
                 <Play className="w-6 h-6 text-white ml-0.5" />
               )}
             </button>
+            {/* Stop button: only show when not stopped, right of center */}
+            {status !== 'stopped' && (
+              <button
+                onClick={() => {
+                  dispatch(setStatus('stopped'));
+                  dispatch(setElapsedTime(0));
+                }}
+                className="absolute left-1/2 top-1/2 translate-x-4 -translate-y-1/2 w-8 h-8 bg-white bg-opacity-20 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-opacity-30 transition-all duration-300 border border-white border-opacity-40 shadow"
+                style={{ marginLeft: '17px' }} // visually right of center
+                title="Stop"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-square w-4 h-4 text-white"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+              </button>
+            )}
           </div>
           {/* Mode display below play button */}
           {/* <div className="absolute inset-0 flex items-center justify-center">
