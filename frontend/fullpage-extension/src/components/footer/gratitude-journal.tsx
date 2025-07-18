@@ -1,10 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Clock, Plus, X, Heart } from 'lucide-react';
+import { useLightDarkMode } from '../../context/light-dark-context';
 
-export default function GratitudeJournal() {
-  const [activeTab, setActiveTab] = useState('today');
-  const [todayGratitudes, setTodayGratitudes] = useState(['', '', '']);
-  const [pastEntries, setPastEntries] = useState({
+interface GratitudeJournalProps {
+  activeTab: 'today' | 'past';
+  onTabChange: (tab: 'today' | 'past') => void;
+}
+
+export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJournalProps) {
+  const { textColor } = useLightDarkMode();
+  const [gratitude1, setGratitude1] = useState('');
+  const [gratitude2, setGratitude2] = useState('');
+  const [gratitude3, setGratitude3] = useState('');
+  const [focusedInput, setFocusedInput] = useState<number | null>(null);
+  
+  const textareaRef1 = useRef<HTMLTextAreaElement>(null);
+  const textareaRef2 = useRef<HTMLTextAreaElement>(null);
+  const textareaRef3 = useRef<HTMLTextAreaElement>(null);
+  const [pastEntries, setPastEntries] = useState<Record<string, string[]>>({
     'Mon Jul 14 2025': [
       'My morning coffee and quiet moments',
       'A phone call with my best friend',
@@ -34,55 +47,29 @@ export default function GratitudeJournal() {
     ]
   });
 
-  const today = new Date().toDateString();
-
-  // Load today's gratitudes if they exist
-  useEffect(() => {
-    if (pastEntries[today]) {
-      setTodayGratitudes([...pastEntries[today], ...Array(3 - pastEntries[today].length).fill('')]);
-    }
-  }, [pastEntries, today]);
-
-  const handleGratitudeChange = (index, value) => {
-    const newGratitudes = [...todayGratitudes];
-    newGratitudes[index] = value;
-    setTodayGratitudes(newGratitudes);
-  };
-
-  const handleAddGratitude = () => {
-    const filledGratitudes = todayGratitudes.filter(g => g.trim() !== '');
-    if (filledGratitudes.length > 0) {
-      setPastEntries(prev => ({
-        ...prev,
-        [today]: filledGratitudes
-      }));
-      // Clear the text boxes after saving
-      setTodayGratitudes(['', '', '']);
+  const handleGratitudeChange = (index: number, value: string) => {
+    // Update the appropriate gratitude state
+    if (index === 0) {
+      setGratitude1(value);
+    } else if (index === 1) {
+      setGratitude2(value);
+    } else if (index === 2) {
+      setGratitude3(value);
     }
   };
 
-  const handleDeleteGratitude = (index) => {
-    const newGratitudes = [...todayGratitudes];
-    newGratitudes[index] = '';
-    setTodayGratitudes(newGratitudes);
-    
-    // Update past entries if any gratitudes remain
-    const filledGratitudes = newGratitudes.filter(g => g.trim() !== '');
-    if (filledGratitudes.length > 0) {
-      setPastEntries(prev => ({
-        ...prev,
-        [today]: filledGratitudes
-      }));
-    } else {
-      setPastEntries(prev => {
-        const updated = { ...prev };
-        delete updated[today];
-        return updated;
-      });
+  const handleDeleteGratitude = (index: number) => {
+    // Clear the appropriate gratitude state
+    if (index === 0) {
+      setGratitude1('');
+    } else if (index === 1) {
+      setGratitude2('');
+    } else if (index === 2) {
+      setGratitude3('');
     }
   };
 
-  const formatDate = (dateString) => {
+  const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     const day = date.getDate();
     const month = date.toLocaleString('default', { month: 'long' });
@@ -90,71 +77,177 @@ export default function GratitudeJournal() {
     return `${day}/${month}/${year}`;
   };
 
-  const renderTodayView = () => {
-    const hasFilledGratitudes = todayGratitudes.some(g => g.trim() !== '');
-    const isSaved = pastEntries[today] && pastEntries[today].length > 0;
+  const handleFocusInput = (inputIndex: number) => {
+    // Blur all other inputs
+    if (textareaRef1.current && inputIndex !== 0) textareaRef1.current.blur();
+    if (textareaRef2.current && inputIndex !== 1) textareaRef2.current.blur();
+    if (textareaRef3.current && inputIndex !== 2) textareaRef3.current.blur();
     
+    // Focus the target input
+    const targetRef = inputIndex === 0 ? textareaRef1 : inputIndex === 1 ? textareaRef2 : textareaRef3;
+    if (targetRef.current) {
+      targetRef.current.focus();
+    }
+    
+    // Update focused state
+    setFocusedInput(inputIndex);
+  };
+
+  const renderTodayView = () => {
     return (
       <div className="h-80 space-y-4 overflow-y-auto">
-        <div className="text-center">
-          <p className="text-slate-300 text-sm mb-4">Today I am grateful for...</p>
+        <div>
+          <p className="text-base font-semibold mb-4" style={{ color: textColor }}>Today I am grateful for...</p>
         </div>
         
-        {isSaved ? (
-          // Show saved gratitudes as big cards
-          <div className="space-y-3">
-            {pastEntries[today].map((gratitude, index) => (
-              <div key={index} className="bg-slate-600/30 rounded-lg p-4 border border-slate-500/30">
-                <div className="flex items-center">
-                  <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center mr-3">
-                    <Heart size={16} className="text-blue-400" />
-                  </div>
-                  <p className="text-slate-200 text-sm leading-relaxed flex-1">{gratitude}</p>
-                </div>
+        <div className="space-y-3">
+          {/* Gratitude 1 */}
+          <div 
+            className={`bg-slate-600/30 rounded-lg p-4 mx-1 border border-slate-500/30 hover:border-slate-400/50 transition-colors cursor-text group ${
+              focusedInput === 0 ? 'ring-2 ring-blue-400' : ''
+            }`}
+            onClick={(e) => {
+              // Only focus if not clicking the X button
+              if (!(e.target instanceof HTMLButtonElement)) {
+                handleFocusInput(0);
+              }
+            }}
+          >
+            <div className="flex items-center">
+              <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center mr-3 heart-icon">
+                <Heart size={16} className="text-blue-400" />
               </div>
-            ))}
-          </div>
-        ) : (
-          // Show input form
-          <>
-            <div className="space-y-3">
-              {todayGratitudes.map((gratitude, index) => (
-                <div key={index} className="relative">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs font-medium text-slate-400 w-3">{index + 1}.</span>
-                    <textarea
-                      value={gratitude}
-                      onChange={(e) => handleGratitudeChange(index, e.target.value)}
-                      placeholder="Write what you're grateful for..."
-                      className="flex-1 p-2 bg-slate-600/50 border border-slate-500/50 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-transparent resize-none text-slate-200 placeholder-slate-400 text-sm"
-                      rows="1"
-                    />
-                    {gratitude.trim() && (
-                      <button
-                        onClick={() => handleDeleteGratitude(index)}
-                        className="p-1 text-red-400 hover:text-red-300 hover:bg-red-500/20 rounded transition-colors"
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
+              <div className="relative flex-1 flex items-start">
+                <textarea
+                  ref={textareaRef1}
+                  value={gratitude1}
+                  onChange={(e) => handleGratitudeChange(0, e.target.value)}
+                  placeholder=""
+                  className="w-full pr-8 bg-transparent border-none focus:ring-0 focus:border-transparent focus:outline-none resize-none text-slate-200 placeholder-slate-400 text-sm leading-relaxed min-h-[20px] cursor-text"
+                  rows={1}
+                  style={{ 
+                    height: 'auto',
+                    minHeight: '20px',
+                    overflow: 'hidden'
+                  }}
+                  onInput={(e) => {
+                    const target = e.target as HTMLTextAreaElement;
+                    target.style.height = 'auto';
+                    target.style.height = target.scrollHeight + 'px';
+                  }}
+                  onFocus={() => setFocusedInput(0)}
+                  onBlur={() => setFocusedInput(null)}
+                />
+                {gratitude1.trim() && (
+                  <button
+                    onClick={() => handleDeleteGratitude(0)}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-white hover:text-gray-200 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
             </div>
-            
-            {hasFilledGratitudes && (
-              <div className="flex justify-center pt-2">
-                <button
-                  onClick={handleAddGratitude}
-                  className="bg-blue-500 hover:bg-blue-400 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors text-sm"
-                >
-                  <Plus size={14} />
-                  <span>Save Today's Gratitude</span>
-                </button>
+          </div>
+
+          {/* Gratitude 2 */}
+          <div 
+            className={`bg-slate-600/30 rounded-lg p-4 mx-1 border border-slate-500/30 hover:border-slate-400/50 transition-colors cursor-text group ${
+              focusedInput === 1 ? 'ring-2 ring-blue-400' : ''
+            }`}
+            onClick={(e) => {
+              // Only focus if not clicking the X button
+              if (!(e.target instanceof HTMLButtonElement)) {
+                handleFocusInput(1);
+              }
+            }}
+          >
+            <div className="flex items-center">
+              <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center mr-3 heart-icon">
+                <Heart size={16} className="text-blue-400" />
               </div>
-            )}
-          </>
-        )}
+              <div className="relative flex-1 flex items-start">
+                <textarea
+                  ref={textareaRef2}
+                  value={gratitude2}
+                  onChange={(e) => handleGratitudeChange(1, e.target.value)}
+                  placeholder=""
+                  className="w-full pr-8 bg-transparent border-none focus:ring-0 focus:border-transparent focus:outline-none resize-none text-slate-200 placeholder-slate-400 text-sm leading-relaxed min-h-[20px] cursor-text"
+                  rows={1}
+                  style={{ 
+                    height: 'auto',
+                    minHeight: '20px',
+                    overflow: 'hidden'
+                  }}
+                  onInput={(e) => {
+                    const target = e.target as HTMLTextAreaElement;
+                    target.style.height = 'auto';
+                    target.style.height = target.scrollHeight + 'px';
+                  }}
+                  onFocus={() => setFocusedInput(1)}
+                  onBlur={() => setFocusedInput(null)}
+                />
+                {gratitude2.trim() && (
+                  <button
+                    onClick={() => handleDeleteGratitude(1)}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-white hover:text-gray-200 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Gratitude 3 */}
+          <div 
+            className={`bg-slate-600/30 rounded-lg p-4 mx-1 border border-slate-500/30 hover:border-slate-400/50 transition-colors cursor-text group ${
+              focusedInput === 2 ? 'ring-2 ring-blue-400' : ''
+            }`}
+            onClick={(e) => {
+              // Only focus if not clicking the X button
+              if (!(e.target instanceof HTMLButtonElement)) {
+                handleFocusInput(2);
+              }
+            }}
+          >
+            <div className="flex items-center">
+              <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center mr-3 heart-icon">
+                <Heart size={16} className="text-blue-400" />
+              </div>
+              <div className="relative flex-1 flex items-start">
+                <textarea
+                  ref={textareaRef3}
+                  value={gratitude3}
+                  onChange={(e) => handleGratitudeChange(2, e.target.value)}
+                  placeholder=""
+                  className="w-full pr-8 bg-transparent border-none focus:border-transparent focus:outline-none resize-none text-slate-200 placeholder-slate-400 text-sm leading-relaxed min-h-[20px] cursor-text"
+                  rows={1}
+                  style={{ 
+                    height: 'auto',
+                    minHeight: '20px',
+                    overflow: 'hidden'
+                  }}
+                  onInput={(e) => {
+                    const target = e.target as HTMLTextAreaElement;
+                    target.style.height = 'auto';
+                    target.style.height = target.scrollHeight + 'px';
+                  }}
+                  onFocus={() => setFocusedInput(2)}
+                  onBlur={() => setFocusedInput(null)}
+                />
+                {gratitude3.trim() && (
+                  <button
+                    onClick={() => handleDeleteGratitude(2)}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-white hover:text-gray-200 transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   };
@@ -170,7 +263,7 @@ export default function GratitudeJournal() {
       ) : (
         <div className="space-y-3">
           {Object.entries(pastEntries)
-            .sort(([a], [b]) => new Date(b) - new Date(a))
+            .sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime())
             .map(([date, gratitudes]) => (
               <div key={date} className="bg-slate-600/30 rounded-lg p-3">
                 <h4 className="font-medium text-slate-300 mb-2 flex items-center text-sm">
@@ -194,51 +287,8 @@ export default function GratitudeJournal() {
   );
 
   return (
-    <div className="max-w-sm mx-auto">
-      {/* Expanded Component */}
-      <div className="bg-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-slate-700 to-slate-800 p-3 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-7 h-7 bg-blue-500 rounded-lg flex items-center justify-center">
-              <Heart size={14} className="text-white" />
-            </div>
-            <h1 className="text-slate-200 font-semibold text-base">Gratitude Journal</h1>
-          </div>
-        </div>
-
-        {/* Main Content Area */}
-        <div className="flex">
-          {/* Sidebar */}
-          <div className="w-12 bg-slate-700/50 border-r border-slate-600 flex flex-col items-center py-3 space-y-3">
-            <button
-              onClick={() => setActiveTab('today')}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                activeTab === 'today'
-                  ? 'bg-blue-500 text-white'
-                  : 'text-slate-400 hover:text-slate-300 hover:bg-slate-600'
-              }`}
-            >
-              <Clock size={15} />
-            </button>
-            <button
-              onClick={() => setActiveTab('past')}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                activeTab === 'past'
-                  ? 'bg-blue-500 text-white'
-                  : 'text-slate-400 hover:text-slate-300 hover:bg-slate-600'
-              }`}
-            >
-              <Calendar size={15} />
-            </button>
-          </div>
-
-          {/* Content Area */}
-          <div className="flex-1 p-4">
-            {activeTab === 'today' ? renderTodayView() : renderPastView()}
-          </div>
-        </div>
-      </div>
+    <div className="p-4 pt-0 -mt-2">
+      {activeTab === 'today' ? renderTodayView() : renderPastView()}
     </div>
   );
 }

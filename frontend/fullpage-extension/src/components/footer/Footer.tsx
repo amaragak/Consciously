@@ -5,6 +5,7 @@ import ThemeButton from './ThemeButton';
 import SoundscapesButton from './SoundscapesButton';
 import TaskManagerButton from './TaskManagerButton';
 import NotesButton from './NotesButton';
+import GratitudeButton from './GratitudeButton';
 
 const randomQuote = purposeQuotes[Math.floor(Math.random() * purposeQuotes.length)];
 
@@ -47,6 +48,7 @@ export default function Footer({
 
       {/* Bottom Right Menu Buttons */}
       <div className="fixed right-6 bottom-6 z-30 flex gap-4">
+        <GratitudeButton />
         <TaskManagerButton />
         <NotesButton />
       </div>
