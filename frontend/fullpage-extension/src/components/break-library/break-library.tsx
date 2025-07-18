@@ -7,33 +7,8 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPlayerState, setPlayerType, setSelectedBreak } from '@/store/slices/breakSlice';
 import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
 import { setElapsedTime, setLastUpdatedAt, setStatus, setTotalDuration } from '@/store/slices/timerSlice';
-
-// Use the BreakActivity interface from the service
-export type Break = {
-  breakId: string;
-  title: string;
-  description: string;
-  duration: number; // in minutes
-  breakType: 'Mindfulness' | 'Creative' | 'Reset' | 'Physical';
-  category?: string;
-};
-
-// Helper: random gradient generator
-const gradients = [
-  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-  'linear-gradient(135deg, #f7971e 0%, #ffd200 100%)',
-  'linear-gradient(135deg, #f953c6 0%, #b91d73 100%)',
-  'linear-gradient(135deg, #43cea2 0%, #185a9d 100%)',
-  'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
-  'linear-gradient(135deg, #5f2c82 0%, #49a09d 100%)',
-  'linear-gradient(135deg, #fc5c7d 0%, #6a82fb 100%)',
-  'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
-  'linear-gradient(135deg, #ee0979 0%, #ff6a00 100%)',
-  'linear-gradient(135deg, #f7971e 0%, #ffd200 100%)',
-];
-function getRandomGradient(index: number) {
-  return gradients[index % gradients.length];
-}
+import { Break } from './types';
+import BreakCard from './BreakCard';
 
 const BreakLibrary: React.FC<{}> = ({}) => {
   // Set currentIndex to 0 by default
@@ -187,18 +162,6 @@ const BreakLibrary: React.FC<{}> = ({}) => {
     }
   };
 
-  const handleVideoClick = () => {
-    // setShowVideoPlayer(true);
-    setIsCardSelected(false); // Return to carousel view
-    dispatch(setPlayerType('video'));
-  };
-
-  const handleAudioClick = () => {
-    // setShowAudioPlayer(true);
-    setIsCardSelected(false); // Return to carousel view
-    dispatch(setPlayerType('audio'))
-  };
-
   const handleCloseAudioPlayer = () => {
     setShowAudioPlayer(false);
     setIsPlaying(false);
@@ -216,16 +179,6 @@ const BreakLibrary: React.FC<{}> = ({}) => {
     
     // The actual stats recording will be handled by the audio/video player components
     // This is just for logging and any additional unified layout logic
-  };
-
-  const handleBreakSelect = (breakItem: Break) => {
-    dispatch(setSelectedBreak(breakItem));
-    dispatch(setShowBreakLibrary(false));
-    dispatch(setCurrentPage('break'));
-    dispatch(setTotalDuration(breakItem.duration * 60));
-    dispatch(setElapsedTime(0));
-    dispatch(setStatus('stopped'));
-    dispatch(setLastUpdatedAt(Date.now()))
   };
 
   // Show 6 cards at the bottom
@@ -307,108 +260,13 @@ const BreakLibrary: React.FC<{}> = ({}) => {
             </button>
             <div className="flex gap-4 items-center justify-center">
               {visibleCards.map((card, index) => {
-                let cardClasses = '';
-                let containerClasses = 'flex items-center';
-                if (index === 0 || index === 1 || index === 3 || index === 4) {
-                  cardClasses = 'w-52 h-80 rounded-2xl';
-                } else {
-                  cardClasses = 'w-80 h-[30rem] rounded-2xl';
-                }
-                const isCenter = index === 2;
-                const imageUrl = `${import.meta.env.VITE_MEDIA_URL}/Breakcard/${encodeURIComponent(card.title)}.jpg`;
-                const gradient = getRandomGradient(card.originalIndex);
-                const cardKey = card.breakId || card.title || card.originalIndex;
-                const imgError = imageErrorMap[cardKey];
-
                 return (
-                  <div key={`${card.originalIndex}-${index}`} className={containerClasses}>
-                    <div
-                      className={`relative overflow-hidden cursor-pointer transition-all duration-500 ease-in-out ${cardClasses} ${
-                        isCenter ? 'shadow-2xl' : 'shadow-xl'
-                      }`}
-                      style={{
-                        boxShadow: isCenter 
-                          ? '0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 10px 20px -5px rgba(0, 0, 0, 0.3)'
-                          : '0 20px 40px -8px rgba(0, 0, 0, 0.4), 0 8px 16px -4px rgba(0, 0, 0, 0.3)',
-                        transform: (() => {
-                          if (!isSliding) return 'translateX(0px) scale(1)';
-                          const translateX = slideDirection === 'left' ? -slideProgress * 100 : slideProgress * 100;
-                          let scale = 1;
-                          if (isCenter) {
-                            scale = 1 - slideProgress * 0.3;
-                          } else {
-                            scale = 0.65 + slideProgress * 0.35;
-                          }
-                          return `translateX(${translateX}px) scale(${scale})`;
-                        })()
-                      }}
-                    >
-                      {/* Gradient background always rendered underneath */}
-                      <div className="absolute inset-0 z-0" style={{ background: gradient }} />
-                      {/* Image background always rendered above gradient */}
-                      <div className="absolute inset-0 z-10" style={{
-                        backgroundImage: `url('${imageUrl}')`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat',
-                      }} />
-                      {/* Blur overlay for side cards */}
-                      {index !== 2 && (
-                        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm z-0"></div>
-                      )}
-                      {/* Break Type - moved to top left corner */}
-                      <div className="absolute top-2 left-2 z-10">
-                        <div className="bg-black/70 text-white rounded-full px-2 py-1 flex items-center justify-center text-xs font-bold shadow-lg">
-                          {card?.breakType}
-                        </div>
-                      </div>
-                      {/* Card Number */}
-                      <div className="absolute top-2 right-2 z-10">
-                        <div className="bg-black/70 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold shadow-lg">
-                          {card.originalIndex + 1}
-                        </div>
-                      </div>
-                      {/* Card content - adjusted positioning for side cards vs center card */}
-                      <div className={`absolute left-0 right-0 flex flex-col items-center justify-end px-4 z-10 ${
-                        isCenter ? 'bottom-20' : 'bottom-6'
-                      }`}>
-                        {/* Blurry box for title and description */}
-                        <div className="bg-black/40 backdrop-blur-md rounded-xl px-4 py-3 flex flex-col items-center w-full max-w-[90%] mb-3">
-                          <h3 className={`font-semibold text-white text-center mb-2 ${index === 2 ? 'text-2xl' : index === 1 || index === 3 ? 'text-xl' : 'text-lg'}`}>{card?.title}</h3>
-                          {index === 2 && (
-                            <p className="text-white text-sm px-2 text-center" style={{textShadow: '0 2px 8px rgba(0,0,0,0.5)'}}>{card?.description}</p>
-                          )}
-                        </div>
-                        {/* Duration badge */}
-                        <div className="mb-4">
-                          <span className="inline-block bg-black/60 text-white rounded-full px-3 py-1 text-xs font-semibold shadow-md">{card?.duration} min</span>
-                        </div>
-                      </div>
-                      {/* Action buttons only for center card, styled as in screenshot */}
-                      {isCenter && (
-                        <div className="absolute left-0 right-0 bottom-4 flex justify-center gap-3 px-8 z-20">
-                          <button 
-                            className="px-3 py-2 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-2 text-sm font-semibold shadow-md"
-                            onClick={handleVideoClick}
-                          >
-                            <Video size={16} /> VIDEO
-                          </button>
-                          <button 
-                            className="px-3 py-2 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-2 text-sm font-semibold shadow-md"
-                            onClick={handleAudioClick}
-                          >
-                            <Volume2 size={16} /> AUDIO
-                          </button>
-                          <button
-                            className="px-3 py-2 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-2 text-sm font-semibold shadow-md"
-                            onClick={() => handleBreakSelect(card)}
-                          >
-                            <Play size={16} /> TIMER
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <BreakCard
+                    key={card.breakId}
+                    card={card}
+                    cardNumber={index}
+                    className={`w-52 h-80 rounded-2xl`}
+                  />
                 );
               })}
             </div>
