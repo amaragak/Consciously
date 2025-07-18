@@ -410,19 +410,19 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
         {currentCategory?.name || activeCategory}
       </h2>
       
-      <div className="grid grid-cols-3 gap-2 overflow-y-auto">
+      <div className="grid grid-cols-3 gap-2 overflow-y-auto p-1">
         {currentSounds.map((sound) => {
           const isSelected = activeSound === sound.name;
           
           return (
             <div
               key={sound.name}
-              className={`relative group cursor-pointer transition-all duration-200 hover:scale-105 h-16 ${
-                isSelected ? 'ring-2 ring-green-400' : ''
+              className={`relative group cursor-pointer transition-all duration-200 hover:scale-105 h-16 rounded-xl overflow-hidden ${
+                isSelected ? 'ring-2 ring-blue-400 shadow-xl' : 'shadow-md'
               }`}
               onClick={() => handleSoundSelect(sound.name, sound.path)}
             >
-              <div className="rounded-lg p-1.5 shadow-md hover:shadow-lg transition-shadow duration-200 h-full" style={{ backgroundColor: subCardColor }}>
+              <div className="rounded-xl p-1.5 transition-shadow duration-200 h-full" style={{ backgroundColor: subCardColor }}>
                 <div className="flex flex-col items-center space-y-0.5">
                   <div className="text-base">{getSoundEmoji(sound.name, activeCategory)}</div>
                   <h3 className="text-xs font-medium text-white text-center leading-tight">
@@ -430,11 +430,9 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
                   </h3>
                 </div>
                 
-                {/* Play/Pause indicator */}
+                {/* Play indicator - only show on hover when not selected */}
                 <div className="absolute top-1 right-1">
-                  {isSelected ? (
-                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                  ) : (
+                  {!isSelected && (
                     <div className="w-4 h-4 bg-white bg-opacity-20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                       <div className="w-0 h-0 border-l-[3px] border-l-white border-y-[2px] border-y-transparent ml-0.5"></div>
                     </div>
