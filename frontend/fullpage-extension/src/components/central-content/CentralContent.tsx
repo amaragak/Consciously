@@ -2,7 +2,6 @@ import React from 'react';
 import { BigWelcome, Home } from './index';
 import Timer from '../timer/timer';
 import BreakLibrary, { Break } from '../break-library/break-library';
-import QuestionPopup from '../popups/question-popup';
 import { useAppSelector } from '@/store/hooks';
 
 interface CentralContentProps {
