@@ -18,10 +18,16 @@ const initialTimerState: IndividualTimerState = {
   intention: null,
 };
 
-type TimerState = { timer: IndividualTimerState };
+export type TimerStyle = 'analog' | 'default';
+
+type TimerState = {
+  timer: IndividualTimerState,
+  timerStyle: TimerStyle
+};
 
 const initialState: TimerState = {
   timer: initialTimerState,
+  timerStyle: 'default'
 };
 
 const timerSlice = createSlice({
@@ -45,6 +51,9 @@ const timerSlice = createSlice({
     },
     resetTimerState: (state, action: PayloadAction<Partial<IndividualTimerState> | undefined>) => {
       state.timer = { ...initialTimerState, ...(action.payload || {}) };
+    },
+    setTimerStyle: (state, action: PayloadAction<TimerStyle>) => {
+      state.timerStyle = action.payload;
     }
   },
   extraReducers: (builder) => {
@@ -64,6 +73,7 @@ export const {
   setLastUpdatedAt,
   setIntention,
   resetTimerState,
+  setTimerStyle,
 } = timerSlice.actions;
 
 export default timerSlice.reducer;

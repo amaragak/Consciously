@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause } from 'lucide-react';
 
-const MRTimerUI = () => {
+interface AnalogTimerProps {
+  // Add props if needed
+}
+
+const AnalogTimer: React.FC<AnalogTimerProps> = () => {
   const [isActive, setIsActive] = useState(false);
   const [time, setTime] = useState(25 * 60); // 25 minutes in seconds
   const [mode, setMode] = useState('focus'); // 'focus' or 'break'
   const [focusText, setFocusText] = useState('');
 
   useEffect(() => {
-    let interval = null;
+    let interval: NodeJS.Timeout | null = null;
     if (isActive && time > 0) {
       interval = setInterval(() => {
         setTime(time => time - 1);
@@ -16,20 +20,22 @@ const MRTimerUI = () => {
     } else if (time === 0) {
       setIsActive(false);
     }
-    return () => clearInterval(interval);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [isActive, time]);
 
   const toggleTimer = () => {
     setIsActive(!isActive);
   };
 
-  const switchMode = (newMode) => {
+  const switchMode = (newMode: 'focus' | 'break') => {
     setMode(newMode);
     setIsActive(false);
     setTime(newMode === 'focus' ? 25 * 60 : 5 * 60);
   };
 
-  const formatTime = (seconds) => {
+  const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
@@ -175,7 +181,7 @@ const MRTimerUI = () => {
           {/* Focus text input below mode */}
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="mt-60">
-              {focusText || !focusText ? (
+              {focusText ? (
                 <input
                   type="text"
                   value={focusText}
@@ -205,4 +211,4 @@ const MRTimerUI = () => {
   );
 };
 
-export default MRTimerUI;
+export default AnalogTimer;

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ChevronRight, ChevronDown, Palette, Settings, Target, Clock, Shield, Play, Timer, Type, Zap, Eye, EyeOff, Sun, Moon, LucideIcon } from 'lucide-react';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { setTimerStyle } from '../../store/slices/timerSlice';
 
 // Type definitions
 type MenuId = 'customization' | 'controls' | 'components' | 'time' | 'goals';
@@ -11,7 +13,7 @@ type FontSize = 'small' | 'medium' | 'large';
 type FontFamily = 'inter' | 'roboto' | 'poppins' | 'system';
 type AnimationStyle = 'fade' | 'slide' | 'bounce' | 'typewriter';
 type VideoPlayerStyle = 'minimal' | 'modern' | 'classic' | 'floating';
-type TimerStyle = 'circular' | 'linear' | 'digital' | 'minimal';
+type TimerStyle = 'default' | 'analog';
 type BlockerOverlay = 'default' | 'blur' | 'custom' | 'motivational';
 type ClockFormat = '12h' | '24h';
 type PreferredBreakType = 'mindfulness' | 'creative' | 'reset' | 'physical';
@@ -133,6 +135,8 @@ interface NewSettingsMenuProps {
 const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalActiveMenu }) => {
   const [internalActiveMenu, setInternalActiveMenu] = useState<MenuId>('customization');
   const { textColor, subCardColor, menuButtonHoverColor, subSubMenuDivider, subCardHover } = useLightDarkMode();
+  const dispatch = useAppDispatch();
+  const timerStyle = useAppSelector(state => state.timer.timerStyle) || 'default';
   
   // Use external activeMenu if provided, otherwise use internal state
   const activeMenu = externalActiveMenu || internalActiveMenu;
@@ -160,7 +164,7 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
     lightModeColor: '#2563eb',
     darkModeColor: '#60a5fa',
     videoPlayerStyle: 'minimal',
-    timerStyle: 'circular',
+    timerStyle: 'default',
     // Site Blocker Overlay
     blockerOverlay: 'default',
     
@@ -192,7 +196,7 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
   const TimerPreview: React.FC<TimerPreviewProps> = ({ type }) => {
     const getTimerStyle = () => {
       switch (type) {
-        case 'circular':
+        case 'default':
           return (
             <div className="relative w-16 h-16">
               <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
@@ -223,37 +227,38 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
               </div>
             </div>
           );
-        case 'linear':
-          return (
-            <div className="w-full space-y-3">
-              <div className="text-center">
-                <div className="text-lg font-bold text-slate-700 dark:text-slate-300">25:00</div>
-                <div className="text-xs text-slate-500">Focus Time</div>
-              </div>
-              <div className="w-full bg-slate-300 dark:bg-slate-600 rounded-full h-2">
-                <div className="bg-teal-500 h-2 rounded-full" style={{ width: '75%' }}></div>
-              </div>
-            </div>
-          );
-        case 'digital':
+        case 'analog':
           return (
             <div className="text-center space-y-2">
-              <div className="bg-black rounded-lg px-3 py-2 inline-block">
-                <span className="text-green-400 font-mono text-lg font-bold">25:00</span>
+              <div className="relative w-16 h-16 mx-auto">
+                <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    className="text-slate-300 dark:text-slate-600"
+                  />
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeDasharray="175.9"
+                    strokeDashoffset="44"
+                    className="text-orange-500"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">25:00</span>
+                </div>
               </div>
-              <div className="flex justify-center gap-1">
-                <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              </div>
-            </div>
-          );
-        case 'minimal':
-          return (
-            <div className="text-center space-y-3">
-              <div className="text-2xl font-light text-slate-700 dark:text-slate-300">25:00</div>
-              <div className="w-12 h-0.5 bg-teal-500 mx-auto"></div>
-              <div className="text-xs text-slate-500">focus</div>
+              <div className="text-xs text-slate-500">Analog</div>
             </div>
           );
         default:
@@ -827,17 +832,18 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
             </div>
             <div className="grid grid-cols-2 gap-4">
               {[
-                { value: 'circular', label: 'Circular' },
-                { value: 'minimal', label: 'Minimal' }
+                { value: 'default', label: 'Default' },
+                { value: 'analog', label: 'Analog' }
               ].map((style) => (
                 <div
                   key={style.value}
-                  onClick={() => updateSetting('timerStyle', style.value)}
+                  onClick={() => dispatch(setTimerStyle(style.value as 'default' | 'analog'))}
                   className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
-                    settings.timerStyle === style.value
+                    timerStyle === style.value
                       ? 'ring-2 ring-teal-500'
                       : 'hover:ring-2 hover:ring-slate-300 dark:hover:ring-slate-600'
                   }`}
+
                 >
                   <div className="relative h-24 bg-slate-100 dark:bg-slate-700">
                     {/* Placeholder for developer to add images */}
@@ -849,7 +855,7 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
                     </div>
                     
                     {/* Selection indicator */}
-                    {settings.timerStyle === style.value && (
+                    {timerStyle === style.value && (
                       <div className="absolute top-2 right-2 w-4 h-4 bg-teal-500 rounded-full flex items-center justify-center">
                         <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
