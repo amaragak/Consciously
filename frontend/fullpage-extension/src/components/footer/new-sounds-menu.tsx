@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Music, Brain, Flower2, Flame, Volume2, Leaf, Waves, Music2, Disc3, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLightDarkMode } from '../../context/light-dark-context';
 import { useSoundscape } from '../../hooks/useSoundscape';
@@ -31,8 +31,8 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
   const activeCategory = externalActiveCategory || internalActiveCategory;
   const setActiveCategory = externalActiveCategory ? (() => {}) : setInternalActiveCategory;
 
-  // Sound data from popup extension
-  const soundsData = {
+  // Sound data from popup extension - memoized to prevent recreation on every render
+  const soundsData = useMemo(() => ({
     "files": [
       // Original sounds
       {
@@ -248,10 +248,10 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
       "Noise": 3,
       "Vinyl": 1
     }
-  };
+  }), []);
 
-  // Sound categories similar to theme categories
-  const soundCategories = {
+  // Sound categories similar to theme categories - memoized to prevent recalculation
+  const soundCategories = useMemo(() => ({
     original: {
       name: 'Original',
       icon: '🎵',
@@ -292,14 +292,14 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
       icon: '💿',
       sounds: soundsData.files.filter(sound => sound.path.startsWith('/Vinyl/'))
     }
-  };
+  }), [soundsData.files]);
 
   // Get the current category sounds
   const currentCategory = soundCategories[activeCategory as keyof typeof soundCategories];
   const currentSounds = currentCategory?.sounds || [];
 
-  // Function to get emoji for individual sounds
-  const getSoundEmoji = (soundName: string, category: string): string => {
+  // Function to get emoji for individual sounds - memoized to prevent recalculation
+  const getSoundEmoji = useMemo(() => (soundName: string, category: string): string => {
     const lowerName = soundName.toLowerCase();
     
     // Original sounds
@@ -375,7 +375,7 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
     }
     
     return '🎵';
-  };
+  }, []);
 
   const categories = [
     { id: 'original', name: 'Original', icon: Music, color: 'bg-blue-500' },
@@ -388,7 +388,7 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
     { id: 'vinyl', name: 'Vinyl', icon: Disc3, color: 'bg-purple-600' },
   ];
 
-  const handleSoundSelect = async (soundName: string, soundPath?: string) => {
+  const handleSoundSelect = useMemo(() => async (soundName: string, soundPath?: string) => {
     if (soundPath) {
       // Always use the full URL with the sound path
       const fullUrl = `${mediaUrl}/audio/soundscapes${soundPath}`;
@@ -397,7 +397,7 @@ const NewSoundscapesMenu: React.FC<NewSoundscapesMenuProps> = ({ activeCategory:
       // Fallback to just the name if no path provided
       await toggleSound(soundName);
     }
-  };
+  }, [mediaUrl, toggleSound]);
 
   const CategoryIcon = ({ category }: { category: Category }) => {
     const IconComponent = category.icon;

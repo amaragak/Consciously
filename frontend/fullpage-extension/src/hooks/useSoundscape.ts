@@ -72,10 +72,12 @@ export const useSoundscape = () => {
     await BackgroundAudioService.stopBackgroundSoundscape();
   };
 
-  // Update active sound index for animation
+  // Update active sound index for animation - only when activeSound changes
   useEffect(() => {
-    dispatch(setActiveSoundIndex(0));
-  }, [activeSound]);
+    if (activeSound) {
+      dispatch(setActiveSoundIndex(0));
+    }
+  }, [activeSound, dispatch]);
   
   return {
     volume,
