@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Volume2, Video, Play, Pause } from 'lucide-react';
 import { BreaksService } from '../../services/BreaksService';
 import AudioPlayer from '../media-player/audio-player';
@@ -17,6 +17,23 @@ export type Break = {
   breakType: 'Mindfulness' | 'Creative' | 'Reset' | 'Physical';
   category?: string;
 };
+
+// Helper: random gradient generator
+const gradients = [
+  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  'linear-gradient(135deg, #f7971e 0%, #ffd200 100%)',
+  'linear-gradient(135deg, #f953c6 0%, #b91d73 100%)',
+  'linear-gradient(135deg, #43cea2 0%, #185a9d 100%)',
+  'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
+  'linear-gradient(135deg, #5f2c82 0%, #49a09d 100%)',
+  'linear-gradient(135deg, #fc5c7d 0%, #6a82fb 100%)',
+  'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
+  'linear-gradient(135deg, #ee0979 0%, #ff6a00 100%)',
+  'linear-gradient(135deg, #f7971e 0%, #ffd200 100%)',
+];
+function getRandomGradient(index: number) {
+  return gradients[index % gradients.length];
+}
 
 const BreakLibrary: React.FC<{}> = ({}) => {
   // Set currentIndex to 0 by default
@@ -56,6 +73,9 @@ const BreakLibrary: React.FC<{}> = ({}) => {
 
   // Filter options
   // Remove the entire filterOptions array and the filter section rendering (the div with filter buttons)
+
+  // Track image load errors for each card
+  const [imageErrorMap, setImageErrorMap] = useState<{ [key: string]: boolean }>({});
 
   // Trigger fade-in animation when component mounts
   useEffect(() => {
@@ -296,41 +316,42 @@ const BreakLibrary: React.FC<{}> = ({}) => {
                 }
                 const isCenter = index === 2;
                 const imageUrl = `${import.meta.env.VITE_MEDIA_URL}/Breakcard/${encodeURIComponent(card.title)}.jpg`;
+                const gradient = getRandomGradient(card.originalIndex);
+                const cardKey = card.breakId || card.title || card.originalIndex;
+                const imgError = imageErrorMap[cardKey];
 
                 return (
                   <div key={`${card.originalIndex}-${index}`} className={containerClasses}>
                     <div
                       className={`relative overflow-hidden cursor-pointer transition-all duration-500 ease-in-out ${cardClasses} ${
-                        isCenter
-                          ? 'shadow-2xl'
-                          : 'shadow-xl'
+                        isCenter ? 'shadow-2xl' : 'shadow-xl'
                       }`}
                       style={{
-                        backgroundImage: `url('${imageUrl}')`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        backgroundRepeat: 'no-repeat',
                         boxShadow: isCenter 
                           ? '0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 10px 20px -5px rgba(0, 0, 0, 0.3)'
                           : '0 20px 40px -8px rgba(0, 0, 0, 0.4), 0 8px 16px -4px rgba(0, 0, 0, 0.3)',
                         transform: (() => {
                           if (!isSliding) return 'translateX(0px) scale(1)';
-                          
                           const translateX = slideDirection === 'left' ? -slideProgress * 100 : slideProgress * 100;
                           let scale = 1;
-                          
                           if (isCenter) {
-                            // Center card shrinks as it slides out
                             scale = 1 - slideProgress * 0.3;
                           } else {
-                            // Side cards grow as they slide to center
                             scale = 0.65 + slideProgress * 0.35;
                           }
-                          
                           return `translateX(${translateX}px) scale(${scale})`;
                         })()
                       }}
                     >
+                      {/* Gradient background always rendered underneath */}
+                      <div className="absolute inset-0 z-0" style={{ background: gradient }} />
+                      {/* Image background always rendered above gradient */}
+                      <div className="absolute inset-0 z-10" style={{
+                        backgroundImage: `url('${imageUrl}')`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                      }} />
                       {/* Blur overlay for side cards */}
                       {index !== 2 && (
                         <div className="absolute inset-0 bg-black/40 backdrop-blur-sm z-0"></div>
