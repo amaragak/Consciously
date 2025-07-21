@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import { Play, Pause, Volume2, Square } from 'lucide-react';
 
 export default function VideoPlayer4Dark() {
-  const [progress, setProgress] = useState(25);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(25);
+  const [progress, setProgress] = useState<number>(25);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [currentTime, setCurrentTime] = useState<number>(25);
   const totalTime = 225; // 3:45 in seconds
 
-  const formatTime = (seconds) => {
+  const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleProgressChange = (e) => {
+  const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newProgress = parseInt(e.target.value);
     setProgress(newProgress);
     setCurrentTime(Math.floor((newProgress / 100) * totalTime));
@@ -99,7 +99,7 @@ export default function VideoPlayer4Dark() {
         </div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         .slider::-webkit-slider-thumb {
           appearance: none;
           width: 20px;

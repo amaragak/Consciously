@@ -1,0 +1,326 @@
+import React, { useEffect } from 'react';
+import { Play, Pause, Square, Clock, XCircle, RotateCcw } from 'lucide-react';
+import { useAppSelector, useAppDispatch } from '../../store/hooks';
+import {
+  setStatus,
+  setElapsedTime,
+  setLastUpdatedAt,
+  resetTimerState,
+} from '../../store/slices/timerSlice';
+import { setSelectedBreak, setPlayerType, setPlaybackPosition } from '../../store/slices/breakSlice';
+import { setCurrentPage, setShowBreakLibrary } from '../../store/slices/pageSlice';
+
+const mockSelectedBreak = {
+  title: "Deep Breathing",
+  duration: 5
+};
+
+const TIMER_SIZE = 420;
+const STROKE_WIDTH = 14;
+
+const CIRCLE_CENTER = TIMER_SIZE / 2;
+
+// Padding is strokeWidth for outer and inner shadow boundary spacing
+const OUTER_SHADOW_PADDING = STROKE_WIDTH / 2;
+const INNER_SHADOW_PADDING = STROKE_WIDTH * 1.5;
+
+// Sizes based on those paddings
+const OUTER_SHADOW_SIZE = TIMER_SIZE - 2 * OUTER_SHADOW_PADDING;
+const INNER_SHADOW_SIZE = TIMER_SIZE - 2 * INNER_SHADOW_PADDING;
+
+const OUTER_SHADOW_OFFSET = OUTER_SHADOW_PADDING;
+const INNER_SHADOW_OFFSET = INNER_SHADOW_PADDING;
+
+// Calculate exact radius so the stroke sits perfectly between both shadows
+const OUTER_EDGE_RADIUS = OUTER_SHADOW_SIZE / 2;
+const INNER_EDGE_RADIUS = INNER_SHADOW_SIZE / 2;
+const CIRCLE_RADIUS = (OUTER_EDGE_RADIUS + INNER_EDGE_RADIUS) / 2;
+
+export default function ClaudeTimer() {
+  const dispatch = useAppDispatch();
+  const timer = useAppSelector((state) => state.timer.timer);
+  const { status, totalDuration, elapsedTime, lastUpdatedAt } = timer;
+  const currentPage = useAppSelector((state) => state.page.currentPage);
+
+  // Progress should cover 330 degrees (long way) from -255deg to -285deg
+  const ARC_SWEEP_DEGREES = 330;
+  const running = status === 'running';
+  const timeLeft = Math.max(totalDuration - elapsedTime, 0);
+  // Progress now only covers 40 degrees of the circle
+  const progress = totalDuration > 0 ? ((totalDuration - timeLeft) / totalDuration) * (ARC_SWEEP_DEGREES / 360) * 100 : 0;
+
+  useEffect(() => {
+    if (!running) return;
+    let animationFrame: number;
+    const tick = () => {
+      const now = Date.now();
+      const delta = Math.floor((now - (lastUpdatedAt || now)) / 1000);
+      if (delta > 0) {
+        const newElapsed = Math.min(elapsedTime + delta, totalDuration);
+        dispatch(setElapsedTime(newElapsed));
+        dispatch(setLastUpdatedAt(now));
+      }
+      if (elapsedTime + delta < totalDuration) {
+        animationFrame = window.requestAnimationFrame(tick);
+      } else {
+        dispatch(setStatus('stopped'));
+      }
+    };
+    animationFrame = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, lastUpdatedAt, elapsedTime, totalDuration, dispatch]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const backgroundOptions = [
+    'bg-gradient-to-br from-blue-400 to-purple-600',
+    'bg-gradient-to-tr from-green-400 to-blue-500',
+    'bg-gradient-to-bl from-pink-400 to-red-600',
+    'bg-gradient-to-r from-yellow-400 to-orange-500',
+    'bg-gradient-to-br from-gray-900 to-gray-600',
+    'bg-gradient-to-tr from-indigo-900 to-blue-900',
+    'bg-gradient-to-bl from-purple-900 to-pink-900',
+    'bg-gradient-to-r from-gray-200 to-gray-400',
+    'bg-gradient-to-br from-slate-100 to-slate-300',
+    'bg-gradient-to-tr from-emerald-200 to-cyan-200',
+    'bg-gradient-to-bl from-rose-200 to-pink-200'
+  ];
+
+  // Use Redux for background if you want to persist, otherwise keep as local state
+  const [backgroundStyle, setBackgroundStyle] = React.useState('bg-gradient-to-br from-blue-400 to-purple-600');
+  const setRandomBackground = () => {
+    const randomIndex = Math.floor(Math.random() * backgroundOptions.length);
+    setBackgroundStyle(backgroundOptions[randomIndex]);
+  };
+
+  const t = {
+    cardBg: 'bg-black/40 backdrop-blur-2xl',
+    border: 'border-white/30',
+    text: 'text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]',
+    textSecondary: 'text-gray-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]',
+    textMuted: 'text-gray-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]',
+    shadow: 'shadow-2xl shadow-black/50',
+    glassBg: 'bg-black/30 backdrop-blur-lg',
+    glassHover: 'hover:bg-black/40',
+    progressTrack: 'stroke-gray-400/40',
+    buttonBg: 'bg-black/30 backdrop-blur-xl border-white/30',
+    buttonHover: 'hover:bg-black/50 hover:border-white/40',
+    buttonText: 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]'
+  };
+
+  const circumference = 2 * Math.PI * 130;
+  const offset = circumference * (1 - progress / 100);
+
+  // Handlers
+  const handleToggle = () => {
+    if (status === 'running') {
+      dispatch(setStatus('paused'));
+    } else {
+      dispatch(setStatus('running'));
+      dispatch(setLastUpdatedAt(Date.now()));
+    }
+  };
+
+  const handlePageChange = (page: 'focus' | 'break') => {
+    dispatch(setCurrentPage(page));
+  };
+
+  const handleStop = () => {
+    dispatch(setStatus('stopped'));
+    dispatch(setElapsedTime(0));
+    dispatch(setPlaybackPosition(0));
+    dispatch(resetTimerState({
+      totalDuration: 25 * 60,
+      elapsedTime: 0,
+      lastUpdatedAt: Date.now(),
+    }));
+    dispatch(setSelectedBreak(null));
+    dispatch(setPlayerType(null));
+    dispatch(setShowBreakLibrary(false));
+  };
+
+  return (
+    <div className="relative min-h-screen flex flex-col items-center justify-center">
+      <div className="fixed left-1/2 top-1/2 z-50" style={{ transform: 'translate(-50%, -50%)' }}>
+        <div className="relative" style={{ width: TIMER_SIZE, height: TIMER_SIZE }}>
+          {/* Timer circle container with shadow */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            {/* Outer shadow circle */}
+            <div 
+              className="rounded-full absolute"
+              style={{ 
+                width: OUTER_SHADOW_SIZE,
+                height: OUTER_SHADOW_SIZE,
+                boxShadow: '0 32px 120px rgba(0,0,0,0.55)',
+                top: OUTER_SHADOW_OFFSET,
+                left: OUTER_SHADOW_OFFSET,
+                zIndex: 5
+              }}
+            />
+            {/* Inner shadow circle - creates ring shadow effect */}
+            <div 
+              className="rounded-full absolute"
+              style={{ 
+                width: INNER_SHADOW_SIZE,
+                height: INNER_SHADOW_SIZE,
+                boxShadow: 'inset 0 0 64px rgba(0,0,0,0.55)',
+                top: INNER_SHADOW_OFFSET,
+                left: INNER_SHADOW_OFFSET,
+                zIndex: 6
+              }}
+            />
+            <svg width={TIMER_SIZE} height={TIMER_SIZE} className="transform -rotate-[255deg] relative z-10">
+              <circle
+                cx={CIRCLE_CENTER}
+                cy={CIRCLE_CENTER}
+                r={CIRCLE_RADIUS}
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth={STROKE_WIDTH}
+                opacity="0.15"
+              />
+              <circle
+                cx={CIRCLE_CENTER}
+                cy={CIRCLE_CENTER}
+                r={CIRCLE_RADIUS}
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth={STROKE_WIDTH}
+                strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * CIRCLE_RADIUS}
+                strokeDashoffset={2 * Math.PI * CIRCLE_RADIUS * (1 - progress / 100)}
+                style={{
+                  transition: 'stroke-dashoffset 1s ease-in-out'
+                }}
+              />
+            </svg>
+            {/* Timer text content */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ zIndex: 20 }}>
+              {/* Timer number - restore original font/shadow, only change size if needed */}
+              <div className={`relative text-8xl font-bold tabular-nums mb-2 ${t.text} mt-[-11px] w-full flex justify-center items-center`} style={{height: '1em'}}>
+                {(() => {
+                  const formatted = formatTime(timeLeft);
+                  const [mins, secs] = formatted.split(':');
+                  return (
+                    <>
+                      {/* Colon always centered */}
+                      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-7xl mx-0 justify-center flex-shrink-0 mt-[-4px]">:</div>
+                      {/* Minutes aligned right of center */}
+                      <div className="absolute right-1/2 top-1/2 -translate-y-1/2 flex justify-end" style={{paddingRight: '0.2em', minWidth: '1.5em'}}>
+                        {mins}
+                      </div>
+                      {/* Seconds aligned left of center */}
+                      <div className="absolute left-1/2 top-1/2 -translate-y-1/2 flex justify-start" style={{paddingLeft: '0.2em', minWidth: '1.5em'}}>
+                        {secs}
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+              {/* I will focus on... below the timer number */}
+              {currentPage === 'focus' && (
+                <div className={`absolute left-1/2 -translate-x-1/2 top-[293px] text-2xl ${t.textSecondary}`}>
+                  I will focus on...
+                </div>
+              )}
+              {currentPage === 'break' && mockSelectedBreak && (
+                <div className={`absolute left-1/2 -translate-x-1/2 top-[293px] text-white text-2xl font-medium`}>
+                  {mockSelectedBreak.title}
+                </div>
+              )}
+              {currentPage === 'break' && !mockSelectedBreak && (
+                <button className={`absolute left-1/2 -translate-x-1/2 top-[285px] px-4 py-2 rounded-full ${t.glassBg} ${t.glassHover} ${t.text} text-sm font-medium transition-all duration-200 border ${t.border}`}>
+                  Choose Break
+                </button>
+              )}
+            </div>
+           {/* Play/Pause Button in the same place as default timer */}
+           <div
+             className="absolute left-1/2 -translate-x-1/2 bottom-[-33px] w-24 h-24 z-30"
+           >
+             {timeLeft === 0 ? (
+               <button
+                 id="timer-reset-button"
+                 onClick={() => dispatch(resetTimerState({
+                   totalDuration: 25 * 60,
+                   elapsedTime: 0,
+                   lastUpdatedAt: Date.now(),
+                 }))}
+                 className={`
+                   w-full h-full rounded-full 
+                   border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)]
+                   backdrop-blur-md flex items-center justify-center
+                   hover:scale-105 shadow-lg
+                 `}
+                 style={{
+                   backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                   transition: 'transform 300ms ease-in-out'
+                 }}
+               >
+                 <div className="flex items-center justify-center">
+                   <RotateCcw className="w-10 h-10 text-white" />
+                 </div>
+               </button>
+             ) : (
+               <button
+                 id="timer-play-button"
+                 onClick={handleToggle}
+                 className={`
+                   w-full h-full rounded-full 
+                   border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)]
+                   backdrop-blur-md flex items-center justify-center
+                   hover:scale-105 shadow-lg
+                 `}
+                 style={{
+                   backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                   transition: 'transform 300ms ease-in-out'
+                 }}
+               >
+                 <div className="flex items-center justify-center">
+                   {running ? (
+                     <Pause className="w-10 h-10 text-white" fill="currentColor" />
+                   ) : (
+                     <Play className="w-10 h-10 text-white ml-1" fill="currentColor" />
+                   )}
+                 </div>
+               </button>
+             )}
+           </div>
+          </div>
+        </div>
+      </div>
+      {/* Focus Mode Controls - Positioned below center, OUTSIDE the timer circle container */}
+      {currentPage === 'focus' && running && (
+        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-4">
+          <div className="flex items-center gap-6">
+            <button
+              onClick={handleStop}
+              className="bg-gray-500/20 hover:bg-gray-500/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
+              title="Stop"
+            >
+              <Square className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Break Mode Running Controls - Positioned below center, OUTSIDE the timer circle container */}
+      {running && currentPage === 'break' && (
+        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex items-center justify-center space-x-4">
+          <button className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+            <Clock size={16} /> +2 min
+          </button>
+          <button onClick={handleStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+            <XCircle size={16} /> Stop
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

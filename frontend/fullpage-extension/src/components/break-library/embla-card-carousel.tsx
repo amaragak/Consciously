@@ -8,6 +8,7 @@ interface CardCarouselProps {
   filteredBreaks: Break[];
   loading: boolean;
   numberOfCards: number;
+  onVideoClick?: (card: Break) => void;
 }
 
 
@@ -16,6 +17,7 @@ export default function EmblaCardCarousel({
   filteredBreaks,
   loading,
   numberOfCards,
+  onVideoClick,
 }: CardCarouselProps) {
 
   const cardWidthRem = 16
@@ -60,7 +62,7 @@ export default function EmblaCardCarousel({
                 style={{ width: `${slotSize}rem` }}
               >
                 <div style={{ width: `${spacerWidthRem}rem` }} />
-                <ClaudeBreakCard card={card} width={`${cardWidthRem}rem`} />
+                <ClaudeBreakCard card={card} width={`${cardWidthRem}rem`} onVideoClick={onVideoClick} />
                 <div style={{ width: `${spacerWidthRem}rem` }} />
               </div>
             ))

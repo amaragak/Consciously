@@ -192,6 +192,12 @@ const BreakLibrary: React.FC<{}> = ({}) => {
     return filteredBreaks.slice(bottomCardsStartIndex, bottomCardsStartIndex + 6);
   };
 
+  // Add this handler in BreakLibrary
+  const handleVideoClick = (card: Break) => {
+    setSelectedCardData(card);
+    setShowVideoPlayer(true);
+  };
+
 
   const visibleCards = getVisibleCards();
   console.log(visibleCards);
@@ -281,15 +287,13 @@ const BreakLibrary: React.FC<{}> = ({}) => {
               ))}
             </div>
           </div>
-            {/* Carousel of cards */}
-            <EmblaCardCarousel
-              filteredBreaks={filteredBreaks}
-              loading={loading}
-              // handlePrevious={handlePrevious}
-              // handleNext={handleNext}
-              numberOfCards={4}
-              // currentIndex={currentIndex}
-            />
+          {/* Carousel of cards */}
+          <EmblaCardCarousel
+            filteredBreaks={filteredBreaks}
+            loading={loading}
+            numberOfCards={4}
+            onVideoClick={handleVideoClick}
+          />
         </div>
       )}
     </div>

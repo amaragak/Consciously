@@ -18,7 +18,7 @@ const initialTimerState: IndividualTimerState = {
   intention: null,
 };
 
-export type TimerStyle = 'analog' | 'default';
+export type TimerStyle = 'analog' | 'default' | 'claudetimer';
 
 type TimerState = {
   timer: IndividualTimerState,
@@ -27,7 +27,7 @@ type TimerState = {
 
 const initialState: TimerState = {
   timer: initialTimerState,
-  timerStyle: 'default'
+  timerStyle: 'default', // default, but can be set to 'claudetimer'
 };
 
 const timerSlice = createSlice({

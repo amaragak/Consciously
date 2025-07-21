@@ -833,11 +833,12 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
             <div className="grid grid-cols-2 gap-4">
               {[
                 { value: 'default', label: 'Default' },
-                { value: 'analog', label: 'Analog' }
+                { value: 'analog', label: 'Analog' },
+                { value: 'claudetimer', label: 'ClaudeTimer' }
               ].map((style) => (
                 <div
                   key={style.value}
-                  onClick={() => dispatch(setTimerStyle(style.value as 'default' | 'analog'))}
+                  onClick={() => dispatch(setTimerStyle(style.value as 'default' | 'analog' | 'claudetimer'))}
                   className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
                     timerStyle === style.value
                       ? 'ring-2 ring-teal-500'

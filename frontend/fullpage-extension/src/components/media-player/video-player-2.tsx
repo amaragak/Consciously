@@ -2,19 +2,19 @@ import React, { useState } from 'react';
 import { Play, Pause, Volume2, Square } from 'lucide-react';
 
 export default function VideoPlayer5() {
-  const [progress, setProgress] = useState(12);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(12);
-  const [isHovering, setIsHovering] = useState(false);
+  const [progress, setProgress] = useState<number>(12);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [currentTime, setCurrentTime] = useState<number>(12);
+  const [isHovering, setIsHovering] = useState<boolean>(false);
   const totalTime = 240; // 4:00 in seconds
 
-  const formatTime = (seconds) => {
+  const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleProgressChange = (e) => {
+  const handleProgressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newProgress = parseInt(e.target.value);
     setProgress(newProgress);
     setCurrentTime(Math.floor((newProgress / 100) * totalTime));
@@ -111,7 +111,7 @@ export default function VideoPlayer5() {
         </div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         .slider::-webkit-slider-thumb {
           appearance: none;
           width: 24px;

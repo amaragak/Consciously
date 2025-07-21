@@ -1,16 +1,7 @@
 import { Play, Video, Volume2 } from 'lucide-react';
 import { useState } from 'react';
+import type { Break } from './types';
 import { useLightDarkMode } from '../../context/light-dark-context';
-
-// Mock Break interface
-interface Break {
-  breakId: string;
-  title: string;
-  duration: number;
-  breakType: string;
-  description?: string;
-  image?: string; // Added image property
-}
 
 // Helper: random gradient generator
 const gradients = [
@@ -41,9 +32,10 @@ function getRandomGradient(seed: string) {
 interface BreakCardProps {
   card: Break;
   width?: string;
+  onVideoClick?: (card: Break) => void;
 }
 
-export default function ClaudeBreakCard({ card, width: passedWidth }: BreakCardProps) {
+export default function ClaudeBreakCard({ card, width: passedWidth, onVideoClick }: BreakCardProps) {
   const { cardColor } = useLightDarkMode();
 // Using different reliable placeholder images based on break type
   const getImageUrl = (breakType: string) => {
@@ -90,7 +82,11 @@ export default function ClaudeBreakCard({ card, width: passedWidth }: BreakCardP
 
   const handleVideoClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    console.log('Video clicked');
+    if (onVideoClick) {
+      onVideoClick(card);
+    } else {
+      console.log('Video clicked');
+    }
   };
 
   const handleAudioClick = (e: React.MouseEvent) => {
@@ -227,48 +223,5 @@ export default function ClaudeBreakCard({ card, width: passedWidth }: BreakCardP
         </div>
       </div>
     </>
-  );
-}
-
-// Demo component
-function BreakCardDemo() {
-  const sampleCard: Break = {
-    breakId: '1',
-    title: 'Mountain Meditation',
-    duration: 15,
-    breakType: 'Mindfulness',
-    description: 'A peaceful mountain meditation to clear your mind and find inner peace.',
-    image: "https://source.unsplash.com/400x600/?meditation,mountain,nature" // Added image for demo
-  };
-
-  const sampleCard2: Break = {
-    breakId: '2',
-    title: 'Quick Energy Boost',
-    duration: 5,
-    breakType: 'Exercise',
-    description: 'Get energized with this quick workout routine designed to boost your energy.',
-    image: "https://source.unsplash.com/400x600/?fitness,workout,gym" // Added image for demo
-  };
-
-  const sampleCard3: Break = {
-    breakId: '3',
-    title: 'Deep Breathing',
-    duration: 10,
-    breakType: 'Wellness',
-    description: 'Focus on your breath and relax with guided breathing exercises.',
-    image: "https://source.unsplash.com/400x600/?spa,wellness,relaxation" // Added image for demo
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold text-white mb-8 text-center">Break Cards</h1>
-        <div className="flex flex-wrap gap-8 justify-center">
-          <ClaudeBreakCard card={sampleCard} />
-          <ClaudeBreakCard card={sampleCard2} width="18rem" />
-          <ClaudeBreakCard card={sampleCard3} width="22rem" />
-        </div>
-      </div>
-    </div>
   );
 }
