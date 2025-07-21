@@ -42,11 +42,17 @@ export default function ClaudeTimer() {
   const { status, totalDuration, elapsedTime, lastUpdatedAt } = timer;
   const currentPage = useAppSelector((state) => state.page.currentPage);
 
+  useEffect(() => {
+    return () => {
+      // No animationRef to cancel here as it's removed
+    };
+  }, []);
+
   // Progress should cover 330 degrees (long way) from -255deg to -285deg
-  const ARC_SWEEP_DEGREES = 330;
+  const ARC_SWEEP_DEGREES = 324;
   const running = status === 'running';
   const timeLeft = Math.max(totalDuration - elapsedTime, 0);
-  // Progress now only covers 40 degrees of the circle
+  // Progress now only covers 324 degrees of the circle
   const progress = totalDuration > 0 ? ((totalDuration - timeLeft) / totalDuration) * (ARC_SWEEP_DEGREES / 360) * 100 : 0;
 
   useEffect(() => {
@@ -176,7 +182,20 @@ export default function ClaudeTimer() {
                 zIndex: 6
               }}
             />
-            <svg width={TIMER_SIZE} height={TIMER_SIZE} className="transform -rotate-[255deg] relative z-10">
+            <svg width={TIMER_SIZE} height={TIMER_SIZE} className="relative z-10 -rotate-[258deg]">
+              <defs>
+                <filter id="white-glow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feDropShadow 
+                    dx="0" 
+                    dy="0" 
+                    stdDeviation="2"        // Slight blur
+                    flood-color="white" 
+                    flood-opacity="0.4"     // Subtle brightness
+                  />
+                </filter>
+              </defs>
+
+              {/* Base circle (no glow) */}
               <circle
                 cx={CIRCLE_CENTER}
                 cy={CIRCLE_CENTER}
@@ -184,8 +203,10 @@ export default function ClaudeTimer() {
                 fill="none"
                 stroke="#ffffff"
                 strokeWidth={STROKE_WIDTH}
-                opacity="0.15"
+                opacity="0.3"
               />
+
+              {/* Progress circle with white glow */}
               <circle
                 cx={CIRCLE_CENTER}
                 cy={CIRCLE_CENTER}
@@ -196,6 +217,7 @@ export default function ClaudeTimer() {
                 strokeLinecap="round"
                 strokeDasharray={2 * Math.PI * CIRCLE_RADIUS}
                 strokeDashoffset={2 * Math.PI * CIRCLE_RADIUS * (1 - progress / 100)}
+                filter="url(#white-glow)"
                 style={{
                   transition: 'stroke-dashoffset 1s ease-in-out'
                 }}
@@ -318,6 +340,17 @@ export default function ClaudeTimer() {
           </button>
           <button onClick={handleStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
             <XCircle size={16} /> Stop
+          </button>
+        </div>
+      )}
+      {/* Show Break Library button in break mode, above the timer */}
+      {currentPage === 'break' && (
+        <div className="absolute top-32 left-1/2 transform -translate-x-1/2 flex items-center justify-center z-50">
+          <button
+            onClick={() => dispatch(setShowBreakLibrary(true))}
+            className="flex items-center gap-2 min-w-[180px] px-8 py-2 bg-white/20 rounded-full text-white font-semibold shadow-lg hover:bg-white/30 transition-all border border-white/20"
+          >
+            Show Break Library
           </button>
         </div>
       )}

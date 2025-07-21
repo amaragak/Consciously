@@ -27,7 +27,7 @@ type TimerState = {
 
 const initialState: TimerState = {
   timer: initialTimerState,
-  timerStyle: 'default', // default, but can be set to 'claudetimer'
+  timerStyle: 'claudetimer', // default, but can be set to 'claudetimer'
 };
 
 const timerSlice = createSlice({

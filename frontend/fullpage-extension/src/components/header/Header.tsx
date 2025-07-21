@@ -49,7 +49,7 @@ export default function Header() {
       <div className="fixed top-6 left-1/2 transform -translate-x-1/2 z-50 flex gap-4">
         <MenuButton
           onClick={handleFocusClick}
-          icon={<span className="text-sm font-medium">Focus</span>}
+          icon={<span className="text-sm font-bold">FOCUS</span>}
           tooltip=""
           isActive={currentPage === 'focus'}
           showTooltip={false}
@@ -57,7 +57,7 @@ export default function Header() {
         />
         <MenuButton
           onClick={handleBreakClick}
-          icon={<span className="text-sm font-medium">Break</span>}
+          icon={<span className="text-sm font-bold">BREAK</span>}
           tooltip=""
           isActive={currentPage === 'break'}
           showTooltip={false}

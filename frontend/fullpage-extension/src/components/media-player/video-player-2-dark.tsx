@@ -1,7 +1,31 @@
 import React, { useState } from 'react';
 import { Play, Pause, Volume2, Square } from 'lucide-react';
+import { Break as BreakType } from "../break-library/types";
 
-export default function VideoPlayer6() {
+export interface VideoPlayerProps {
+  breakItem: BreakType & { video_url?: string }
+  onPlay: () => void
+  onMinimize?: () => void
+  onPlaybackEvent?: (event: string, position: number) => void
+  onStop?: () => void
+  currentPosition?: number
+  isActuallyPlaying?: boolean
+  mini?: boolean
+  onDirectMediaPlay?: (breakItem: BreakType, mediaType: 'audio' | 'video') => void
+  breakGoal?: number
+}
+
+const VideoPlayer2Dark: React.FC<VideoPlayerProps> = ({
+  breakItem,
+  onPlay,
+  onMinimize,
+  onStop,
+  currentPosition = 0,
+  isActuallyPlaying = false,
+  mini = false,
+  onDirectMediaPlay,
+  breakGoal = 90
+}) => {
   const [progress, setProgress] = useState<number>(35);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(85);
@@ -192,3 +216,5 @@ export default function VideoPlayer6() {
     </div>
   );
 }
+
+export default VideoPlayer2Dark;
