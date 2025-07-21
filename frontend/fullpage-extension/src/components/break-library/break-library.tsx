@@ -203,6 +203,16 @@ const BreakLibrary: React.FC<{}> = ({}) => {
   const [wrapperSize, setWrapperSize] = useState<{ width: number; height: number } | null>(null);
   const [hasMeasured, setHasMeasured] = useState(false);
   const [enableTransition, setEnableTransition] = useState(false);
+  const [librarySize, setLibrarySize] = useState<{ width: number; height: number } | null>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const [titleHeight, setTitleHeight] = useState(0);
+
+  // Measure the title line height when showing the video player
+  useEffect(() => {
+    if (showVideoPlayer && titleRef.current) {
+      setTitleHeight(titleRef.current.offsetHeight);
+    }
+  }, [showVideoPlayer, selectedCardData]);
 
   // Measure child size and animate wrapper
   useEffect(() => {
@@ -210,14 +220,26 @@ const BreakLibrary: React.FC<{}> = ({}) => {
       const rect = contentRef.current.getBoundingClientRect();
       let width = rect.width;
       let height = rect.height;
+      const PAD_X = 16; // px, p-4 left/right
+      const PAD_TOP = 16; // px, p-4 top
+      const PAD_BOTTOM = 32; // px, pb-8 bottom
+
       if (!showVideoPlayer) {
-        width += 16 * 2; // left + right
-        height += 16 + 32; // top + bottom
+        width += PAD_X * 2;
+        height += PAD_TOP + PAD_BOTTOM;
+        setLibrarySize({ width, height });
+        setWrapperSize({ width, height });
+      } else if (librarySize) {
+        // Set width to fit a 16:9 video plus the title line
+        const contentHeight = librarySize.height - titleHeight;
+        const videoWidth = Math.round(contentHeight * 16 / 9);
+        setWrapperSize({ width: videoWidth, height: librarySize.height });
+      } else {
+        setWrapperSize({ width, height });
       }
-      setWrapperSize({ width, height });
       setHasMeasured(true);
     }
-  }, [showVideoPlayer, showAudioPlayer, filteredBreaks.length]);
+  }, [showVideoPlayer, showAudioPlayer, filteredBreaks.length, librarySize, titleHeight]);
 
   // After the first measurement and paint, enable transition for future changes
   useEffect(() => {
@@ -237,7 +259,7 @@ const BreakLibrary: React.FC<{}> = ({}) => {
     }`}>
       <div
         ref={wrapperRef}
-        className={`rounded-2xl mx-auto ${showVideoPlayer ? 'p-0' : 'p-4 pb-8'}${enableTransition ? ' transition-all duration-500' : ''}`}
+        className={`rounded-2xl mx-auto${enableTransition ? ' transition-all duration-500' : ''}`}
         style={{
           backgroundColor: useLightDarkMode().cardColor,
           borderColor: useLightDarkMode().borderColor,
@@ -255,12 +277,14 @@ const BreakLibrary: React.FC<{}> = ({}) => {
       >
         {/* Show only audio or video player if active */}
         <div ref={contentRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+          {/* Title line for measuring height */}
+          {showVideoPlayer && (
+            <div ref={titleRef} style={{ position: 'absolute', visibility: 'hidden', height: 'auto', whiteSpace: 'nowrap' }}>
+              <h1 className="text-2xl font-bold">{selectedCardData?.title || ''}</h1>
+            </div>
+          )}
         {showAudioPlayer ? (
           <div className="flex flex-col items-center justify-center w-full h-full relative">
-            {/* X close button top right */}
-            <button onClick={handleCloseAudioPlayer} className="absolute top-4 right-4 z-20 bg-black/60 hover:bg-black/80 text-white rounded-full p-2">
-              <span className="text-xl font-bold">×</span>
-            </button>
             <AudioPlayer 
               breakItem={{
                 ...((selectedCardData || visibleCards[2]) ?? {}),
@@ -274,11 +298,7 @@ const BreakLibrary: React.FC<{}> = ({}) => {
             />
           </div>
         ) : showVideoPlayer ? (
-          <div className="flex flex-col items-center justify-center w-full h-full relative">
-            {/* X close button top right */}
-            <button onClick={handleCloseVideoPlayer} className="absolute top-4 right-4 z-20 bg-black/60 hover:bg-black/80 text-white rounded-full p-2">
-              <span className="text-xl font-bold">×</span>
-            </button>
+          <div className="flex flex-col w-full h-full relative">
             <VideoPlayer 
               breakItem={{
                 ...((selectedCardData || visibleCards[2]) ?? {}),
