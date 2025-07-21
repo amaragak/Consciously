@@ -11,6 +11,7 @@ import BreakCard from './BreakCard';
 import { Break } from './types';
 import { useLightDarkMode } from '../../context/light-dark-context';
 import CardCarousel from './card-carousel';
+import EmblaCardCarousel from './embla-card-carousel';
 
 const BreakLibrary: React.FC<{}> = ({}) => {
   // Set currentIndex to 0 by default
@@ -281,13 +282,13 @@ const BreakLibrary: React.FC<{}> = ({}) => {
             </div>
           </div>
             {/* Carousel of cards */}
-            <CardCarousel
+            <EmblaCardCarousel
               filteredBreaks={filteredBreaks}
               loading={loading}
-              handlePrevious={handlePrevious}
-              handleNext={handleNext}
-              numberOfCards={3}
-              currentIndex={currentIndex}
+              // handlePrevious={handlePrevious}
+              // handleNext={handleNext}
+              numberOfCards={4}
+              // currentIndex={currentIndex}
             />
         </div>
       )}
