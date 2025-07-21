@@ -1,7 +1,7 @@
 import React from 'react';
 import { BigWelcome, Home } from './index';
 import Timer from '../timer/timer';
-import BreakLibrary, { Break } from '../break-library/break-library';
+import BreakLibrary from '../break-library/break-library';
 import { useAppSelector } from '@/store/hooks';
 
 interface CentralContentProps {

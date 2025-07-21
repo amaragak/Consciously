@@ -7,8 +7,10 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setPlayerState, setPlayerType, setSelectedBreak } from '@/store/slices/breakSlice';
 import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
 import { setElapsedTime, setLastUpdatedAt, setStatus, setTotalDuration } from '@/store/slices/timerSlice';
-import { Break } from './types';
 import BreakCard from './BreakCard';
+import { Break } from './types';
+import { useLightDarkMode } from '../../context/light-dark-context';
+import CardCarousel from './card-carousel';
 
 const BreakLibrary: React.FC<{}> = ({}) => {
   // Set currentIndex to 0 by default
@@ -95,10 +97,13 @@ const BreakLibrary: React.FC<{}> = ({}) => {
     setCurrentIndex(0); // Center card will be the first break
   }, [selectedFilter, allBreaks]);
 
-  // Get 5 cards to display based on current center index
+  // Get 4 cards to display based on current center index
   const getVisibleCards = () => {
+    if (filteredBreaks.length === 0) {
+      return [];
+    }
     const visible = [];
-    for (let i = -2; i <= 2; i++) {
+    for (let i = -1; i <= 2; i++) {
       const index = (currentIndex + i + filteredBreaks.length) % filteredBreaks.length;
       visible.push({
         ...filteredBreaks[index],
@@ -233,54 +238,58 @@ const BreakLibrary: React.FC<{}> = ({}) => {
           />
         </div>
       ) : (
-        <>
+        <div 
+          className="h-full rounded-2xl p-4 pb-8"
+          style={{
+            backgroundColor: useLightDarkMode().cardColor,
+            borderColor: useLightDarkMode().borderColor,
+          }}
+        >
           {/* Filter Bar */}
-          <div className="flex justify-center gap-2 mb-6 mt-4">
-            {filterOptions.map(option => (
-              <button
-                key={option.value}
-                onClick={() => setSelectedFilter(option.value)}
-                className={`px-4 py-2 rounded-full font-semibold text-sm transition-colors duration-200 border shadow-sm
-                  ${selectedFilter === option.value ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-700 border-gray-300 hover:bg-blue-50'}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          {/* Carousel of cards */}
-          <div className="flex items-center justify-center gap-6 w-full">
-            <button
-              onClick={handlePrevious}
-              className={`p-4 rounded-full transition-all duration-200 shadow-lg ${
-                filteredBreaks.length === 0 || filteredBreaks.length < 3 ? 'bg-gray-400 text-gray-200 cursor-not-allowed' : 'bg-gray-800 text-white hover:bg-gray-700'
-              }`}
-              disabled={filteredBreaks.length === 0 || filteredBreaks.length < 3}
+          <div className="flex justify-center mb-6">
+            <div 
+              className="flex rounded-full shadow-sm border overflow-hidden"
+              style={{ 
+                backgroundColor: useLightDarkMode().subCardColor,
+                borderColor: useLightDarkMode().borderColor,
+                '--hover-color': useLightDarkMode().subCardHover,
+              } as React.CSSProperties}
             >
-              <ChevronLeft size={32} />
-            </button>
-            <div className="flex gap-4 items-center justify-center">
-              {visibleCards.map((card, index) => {
-                return (
-                  <BreakCard
-                    key={card.breakId}
-                    card={card}
-                    cardNumber={index}
-                    className={`w-52 h-80 rounded-2xl`}
-                  />
-                );
-              })}
+              {filterOptions.map((option, index) => (
+                <div key={option.value} className="flex">
+                  <button
+                    onClick={() => setSelectedFilter(option.value)}
+                    className={`px-4 py-2 text-sm font-semibold transition-colors duration-200 ${
+                      selectedFilter === option.value 
+                        ? 'bg-[var(--hover-color)]' 
+                        : 'hover:bg-[var(--hover-color)]'
+                    }`}
+                    style={{
+                      color: useLightDarkMode().textColor,
+                    }}
+                  >
+                    {option.label}
+                  </button>
+                  {index < filterOptions.length - 1 && (
+                    <div 
+                      className="w-px" 
+                      style={{ backgroundColor: useLightDarkMode().borderColor }}
+                    ></div>
+                  )}
+                </div>
+              ))}
             </div>
-            <button
-              onClick={handleNext}
-              className={`p-4 rounded-full transition-all duration-200 shadow-lg ${
-                filteredBreaks.length === 0 || filteredBreaks.length < 3 ? 'bg-gray-400 text-gray-200 cursor-not-allowed' : 'bg-gray-800 text-white hover:bg-gray-700'
-              }`}
-              disabled={filteredBreaks.length === 0 || filteredBreaks.length < 3}
-            >
-              <ChevronRight size={32} />
-            </button>
           </div>
-        </>
+            {/* Carousel of cards */}
+            <CardCarousel
+              filteredBreaks={filteredBreaks}
+              loading={loading}
+              handlePrevious={handlePrevious}
+              handleNext={handleNext}
+              numberOfCards={3}
+              currentIndex={currentIndex}
+            />
+        </div>
       )}
     </div>
   );

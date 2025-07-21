@@ -24,11 +24,17 @@ function getRandomGradient() {
 
 interface BreakCardProps {
   card: Break;
-  cardNumber: number;
-  className?: string;
+  // cardNumber: number;
+  // className?: string;
+  width?: string;
 }
 
-export default function BreakCard({ card, cardNumber, className }: BreakCardProps) {
+export default function BreakCard({
+  card,
+  // cardNumber,
+  // className,
+  width: passedWidth 
+}: BreakCardProps) {
   const imageUrl = `${import.meta.env.VITE_MEDIA_URL}/Breakcard/${encodeURIComponent(card.title)}.jpg`;
   const gradient = getRandomGradient();
   const cardKey = card.breakId;
@@ -58,13 +64,16 @@ export default function BreakCard({ card, cardNumber, className }: BreakCardProp
     dispatch(setPlayerType('audio'))
   };
 
-  console.log(card)
+  const height = passedWidth ? `calc(${passedWidth} * 1.54)` : '30rem';
+  const width = passedWidth ? passedWidth : '20rem';
 
   return (
-    <div
-      className={`relative overflow-hidden cursor-pointer rounded-2xl shadow-xl ${className}`}
+    <div 
+      className={`relative overflow-hidden cursor-pointer rounded-2xl shadow-xl group transition-all duration-200 border-2 border-transparent hover:border-gray-400`}
       style={{
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 10px 20px -5px rgba(0, 0, 0, 0.3)',
+        width,
+        height,
       }}
     >
       {/* Gradient background always rendered underneath */}
@@ -78,40 +87,45 @@ export default function BreakCard({ card, cardNumber, className }: BreakCardProp
       }} />
       {/* Break Type - top left */}
       <div className="absolute top-2 left-2 z-20">
-        <div className="bg-black/70 text-white rounded-full px-2 py-1 flex items-center justify-center text-xs font-bold shadow-lg">
+        <div className="bg-black/40 backdrop-blur-md text-white rounded-full px-2 py-1 flex items-center justify-center text-xs font-bold shadow-lg">
           {card?.breakType}
         </div>
       </div>
-      {/* Card content */}
-      <div className="absolute left-0 right-0 flex flex-col items-center justify-end px-4 z-20 bottom-6">
-        <div className="bg-black/40 backdrop-blur-md rounded-xl px-4 py-3 flex flex-col items-center w-full max-w-[90%] mb-3">
-          <h3 className="font-semibold text-white text-center mb-2 text-lg">{card?.title}</h3>
-          <p className="text-white text-sm px-2 text-center" style={{textShadow: '0 2px 8px rgba(0,0,0,0.5)'}}>{card?.description}</p>
+      
+      {/* Duration badge */}
+      <div className="absolute top-2 right-2 z-20">
+        <div className="bg-black/40 backdrop-blur-md text-white rounded-full px-2 py-1 flex items-center justify-center text-xs font-bold shadow-lg">
+          {card?.duration} min
         </div>
-        <div className="mb-4">
-          <span className="inline-block bg-black/60 text-white rounded-full px-3 py-1 text-xs font-semibold shadow-md">{card?.duration} min</span>
+      </div>
+
+      {/* Card content */}
+      <div className="absolute left-0 right-0 flex flex-col items-center justify-center z-20 inset-0">
+        <div className="bg-black/20 backdrop-blur-md px-3 py-2 flex flex-col items-center justify-center w-full h-16">
+          <h3 className="font-semibold text-white text-center text-sm">{card?.title}</h3>
+          {/* <p className="text-white text-sm px-2 text-center" style={{textShadow: '0 2px 8px rgba(0,0,0,0.5)'}}>{card?.description}</p> */}
         </div>
       </div>
       {/* Action buttons */}
-      <div className="absolute left-0 right-0 bottom-4 flex justify-center gap-3 px-8 z-30">
+      <div className="absolute left-0 right-0 bottom-0 flex justify-center gap-2 px-8 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
         <button 
-          className="px-3 py-2 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-2 text-sm font-semibold shadow-md"
+          className="px-2 py-1 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-1 text-xs font-semibold shadow-md"
           onClick={handleVideoClick}
         >
-          <Video size={16} /> VIDEO
+          <Video size={14} /> VIDEO
         </button>
         <button 
-          className="px-3 py-2 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-2 text-sm font-semibold shadow-md"
+          className="px-2 py-1 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-1 text-xs font-semibold shadow-md"
           onClick={handleAudioClick}
         >
-          <Volume2 size={16} /> AUDIO
+          <Volume2 size={14} /> AUDIO
         </button>
-        <button
-          className="px-3 py-2 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-2 text-sm font-semibold shadow-md"
+        {/* <button
+          className="px-2 py-1 bg-black/60 text-white rounded-lg hover:bg-black/80 transition-colors flex items-center gap-1 text-xs font-semibold shadow-md"
           onClick={() => handleBreakSelect(card)}
         >
-          <Play size={16} /> TIMER
-        </button>
+          <Play size={14} /> TIMER
+        </button> */}
       </div>
     </div>
   );
