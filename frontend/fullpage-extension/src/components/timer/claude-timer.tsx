@@ -164,7 +164,7 @@ export default function ClaudeTimer() {
               style={{ 
                 width: OUTER_SHADOW_SIZE,
                 height: OUTER_SHADOW_SIZE,
-                boxShadow: '0 32px 120px rgba(0,0,0,0.55)',
+                boxShadow: '0 48px 180px 0px rgba(0,0,0,0.7)', // Deeper, larger shadow
                 top: OUTER_SHADOW_OFFSET,
                 left: OUTER_SHADOW_OFFSET,
                 zIndex: 5
@@ -176,7 +176,7 @@ export default function ClaudeTimer() {
               style={{ 
                 width: INNER_SHADOW_SIZE,
                 height: INNER_SHADOW_SIZE,
-                boxShadow: 'inset 0 0 64px rgba(0,0,0,0.55)',
+                boxShadow: 'inset 0 0 96px 0px rgba(0,0,0,0.7)', // Deeper, larger inner shadow
                 top: INNER_SHADOW_OFFSET,
                 left: INNER_SHADOW_OFFSET,
                 zIndex: 6
@@ -206,9 +206,9 @@ export default function ClaudeTimer() {
                   <feDropShadow 
                     dx="0" 
                     dy="0" 
-                    stdDeviation="2"        // Slight blur
+                    stdDeviation="4"        // Increased blur for deeper glow
                     flood-color="white" 
-                    flood-opacity="0.4"     // Subtle brightness
+                    flood-opacity="0.7"     // Increased brightness
                   />
                 </filter>
               </defs>
