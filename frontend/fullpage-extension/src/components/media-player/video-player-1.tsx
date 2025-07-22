@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react"
-import { Play, Pause, Volume2, Square, X, Maximize2, Minimize2, ChevronLeft } from "lucide-react"
+import { Play, Pause, Volume2, VolumeX, Square, X, Maximize2, Minimize2, ChevronLeft, SkipBack, SkipForward } from "lucide-react"
 import { Break as BreakType } from "../break-library/types"
 import { useLightDarkMode } from "../../context/light-dark-context"
 import { BreakStatsService } from "../../services/BreakStatsService"
@@ -43,10 +43,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   console.log('Video Player - Break Item:', breakItem);
   console.log('Video Player - Video URL:', breakItem.video_url);
   const [volume, setVolume] = useState(75)
+  const [muted, setMuted] = useState(false)
+  const lastVolume = useRef(75)
   const [showVolumeSlider, setShowVolumeSlider] = useState(false)
   const [isPlaying, setIsPlaying] = useState(isActuallyPlaying)
   const videoRef = useRef<HTMLVideoElement>(null)
   const [currentTime, setCurrentTime] = useState(0)
+  const [showCenterIcon, setShowCenterIcon] = useState<null | 'play' | 'pause'>(null);
+  const centerIconTimeout = useRef<NodeJS.Timeout | null>(null);
 
   // Break stats tracking
   const [sessionStartTime, setSessionStartTime] = useState<Date | null>(null);
@@ -257,6 +261,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [videoBlob]);
 
+  // Show center icon for play/pause
+  const showPlayPauseCenterIcon = (type: 'play' | 'pause') => {
+    setShowCenterIcon(type);
+    if (centerIconTimeout.current) clearTimeout(centerIconTimeout.current);
+    centerIconTimeout.current = setTimeout(() => setShowCenterIcon(null), 600);
+  };
+
   if (mini) {
     // Mini player UI
     return (
@@ -333,13 +344,27 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
       </div>
       {/* Video Container */}
       <div className="relative mt-4 group" style={{ background: 'transparent' }}>
-        <div style={{
-          position: 'relative',
-          display: 'flex',
-          justifyContent: 'center',
-          width: '100%',
-          height: '100%'
-        }}>
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            justifyContent: 'center',
+            width: '100%',
+            height: '100%'
+          }}
+          onClick={e => {
+            // Only toggle play/pause if not clicking on a control
+            if ((e.target as HTMLElement).tagName === 'VIDEO') {
+              if (isPlaying) {
+                handlePlay();
+                showPlayPauseCenterIcon('pause');
+              } else {
+                handlePlay();
+                showPlayPauseCenterIcon('play');
+              }
+            }
+          }}
+        >
           <video
             ref={videoRef}
             src={videoBlob || breakItem.video_url || `${import.meta.env.VITE_MEDIA_URL}/video/paradise.mp4`}
@@ -395,37 +420,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           />
           {/* YouTube-style controls overlay */}
           <div
-            className="absolute left-0 right-0 bottom-0 px-4 pt-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 flex flex-col"
+            className="absolute left-1/2 -translate-x-1/2 bottom-2 w-[92%] bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 flex flex-col rounded-lg"
             style={{ pointerEvents: 'none' }}
           >
             <div style={{ pointerEvents: 'auto' }}>
-              {/* Progress Bar with Time Labels */}
-              <div className="flex items-center space-x-3 mb-2">
-                {/* Volume Control */}
-                <div className="relative">
-                  <button 
-                    onClick={() => setShowVolumeSlider(!showVolumeSlider)}
-                    className={`hover:bg-gray-100 rounded-full p-2 transition-colors ${!theme.light ? 'hover:bg-gray-600' : 'hover:bg-gray-100'}`}
-                  >
-                    <Volume2 className={`w-5 h-5 ${!theme.light ? 'text-gray-300' : 'text-gray-600'}`} />
-                  </button>
-                  {/* Enhanced Vertical Volume Slider */}
-                  {showVolumeSlider && (
-                    <div className={`absolute left-1/2 transform -translate-x-1/2 bottom-full mb-3 rounded-2xl shadow-xl p-4 z-20 border ${!theme.light ? 'bg-gray-800 border-gray-600' : 'bg-white border-gray-100'}`}>
-                      <div className="text-center mb-3">
-                        <span className={`text-sm font-semibold ${!theme.light ? 'text-white' : 'text-gray-700'}`}>{Math.round(volume)}</span>
-                      </div>
-                      <div className="relative h-32 w-6 bg-gray-200 rounded-full mx-auto">
-                        <div className="absolute bottom-0 bg-black rounded-full transition-all duration-200 ease-out" style={{ height: `${volume}%`, width: '100%' }} />
-                        <div className="absolute w-5 h-5 bg-white border-2 border-black rounded-full shadow-lg transform -translate-x-1/2 -translate-y-1/2 cursor-pointer hover:scale-110 transition-transform" style={{ left: '50%', bottom: `${volume}%` }} />
-                        <input type="range" min="0" max="100" value={volume} onChange={e => { const newVolume = Number(e.target.value); setVolume(newVolume); if (videoRef.current) { videoRef.current.volume = newVolume / 100; } }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                      </div>
-                      <div className="flex justify-center mt-3"><Volume2 className="w-4 h-4 text-gray-400" /></div>
-                    </div>
-                  )}
-                </div>
-                <span className={`text-sm font-medium ${!theme.light ? 'text-gray-300' : 'text-gray-600'}`}>{formatTime(currentTime)}</span>
-                <div className={`flex-1 rounded-full h-2 relative cursor-pointer ${!theme.light ? 'bg-gray-600' : 'bg-gray-200'}`}
+              {/* Progress Bar above controls */}
+              <div className="w-full px-4 pt-2 pb-1">
+                <div className="relative w-full h-2 bg-gray-700 rounded cursor-pointer"
                   onClick={e => {
                     if (videoRef.current) {
                       const rect = e.currentTarget.getBoundingClientRect();
@@ -437,38 +438,112 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
                     }
                   }}
                 >
-                  <div className={`h-2 rounded-full transition-all duration-300 ${!theme.light ? 'bg-purple-400' : 'bg-black'}`}
-                    style={{ width: videoDuration ? `${(currentTime / videoDuration) * 100}%` : `${(currentTime / totalDurationSeconds) * 100}%` }}
-                  ></div>
+                  <div className="absolute top-0 left-0 h-2 bg-white rounded" style={{ width: videoDuration ? `${(currentTime / videoDuration) * 100}%` : `${(currentTime / totalDurationSeconds) * 100}%` }}></div>
                   <input type="range" min={0} max={videoDuration || totalDurationSeconds} value={currentTime} onChange={e => { const video = videoRef.current; if (video) { const newTime = Number(e.target.value); video.currentTime = newTime; setCurrentTime(newTime); } }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
-                  <div className={`absolute top-1/2 transform -translate-y-1/2 w-4 h-4 rounded-full shadow-md pointer-events-none ${!theme.light ? 'bg-purple-400' : 'bg-black'}`}
-                    style={{ left: videoDuration ? `${(currentTime / videoDuration) * 100}%` : `${(currentTime / totalDurationSeconds) * 100}%`, marginLeft: '-8px' }}
-                  ></div>
                 </div>
-                <span className={`text-sm font-medium ${!theme.light ? 'text-gray-300' : 'text-gray-600'}`}>{videoDuration ? formatTime(videoDuration) : formatTime(totalDurationSeconds)}</span>
               </div>
-              {/* Control Buttons - Centered horizontally */}
-              <div className="flex items-center justify-center space-x-4 mt-1">
-                {/* -10 Button */}
-                <button onClick={handleRewind} className={`transition-colors rounded-full w-12 h-12 flex items-center justify-center ${!theme.light ? 'bg-gray-700 hover:bg-gray-600 text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}>
-                  <span className="text-sm font-semibold">-10</span>
-                </button>
-                {/* Stop Button */}
-                <button onClick={handleStop} className={`transition-colors rounded-full w-12 h-12 flex items-center justify-center ${!theme.light ? 'bg-gray-700 hover:bg-gray-600 text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}>
-                  <Square className="w-5 h-5 fill-current" />
-                </button>
-                {/* Play/Pause Button */}
-                <button onClick={handlePlay} className={`transition-colors rounded-full w-14 h-14 flex items-center justify-center ${!theme.light ? 'bg-purple-600 hover:bg-purple-700 text-white' : 'bg-black hover:bg-gray-800 text-white'}`}>
-                  {isPlaying ? (<Pause className="w-6 h-6 fill-current" />) : (<Play className="w-6 h-6 fill-current ml-1" />)}
-                </button>
-                {/* +10 Button */}
-                <button onClick={handleFastForward} className={`transition-colors rounded-full w-12 h-12 flex items-center justify-center ${!theme.light ? 'bg-gray-700 hover:bg-gray-600 text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'}`}>
-                  <span className="text-sm font-semibold">+10</span>
-                </button>
+              {/* Control Buttons - YouTube style, centered */}
+              <div className="relative flex items-center px-4 pb-2 w-full">
+                {/* Centered skip/play/skip group */}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2">
+                  {/* Skip Back Button */}
+                  <button onClick={handleRewind} className={`transition-colors w-10 h-10 flex items-center justify-center bg-gray-900/80 text-white hover:bg-gray-800 focus:outline-none`} style={{ borderRadius: '6px' }}>
+                    <SkipBack className="w-6 h-6 fill-white" />
+                  </button>
+                  {/* Play/Pause Button */}
+                  <button onClick={handlePlay} className={`transition-colors w-10 h-10 flex items-center justify-center bg-gray-900/80 text-white hover:bg-gray-800 focus:outline-none`} style={{ borderRadius: '6px' }}>
+                    {isPlaying ? (<Pause className="w-6 h-6 fill-white" />) : (<Play className="w-6 h-6 ml-1 fill-white" />)}
+                  </button>
+                  {/* Skip Forward Button */}
+                  <button onClick={handleFastForward} className={`transition-colors w-10 h-10 flex items-center justify-center bg-gray-900/80 text-white hover:bg-gray-800 focus:outline-none`} style={{ borderRadius: '6px' }}>
+                    <SkipForward className="w-6 h-6 fill-white" />
+                  </button>
+                </div>
+                {/* Volume Control on the right, with horizontal slider */}
+                <div className="flex items-center gap-2 ml-auto">
+                  <button
+                    onClick={() => {
+                      if (videoRef.current) {
+                        if (!muted) {
+                          setMuted(true);
+                          videoRef.current.muted = true;
+                          lastVolume.current = volume;
+                        } else {
+                          setMuted(false);
+                          videoRef.current.muted = false;
+                          videoRef.current.volume = lastVolume.current / 100;
+                        }
+                      }
+                    }}
+                    className={`transition-colors w-10 h-10 flex items-center justify-center bg-gray-900/80 text-white hover:bg-gray-800 focus:outline-none`} style={{ borderRadius: '6px' }}
+                  >
+                    {muted ? (
+                      <VolumeX className="w-5 h-5 fill-white" />
+                    ) : (
+                      <Volume2 className="w-5 h-5 fill-white" />
+                    )}
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={volume}
+                    onChange={e => {
+                      const newVolume = Number(e.target.value);
+                      setVolume(newVolume);
+                      lastVolume.current = newVolume;
+                      if (videoRef.current) {
+                        videoRef.current.volume = newVolume / 100;
+                        if (muted && newVolume > 0) {
+                          setMuted(false);
+                          videoRef.current.muted = false;
+                        } else if (newVolume === 0) {
+                          setMuted(true);
+                          videoRef.current.muted = true;
+                        }
+                      }
+                    }}
+                    className={`w-24 h-2 ${muted ? 'accent-gray-400 bg-gray-500' : 'accent-white bg-gray-700'} rounded-full cursor-pointer`}
+                    style={{ verticalAlign: 'middle' }}
+                  />
+                  <style>{`
+                    input[type='range']::-webkit-slider-thumb {
+                      background: ${muted ? '#9ca3af' : '#fff'};
+                    }
+                    input[type='range']::-moz-range-thumb {
+                      background: ${muted ? '#9ca3af' : '#fff'};
+                    }
+                    input[type='range']::-ms-thumb {
+                      background: ${muted ? '#9ca3af' : '#fff'};
+                    }
+                  `}</style>
+                </div>
               </div>
             </div>
           </div>
         </div>
+        {/* Center Play/Pause Icon Animation */}
+        {showCenterIcon && (
+          <div className="pointer-events-none absolute left-1/2 top-1/2 z-30" style={{ transform: 'translate(-50%, -50%)' }}>
+            <div className="flex items-center justify-center w-24 h-24 rounded-full bg-black/40 animate-fadein-center">
+              {showCenterIcon === 'play' ? (
+                <Play className="w-16 h-16 fill-current text-white" />
+              ) : (
+                <Pause className="w-16 h-16 fill-current text-white" />
+              )}
+            </div>
+          </div>
+        )}
+        <style>{`
+          @keyframes fadein-center {
+            0% { opacity: 0; transform: scale(0.5); }
+            99% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1); }
+          }
+          .animate-fadein-center {
+            animation: fadein-center 0.3s forwards;
+          }
+        `}</style>
       </div>
       {showDescription && (
         <div
