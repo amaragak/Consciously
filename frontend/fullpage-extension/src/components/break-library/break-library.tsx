@@ -232,7 +232,7 @@ const BreakLibrary: React.FC<{}> = ({}) => {
       } else if (librarySize) {
         // Set width to fit a 16:9 video plus the title line
         const contentHeight = librarySize.height - titleHeight;
-        const videoWidth = Math.round(contentHeight * 16 / 9);
+        const videoWidth = Math.round(contentHeight * 16 / 9) - 167;
         setWrapperSize({ width: videoWidth, height: librarySize.height });
       } else {
         setWrapperSize({ width, height });
@@ -272,11 +272,11 @@ const BreakLibrary: React.FC<{}> = ({}) => {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          justifyContent: 'center',
+          justifyContent: (showVideoPlayer || showAudioPlayer) ? 'flex-start' : 'center',
         }}
       >
         {/* Show only audio or video player if active */}
-        <div ref={contentRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <div ref={contentRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: (showVideoPlayer || showAudioPlayer) ? 'flex-start' : 'center' }}>
           {/* Title line for measuring height */}
           {showVideoPlayer && (
             <div ref={titleRef} style={{ position: 'absolute', visibility: 'hidden', height: 'auto', whiteSpace: 'nowrap' }}>
