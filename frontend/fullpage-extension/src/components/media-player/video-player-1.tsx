@@ -343,21 +343,19 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           <video
             ref={videoRef}
             src={videoBlob || breakItem.video_url || `${import.meta.env.VITE_MEDIA_URL}/video/paradise.mp4`}
-            className={`object-contain`}
+            className={`object-contain transition-opacity duration-500`}
             style={{
-              // flexGrow: 1,
               background: 'transparent',
               borderRadius: '1rem',
               margin: 0,
               padding: 0,
               display: 'block',
-              // width: '100%',
-              // height: '100%',
               width: 640,
               height: 360,
               objectFit: 'contain',
-              // maxHeight: '100%',
-              // maxWidth: '100%',
+              opacity: showDescription ? 1 : 0,
+              pointerEvents: showDescription ? 'auto' : 'none',
+              visibility: showDescription ? 'visible' : 'hidden',
             }}
             onLoadedData={() => {
               if (videoRef.current) {
