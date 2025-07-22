@@ -15,8 +15,26 @@ const mockSelectedBreak = {
   duration: 5
 };
 
-const TIMER_SIZE = 420;
-const STROKE_WIDTH = 14;
+function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
+  const angleRad = (angleDeg - 90) * Math.PI / 180.0;
+  return {
+    x: cx + r * Math.cos(angleRad),
+    y: cy + r * Math.sin(angleRad)
+  };
+}
+
+function describeArc(cx: number, cy: number, r: number, startAngle: number, endAngle: number) {
+  const start = polarToCartesian(cx, cy, r, endAngle);
+  const end = polarToCartesian(cx, cy, r, startAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1';
+  return [
+    "M", start.x, start.y,
+    "A", r, r, 0, largeArcFlag, 0, end.x, end.y
+  ].join(" ");
+}
+
+const TIMER_SIZE = 500;
+const STROKE_WIDTH = 20;
 
 const CIRCLE_CENTER = TIMER_SIZE / 2;
 
@@ -112,7 +130,7 @@ export default function ClaudeTimer() {
     text: 'text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]',
     textSecondary: 'text-gray-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]',
     textMuted: 'text-gray-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]',
-    shadow: 'shadow-2xl shadow-black/50',
+    shadow: 'shadow-md shadow-black/20',
     glassBg: 'bg-black/30 backdrop-blur-lg',
     glassHover: 'hover:bg-black/40',
     progressTrack: 'stroke-gray-400/40',
@@ -164,7 +182,7 @@ export default function ClaudeTimer() {
               style={{ 
                 width: OUTER_SHADOW_SIZE,
                 height: OUTER_SHADOW_SIZE,
-                boxShadow: '0 48px 180px 0px rgba(0,0,0,0.7)', // Deeper, larger shadow
+                boxShadow: '0 16px 48px 0px rgba(0,0,0,0.18)', // Lighter, smaller shadow
                 top: OUTER_SHADOW_OFFSET,
                 left: OUTER_SHADOW_OFFSET,
                 zIndex: 5
@@ -176,12 +194,13 @@ export default function ClaudeTimer() {
               style={{ 
                 width: INNER_SHADOW_SIZE,
                 height: INNER_SHADOW_SIZE,
-                boxShadow: 'inset 0 0 96px 0px rgba(0,0,0,0.7)', // Deeper, larger inner shadow
+                boxShadow: 'inset 0 0 32px 0px rgba(0,0,0,0.12)', // Lighter, smaller inner shadow
                 top: INNER_SHADOW_OFFSET,
                 left: INNER_SHADOW_OFFSET,
                 zIndex: 6
               }}
             />
+            {/* Progress track */}
             <div
               className="absolute z-0 rounded-full"
               style={{
@@ -201,6 +220,7 @@ export default function ClaudeTimer() {
               }}
             />
             <svg width={TIMER_SIZE} height={TIMER_SIZE} className="relative z-10 -rotate-[258deg]">
+              {/* No ripple effect - only progress arc and timer visuals remain */}
               <defs>
                 <filter id="white-glow" x="-50%" y="-50%" width="200%" height="200%">
                   <feDropShadow 
@@ -211,6 +231,20 @@ export default function ClaudeTimer() {
                     flood-opacity="0.7"     // Increased brightness
                   />
                 </filter>
+
+<linearGradient id="ripple-mask" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stopColor="white" stopOpacity="0" />
+    <stop offset="50%" stopColor="white" stopOpacity="1" />
+    <stop offset="100%" stopColor="white" stopOpacity="0" />
+  </linearGradient>
+
+  <mask id="ripple-mask-id">
+    <rect x="0" y="0" width="100%" height="100%" fill="url(#ripple-mask)" />
+  </mask>
+
+  <filter id="ripple-blur" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="2" />
+  </filter>
               </defs>
 
               {/* Base circle (no glow) */}
@@ -223,6 +257,23 @@ export default function ClaudeTimer() {
                 strokeWidth={STROKE_WIDTH}
                 opacity="0.3"
               /> */}
+
+{/* <g
+  style={{
+    transformOrigin: '50% 50%',
+    animation: 'rotate-ripple 6s linear infinite',
+  }}
+>
+  <path
+    d={describeArc(CIRCLE_CENTER, CIRCLE_CENTER, CIRCLE_RADIUS, -10, 10)} // a 20° arc
+    stroke="white"
+    strokeWidth={STROKE_WIDTH}
+    fill="none"
+    mask="url(#ripple-mask-id)"
+    filter="url(#ripple-blur)"
+    strokeLinecap="round"
+  />
+</g> */}
 
               {/* Progress circle with white glow */}
               <circle
@@ -244,14 +295,14 @@ export default function ClaudeTimer() {
             {/* Timer text content */}
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center" style={{ zIndex: 20 }}>
               {/* Timer number - restore original font/shadow, only change size if needed */}
-              <div className={`relative text-8xl font-bold tabular-nums mb-2 ${t.text} mt-[-11px] w-full flex justify-center items-center`} style={{height: '1em'}}>
+              <div className={`relative font-bold tabular-nums mb-2 ${t.text} mt-[-11px] w-full flex justify-center items-center text-[6.5rem]`} style={{height: '1em'}}>
                 {(() => {
                   const formatted = formatTime(timeLeft);
                   const [mins, secs] = formatted.split(':');
                   return (
                     <>
                       {/* Colon always centered */}
-                      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-7xl mx-0 justify-center flex-shrink-0 mt-[-4px]">:</div>
+                      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[4rem] mx-0 justify-center flex-shrink-0 mt-[-4px]">:</div>
                       {/* Minutes aligned right of center */}
                       <div className="absolute right-1/2 top-1/2 -translate-y-1/2 flex justify-end" style={{paddingRight: '0.2em', minWidth: '1.5em'}}>
                         {mins}
@@ -283,7 +334,8 @@ export default function ClaudeTimer() {
             </div>
            {/* Play/Pause Button in the same place as default timer */}
            <div
-             className="absolute left-1/2 -translate-x-1/2 bottom-[-33px] w-24 h-24 z-30"
+             className="absolute left-1/2 -translate-x-1/2 bottom-[-27px] w-24 h-24 z-30"
+             style={{ marginTop: '-20px' }}
            >
              {timeLeft === 0 ? (
                <button
@@ -297,7 +349,7 @@ export default function ClaudeTimer() {
                    w-full h-full rounded-full 
                    border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)]
                    backdrop-blur-md flex items-center justify-center
-                   hover:scale-105 shadow-lg
+                   hover:scale-105 shadow
                  `}
                  style={{
                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
@@ -316,7 +368,7 @@ export default function ClaudeTimer() {
                    w-full h-full rounded-full 
                    border-[4px] border-[conic-gradient(from_0deg,_#ffb347,_#8e54e9)]
                    backdrop-blur-md flex items-center justify-center
-                   hover:scale-105 shadow-lg
+                   hover:scale-105 shadow
                  `}
                  style={{
                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
@@ -338,11 +390,11 @@ export default function ClaudeTimer() {
       </div>
       {/* Focus Mode Controls - Positioned below center, OUTSIDE the timer circle container */}
       {currentPage === 'focus' && running && (
-        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-4">
+        <div className="absolute bottom-16 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-4">
           <div className="flex items-center gap-6">
             <button
               onClick={handleStop}
-              className="bg-gray-500/20 hover:bg-gray-500/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow-lg hover:shadow-xl"
+              className="bg-gray-500/20 hover:bg-gray-500/30 text-white rounded-full w-14 h-14 flex items-center justify-center transition-all duration-300 shadow"
               title="Stop"
             >
               <Square className="w-6 h-6" />
@@ -352,11 +404,11 @@ export default function ClaudeTimer() {
       )}
       {/* Break Mode Running Controls - Positioned below center, OUTSIDE the timer circle container */}
       {running && currentPage === 'break' && (
-        <div className="absolute bottom-20 left-1/2 transform -translate-x-1/2 flex items-center justify-center space-x-4">
+        <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 flex items-center justify-center space-x-4">
           <button className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
             <Clock size={16} /> +2 min
           </button>
-          <button onClick={handleStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full">
+          <button onClick={handleStop} className="flex items-center gap-2 p-2 bg-white/20 rounded-full shadow">
             <XCircle size={16} /> Stop
           </button>
         </div>
@@ -366,12 +418,18 @@ export default function ClaudeTimer() {
         <div className="absolute top-32 left-1/2 transform -translate-x-1/2 flex items-center justify-center z-50">
           <button
             onClick={() => dispatch(setShowBreakLibrary(true))}
-            className="flex items-center gap-2 min-w-[180px] px-8 py-2 bg-white/20 rounded-full text-white font-semibold shadow-lg hover:bg-white/30 transition-all border border-white/20"
+            className="flex items-center gap-2 min-w-[180px] px-8 py-2 bg-white/20 rounded-full text-white font-semibold shadow hover:bg-white/30 transition-all border border-white/20"
           >
             Show Break Library
           </button>
         </div>
       )}
+      <style>{`
+        @keyframes rotate-ripple {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 }
