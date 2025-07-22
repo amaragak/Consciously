@@ -182,6 +182,24 @@ export default function ClaudeTimer() {
                 zIndex: 6
               }}
             />
+            <div
+              className="absolute z-0 rounded-full"
+              style={{
+                width: OUTER_SHADOW_SIZE,
+                height: OUTER_SHADOW_SIZE,
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+                backgroundColor: 'rgba(255, 255, 255, 0.3)',
+                WebkitMaskImage: 'radial-gradient(circle, transparent 189px, black 189px, black 203px)',
+                maskImage: 'radial-gradient(circle, transparent 189px, black 189px, black 203px)',
+                WebkitMaskRepeat: 'no-repeat',
+                maskRepeat: 'no-repeat',
+                WebkitMaskPosition: 'center',
+                maskPosition: 'center',
+                WebkitMaskSize: 'contain',
+                maskSize: 'contain',
+              }}
+            />
             <svg width={TIMER_SIZE} height={TIMER_SIZE} className="relative z-10 -rotate-[258deg]">
               <defs>
                 <filter id="white-glow" x="-50%" y="-50%" width="200%" height="200%">
@@ -196,7 +214,7 @@ export default function ClaudeTimer() {
               </defs>
 
               {/* Base circle (no glow) */}
-              <circle
+              {/* <circle
                 cx={CIRCLE_CENTER}
                 cy={CIRCLE_CENTER}
                 r={CIRCLE_RADIUS}
@@ -204,7 +222,7 @@ export default function ClaudeTimer() {
                 stroke="#ffffff"
                 strokeWidth={STROKE_WIDTH}
                 opacity="0.3"
-              />
+              /> */}
 
               {/* Progress circle with white glow */}
               <circle
