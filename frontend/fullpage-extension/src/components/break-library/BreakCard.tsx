@@ -24,16 +24,16 @@ function getRandomGradient() {
 
 interface BreakCardProps {
   card: Break;
-  // cardNumber: number;
-  // className?: string;
   width?: string;
+  onAudioClick?: (card: Break) => void;
 }
 
 export default function BreakCard({
   card,
   // cardNumber,
   // className,
-  width: passedWidth 
+  width: passedWidth,
+  onAudioClick
 }: BreakCardProps) {
   const imageUrl = `${import.meta.env.VITE_MEDIA_URL}/Breakcard/${encodeURIComponent(card.title)}.jpg`;
   const gradient = getRandomGradient();
@@ -59,9 +59,11 @@ export default function BreakCard({
 
 
   const handleAudioClick = () => {
-    // setShowAudioPlayer(true);
-    // setIsCardSelected(false); // Return to carousel view
-    dispatch(setPlayerType('audio'))
+    if (onAudioClick) {
+      onAudioClick(card);
+    } else {
+      dispatch(setPlayerType('audio'));
+    }
   };
 
   const height = passedWidth ? `calc(${passedWidth} * 1.54)` : '30rem';

@@ -64,7 +64,7 @@ export default function CardCarousel({
             <ClaudeBreakCard
               key={card.breakId}
               card={card}
-              width={'16rem'}
+              width={'14rem'}
             />
           ))
         ) : (

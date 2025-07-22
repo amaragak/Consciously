@@ -12,18 +12,21 @@ import { Break } from './types';
 import { useLightDarkMode } from '../../context/light-dark-context';
 import CardCarousel from './card-carousel';
 import EmblaCardCarousel from './embla-card-carousel';
+import AudioStrip from '../media-player/audio-strip';
 
 const BreakLibrary: React.FC<{}> = ({}) => {
   // Set currentIndex to 0 by default
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isCardSelected, setIsCardSelected] = useState(false);
   const [selectedCardData, setSelectedCardData] = useState<any>(null);
+  const [selectedAudioBreak, setSelectedAudioBreak] = useState<Break | null>(null);
   const [bottomCardsStartIndex, setBottomCardsStartIndex] = useState(0);
-  const [showAudioPlayer, setShowAudioPlayer] = useState(false);
+  // const [showAudioPlayer, setShowAudioPlayer] = useState(false);
   const [showVideoPlayer, setShowVideoPlayer] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const dispatch = useAppDispatch();
   const showBreakLibrary = useAppSelector(state => state.page.showBreakLibrary);
+  const [audioStripShouldRender, setAudioStripShouldRender] = useState(true);
 
   // New state for fetched breaks and filtering
   const [allBreaks, setAllBreaks] = useState<Break[]>([]);
@@ -168,10 +171,10 @@ const BreakLibrary: React.FC<{}> = ({}) => {
     }
   };
 
-  const handleCloseAudioPlayer = () => {
-    setShowAudioPlayer(false);
-    setIsPlaying(false);
-  };
+  // const handleCloseAudioPlayer = () => {
+  //   setShowAudioPlayer(false);
+  //   setIsPlaying(false);
+  // };
 
   const handleCloseVideoPlayer = () => {
     setShowVideoPlayer(false);
@@ -194,8 +197,19 @@ const BreakLibrary: React.FC<{}> = ({}) => {
 
   // Add this handler in BreakLibrary
   const handleVideoClick = (card: Break) => {
-    setSelectedCardData(card);
-    setShowVideoPlayer(true);
+    // If audio strip is open, fade it out first
+    if (selectedAudioBreak) {
+      setAudioStripShouldRender(false);
+      setTimeout(() => {
+        setSelectedAudioBreak(null);
+        setAudioStripShouldRender(true);
+        setSelectedCardData(card);
+        setShowVideoPlayer(true);
+      }, 200);
+    } else {
+      setSelectedCardData(card);
+      setShowVideoPlayer(true);
+    }
   };
 
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -245,7 +259,7 @@ const BreakLibrary: React.FC<{}> = ({}) => {
       }
       setHasMeasured(true);
     }
-  }, [showVideoPlayer, showAudioPlayer, filteredBreaks.length, librarySize, titleHeight]);
+  }, [showVideoPlayer, filteredBreaks.length, librarySize, titleHeight]);
 
   // After the first measurement and paint, enable transition for future changes
   useEffect(() => {
@@ -260,125 +274,134 @@ const BreakLibrary: React.FC<{}> = ({}) => {
   console.log(allBreaks);
 
   return (
-    <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden transition-opacity duration-500 ease-in-out ${
-      isVisible ? 'opacity-100' : 'opacity-0'
-    }`}>
-      <div
-        ref={wrapperRef}
-        className={`rounded-2xl mx-auto${enableTransition ? ' transition-all duration-500' : ''}`}
-        onTransitionEnd={e => {
-          if (e.target === wrapperRef.current && (showVideoPlayer || showAudioPlayer)) setTransitionDone(true);
-        }}
-        style={{
-          backgroundColor: useLightDarkMode().cardColor,
-          borderColor: useLightDarkMode().borderColor,
-          ...(hasMeasured && wrapperSize ? {
-            width: `${wrapperSize.width}px`,
-            height: `${wrapperSize.height}px`,
-            transition: enableTransition ? 'width 0.5s, height 0.5s' : 'none',
-          } : {}),
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: (showVideoPlayer || showAudioPlayer) ? 'flex-start' : 'center',
-        }}
-      >
-        {/* Show only audio or video player if active */}
-        <div ref={contentRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: (showVideoPlayer || showAudioPlayer) ? 'flex-start' : 'center' }}>
-          {/* Title line for measuring height */}
-          {showVideoPlayer && (
-            <div ref={titleRef} style={{ position: 'absolute', visibility: 'hidden', height: 'auto', whiteSpace: 'nowrap' }}>
-              <h1 className="text-2xl font-bold">{selectedCardData?.title || ''}</h1>
-            </div>
-          )}
-        {showAudioPlayer ? (
-          <div className="flex flex-col items-center justify-center w-full h-full relative">
-            <AudioPlayer 
-              breakItem={{
-                ...((selectedCardData || visibleCards[2]) ?? {}),
-                audio_url: `${import.meta.env.VITE_MEDIA_URL}/audio/${encodeURIComponent((selectedCardData || visibleCards[2])?.title || '')}.mp3`
-              }}
-              onPlay={() => setIsPlaying(true)}
-              onStop={handleCloseAudioPlayer}
-              onMinimize={handleCloseAudioPlayer}
-              isActuallyPlaying={isPlaying}
-              onDirectMediaPlay={handleDirectMediaPlay}
-            />
-          </div>
-        ) : showVideoPlayer ? (
-          <div className="flex flex-col w-full h-full relative">
-            <VideoPlayer 
-              showDescription={transitionDone}
-              breakItem={{
-                ...((selectedCardData || visibleCards[2]) ?? {}),
-                video_url: `${import.meta.env.VITE_MEDIA_URL}/video/${encodeURIComponent((selectedCardData || visibleCards[2])?.title || '')}.mp4`
-              }}
-              onPlay={() => setIsPlaying(true)}
-              onStop={handleCloseVideoPlayer}
-              onMinimize={handleCloseVideoPlayer}
-              isActuallyPlaying={isPlaying}
-              onDirectMediaPlay={handleDirectMediaPlay}
-            />
-          </div>
-        ) : (
-          <>
-            {/* Filter Bar with Switch to Timer button */}
-            <div className="relative flex items-center justify-center mb-6 w-full">
-              {/* Centered category selectors */}
-              <div 
-                className="flex rounded-full shadow-sm border overflow-hidden mx-auto"
-                style={{ 
-                  backgroundColor: useLightDarkMode().subCardColor,
-                  borderColor: useLightDarkMode().borderColor,
-                  '--hover-color': useLightDarkMode().subCardHover,
-                } as React.CSSProperties}
-              >
-                {filterOptions.map((option, index) => (
-                  <div key={option.value} className="flex">
-                    <button
-                      onClick={() => setSelectedFilter(option.value)}
-                      className={`px-4 py-2 text-sm font-semibold transition-colors duration-200 ${
-                        selectedFilter === option.value 
-                          ? 'bg-[var(--hover-color)]' 
-                          : 'hover:bg-[var(--hover-color)]'
-                      }`}
-                      style={{
-                        color: useLightDarkMode().textColor,
-                      }}
-                    >
-                      {option.label}
-                    </button>
-                    {index < filterOptions.length - 1 && (
-                      <div 
-                        className="w-px" 
-                        style={{ backgroundColor: useLightDarkMode().borderColor }}
-                      ></div>
-                    )}
-                  </div>
-                ))}
+    <>
+      <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden transition-opacity duration-500 ease-in-out ${
+        isVisible ? 'opacity-100' : 'opacity-0'
+      }`}>
+        <div
+          ref={wrapperRef}
+          className={`rounded-2xl mx-auto${enableTransition ? ' transition-all duration-500' : ''}`}
+          onTransitionEnd={e => {
+            if (e.target === wrapperRef.current && (showVideoPlayer)) setTransitionDone(true);
+          }}
+          style={{
+            backgroundColor: useLightDarkMode().cardColor,
+            borderColor: useLightDarkMode().borderColor,
+            ...(hasMeasured && wrapperSize ? {
+              width: `${wrapperSize.width}px`,
+              height: `${wrapperSize.height}px`,
+              transition: enableTransition ? 'width 0.5s, height 0.5s' : 'none',
+            } : {}),
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: (showVideoPlayer) ? 'flex-start' : 'center',
+          }}
+        >
+          {/* Show only audio or video player if active */}
+          <div ref={contentRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: (showVideoPlayer) ? 'flex-start' : 'center' }}>
+            {/* Title line for measuring height */}
+            {showVideoPlayer && (
+              <div ref={titleRef} style={{ position: 'absolute', visibility: 'hidden', height: 'auto', whiteSpace: 'nowrap' }}>
+                <h1 className="text-2xl font-bold">{selectedCardData?.title || ''}</h1>
               </div>
-              {/* Switch to Timer button, top right */}
-              <button
-                onClick={() => dispatch(setShowBreakLibrary(false))}
-                className="absolute right-0 px-5 py-2 bg-white/20 rounded-full text-white font-semibold shadow-lg hover:bg-white/30 transition-all border border-white/20"
-                style={{ top: 0 }}
-              >
-                Switch to Timer
-              </button>
+            )}
+          {showVideoPlayer ? (
+            <div className="flex flex-col w-full h-full relative">
+              <VideoPlayer 
+                showDescription={transitionDone}
+                breakItem={{
+                  ...((selectedCardData || visibleCards[2]) ?? {}),
+                  video_url: `${import.meta.env.VITE_MEDIA_URL}/video/${encodeURIComponent((selectedCardData || visibleCards[2])?.title || '')}.mp4`
+                }}
+                onPlay={() => setIsPlaying(true)}
+                onStop={handleCloseVideoPlayer}
+                onMinimize={handleCloseVideoPlayer}
+                isActuallyPlaying={isPlaying}
+                onDirectMediaPlay={handleDirectMediaPlay}
+              />
             </div>
-            {/* Carousel of cards */}
-            <EmblaCardCarousel
-              filteredBreaks={filteredBreaks}
-              loading={loading}
-              numberOfCards={4}
-              onVideoClick={handleVideoClick}
-            />
-          </>
-        )}
+          ) : (
+            <>
+              {/* Filter Bar with Switch to Timer button */}
+              <div className="relative flex items-center justify-center mb-6 w-full">
+                {/* Centered category selectors */}
+                <div 
+                  className="flex rounded-full shadow-sm border overflow-hidden mx-auto"
+                  style={{ 
+                    backgroundColor: useLightDarkMode().subCardColor,
+                    borderColor: useLightDarkMode().borderColor,
+                    '--hover-color': useLightDarkMode().subCardHover,
+                  } as React.CSSProperties}
+                >
+                  {filterOptions.map((option, index) => (
+                    <div key={option.value} className="flex">
+                      <button
+                        onClick={() => setSelectedFilter(option.value)}
+                        className={`px-4 py-2 text-sm font-semibold transition-colors duration-200 ${
+                          selectedFilter === option.value 
+                            ? 'bg-[var(--hover-color)]' 
+                            : 'hover:bg-[var(--hover-color)]'
+                        }`}
+                        style={{
+                          color: useLightDarkMode().textColor,
+                        }}
+                      >
+                        {option.label}
+                      </button>
+                      {index < filterOptions.length - 1 && (
+                        <div 
+                          className="w-px" 
+                          style={{ backgroundColor: useLightDarkMode().borderColor }}
+                        ></div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {/* Switch to Timer button, top right */}
+                <button
+                  onClick={() => dispatch(setShowBreakLibrary(false))}
+                  className="absolute right-0 px-5 py-2 bg-white/20 rounded-full text-white font-semibold shadow-lg hover:bg-white/30 transition-all border border-white/20"
+                  style={{ top: 0 }}
+                >
+                  Switch to Timer
+                </button>
+              </div>
+              {/* Carousel of cards */}
+              <EmblaCardCarousel
+                filteredBreaks={filteredBreaks}
+                loading={loading}
+                numberOfCards={4}
+                onVideoClick={handleVideoClick}
+                onAudioClick={(breakItem) => {
+                  if (selectedAudioBreak && selectedAudioBreak.breakId === breakItem.breakId) {
+                    setSelectedAudioBreak(null);
+                  } else {
+                    setSelectedAudioBreak(breakItem);
+                    setIsPlaying(true);
+                  }
+                }}
+                selectedAudioBreakId={selectedAudioBreak?.breakId}
+              />
+            </>
+          )}
+          </div>
         </div>
       </div>
-    </div>
+      {selectedAudioBreak && audioStripShouldRender && (
+        <AudioStrip
+          breakItem={selectedAudioBreak}
+          onPlay={() => setIsPlaying(true)}
+          onStop={() => setSelectedAudioBreak(null)}
+          isActuallyPlaying={isPlaying}
+          onRequestClose={() => {
+            setSelectedAudioBreak(null);
+            setAudioStripShouldRender(true);
+          }}
+        />
+      )}
+    </>
   );
 };
 

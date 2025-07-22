@@ -9,18 +9,20 @@ interface CardCarouselProps {
   loading: boolean;
   numberOfCards: number;
   onVideoClick?: (card: Break) => void;
+  onAudioClick?: (card: Break) => void;
+  selectedAudioBreakId?: string;
 }
-
-
 
 export default function EmblaCardCarousel({
   filteredBreaks,
   loading,
   numberOfCards,
   onVideoClick,
+  onAudioClick,
+  selectedAudioBreakId,
 }: CardCarouselProps) {
 
-  const cardWidthRem = 16
+  const cardWidthRem = 14
   const spacerWidthRem = 0.5;
   const slotSize = cardWidthRem + spacerWidthRem * 2;
   const carouselMaxWidthRem = slotSize * numberOfCards;
@@ -62,7 +64,14 @@ export default function EmblaCardCarousel({
                 style={{ width: `${slotSize}rem` }}
               >
                 <div style={{ width: `${spacerWidthRem}rem` }} />
-                <ClaudeBreakCard card={card} width={`${cardWidthRem}rem`} onVideoClick={onVideoClick} />
+                <ClaudeBreakCard
+                  card={card}
+                  width={`${cardWidthRem}rem`}
+                  onVideoClick={onVideoClick}
+                  onAudioClick={onAudioClick}
+                  expanded={selectedAudioBreakId === card.breakId}
+                  audioActive={selectedAudioBreakId === card.breakId}
+                />
                 <div style={{ width: `${spacerWidthRem}rem` }} />
               </div>
             ))

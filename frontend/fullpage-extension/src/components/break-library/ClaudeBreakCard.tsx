@@ -33,9 +33,12 @@ interface BreakCardProps {
   card: Break;
   width?: string;
   onVideoClick?: (card: Break) => void;
+  onAudioClick?: (card: Break) => void;
+  expanded?: boolean;
+  audioActive?: boolean;
 }
 
-export default function ClaudeBreakCard({ card, width: passedWidth, onVideoClick }: BreakCardProps) {
+export default function ClaudeBreakCard({ card, width: passedWidth, onVideoClick, onAudioClick, expanded = false, audioActive = false }: BreakCardProps) {
   const { cardColor } = useLightDarkMode();
 // Using different reliable placeholder images based on break type
   const getImageUrl = (breakType: string) => {
@@ -91,7 +94,11 @@ export default function ClaudeBreakCard({ card, width: passedWidth, onVideoClick
 
   const handleAudioClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    console.log('Audio clicked');
+    if (onAudioClick) {
+      onAudioClick(card);
+    } else {
+      console.log('Audio clicked');
+    }
   };
 
   const height = passedWidth ? `calc(${passedWidth} * 1.54)` : '30rem';
@@ -103,44 +110,44 @@ export default function ClaudeBreakCard({ card, width: passedWidth, onVideoClick
         .break-card {
           box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
         }
-        
         .break-card:hover {
           box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
         }
-        
         .break-card-content {
           transform: translateY(60px);
           transition: transform 0.25s ease;
         }
-        
-        .break-card:hover .break-card-content {
+        .break-card:hover .break-card-content, .break-card.expanded .break-card-content {
           transform: translateY(10px);
         }
-        
         .break-card-buttons {
           opacity: 0;
           transition: opacity 0.25s ease;
         }
-        
-        .break-card:hover .break-card-buttons {
+        .break-card:hover .break-card-buttons, .break-card.expanded .break-card-buttons {
           opacity: 1;
         }
-        
         .break-card-description {
           opacity: 0;
           max-height: 0;
           overflow: hidden;
           transition: opacity 0.25s ease, max-height 0.25s ease;
         }
-        
-        .break-card:hover .break-card-description {
+        .break-card:hover .break-card-description, .break-card.expanded .break-card-description {
           opacity: 1;
           max-height: 100px;
+        }
+        @keyframes strobe-border {
+          0%, 100% { border-color: #6b7280; } /* dark grey (gray-500) */
+          50% { border-color: #fff; } /* white */
+        }
+        .animate-strobe-border {
+          animation: strobe-border 1.6s infinite cubic-bezier(.4,0,.2,1);
         }
       `}</style>
       
       <div 
-        className="break-card relative overflow-hidden cursor-pointer rounded-3xl border border-white/10"
+        className={`break-card relative overflow-hidden cursor-pointer rounded-3xl border-2 ${audioActive ? 'animate-strobe-border' : 'border-transparent'}${expanded ? ' expanded' : ''}`}
         style={{ width, height }}
         onClick={() => handleBreakSelect(card)}
       >
@@ -211,7 +218,7 @@ export default function ClaudeBreakCard({ card, width: passedWidth, onVideoClick
                   <Video size={16} /> VIDEO
                 </button>
                 <button 
-                  className="px-4 py-2.5 text-white rounded-full flex items-center gap-2 text-sm font-semibold shadow-lg border border-white/20 hover:opacity-90 transition-opacity"
+                  className={`px-4 py-2.5 text-white rounded-full flex items-center gap-2 text-sm font-semibold shadow-lg border-2 ${audioActive ? 'animate-strobe-border' : 'border-transparent'} hover:opacity-90 transition-opacity`}
                   style={{ backgroundColor: cardColor }}
                   onClick={handleAudioClick}
                 >
