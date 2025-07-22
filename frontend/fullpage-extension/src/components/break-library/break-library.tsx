@@ -206,6 +206,12 @@ const BreakLibrary: React.FC<{}> = ({}) => {
   const [librarySize, setLibrarySize] = useState<{ width: number; height: number } | null>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const [titleHeight, setTitleHeight] = useState(0);
+  const [transitionDone, setTransitionDone] = useState(false);
+
+  // Reset transitionDone when video player is shown
+  useEffect(() => {
+    if (showVideoPlayer) setTransitionDone(false);
+  }, [showVideoPlayer]);
 
   // Measure the title line height when showing the video player
   useEffect(() => {
@@ -260,6 +266,9 @@ const BreakLibrary: React.FC<{}> = ({}) => {
       <div
         ref={wrapperRef}
         className={`rounded-2xl mx-auto${enableTransition ? ' transition-all duration-500' : ''}`}
+        onTransitionEnd={e => {
+          if (e.target === wrapperRef.current && (showVideoPlayer || showAudioPlayer)) setTransitionDone(true);
+        }}
         style={{
           backgroundColor: useLightDarkMode().cardColor,
           borderColor: useLightDarkMode().borderColor,
@@ -300,6 +309,7 @@ const BreakLibrary: React.FC<{}> = ({}) => {
         ) : showVideoPlayer ? (
           <div className="flex flex-col w-full h-full relative">
             <VideoPlayer 
+              showDescription={transitionDone}
               breakItem={{
                 ...((selectedCardData || visibleCards[2]) ?? {}),
                 video_url: `${import.meta.env.VITE_MEDIA_URL}/video/${encodeURIComponent((selectedCardData || visibleCards[2])?.title || '')}.mp4`

@@ -16,6 +16,7 @@ export interface VideoPlayerProps {
   mini?: boolean
   onDirectMediaPlay?: (breakItem: BreakType, mediaType: 'audio' | 'video') => void
   breakGoal?: number // Break goal in minutes
+  showDescription?: boolean
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({ 
@@ -27,7 +28,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   isActuallyPlaying = false,
   mini = false,
   onDirectMediaPlay,
-  breakGoal = 90 // Default to 90 minutes if not provided
+  breakGoal = 90, // Default to 90 minutes if not provided
+  showDescription = true
 }) => {
   const theme = useLightDarkMode();
   const breakStatsService = BreakStatsService.getInstance();
@@ -470,9 +472,14 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           </div>
         </div>
       </div>
-      <div className="text-center text-base text-white mt-4 mb-8">
-        {breakItem.description}
-      </div>
+      {showDescription && (
+        <div
+          className={`text-center text-base text-white mt-4 mb-8 animate-fadein`}
+          style={{ animation: 'fadein 0.5s' }}
+        >
+          {breakItem.description}
+        </div>
+      )}
     </div>
   )
 }
