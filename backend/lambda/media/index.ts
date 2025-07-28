@@ -87,6 +87,7 @@ async function generatePresignedUrl(body: string | null): Promise<APIGatewayProx
       'audio', 
       'uploads', 
       'Breakcard',
+      'blog',
       
       // Audio/Soundscapes folders
       'audio/soundscapes',
