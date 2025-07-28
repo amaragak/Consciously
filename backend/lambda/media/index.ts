@@ -18,11 +18,24 @@ interface MediaFile {
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
     const { httpMethod, pathParameters, body } = event;
-    const mediaId = pathParameters?.mediaId;
+    const mediaId = pathParameters?.mediaId ? decodeURIComponent(pathParameters.mediaId) : undefined;
 
-    // Handle OPTIONS requests
+    // Handle OPTIONS requests for CORS preflight
     if (httpMethod === 'OPTIONS') {
-      return createResponse(200, { message: 'OK' });
+      return {
+        statusCode: 200,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Credentials': 'true',
+          'Access-Control-Allow-Headers': 'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,Origin,Accept',
+          'Access-Control-Allow-Methods': 'OPTIONS,GET,POST,PUT,DELETE',
+          'Access-Control-Max-Age': '86400',
+        },
+        body: JSON.stringify({ 
+          message: 'OK',
+          cors: 'preflight-success'
+        }),
+      };
     }
 
     switch (httpMethod) {
@@ -36,7 +49,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
           return await getMediaInfo(mediaId);
         } else {
           // List all media files
-          return await listMediaFiles();
+          return await listMediaFiles(event);
         }
       
       case 'DELETE':
@@ -61,15 +74,22 @@ async function generatePresignedUrl(body: string | null): Promise<APIGatewayProx
       return createResponse(400, { error: 'Request body required' });
     }
 
-    const { fileName, contentType, fileSize } = JSON.parse(body);
+    const { fileName, contentType, fileSize, folder } = JSON.parse(body);
     
     if (!fileName || !contentType) {
       return createResponse(400, { error: 'fileName and contentType are required' });
     }
 
+    // Validate folder parameter if provided
+    const allowedFolders = ['video', 'audio', 'uploads', 'Breakcard'];
+    if (folder && !allowedFolders.includes(folder)) {
+      return createResponse(400, { 
+        error: `Invalid folder specified. Allowed folders: ${allowedFolders.join(', ')}` 
+      });
+    }
+
     // Generate a unique key for the file
-    const timestamp = Date.now();
-    const key = `uploads/${timestamp}-${fileName}`;
+    const key = folder ? `${folder}/${fileName}` : `uploads/${fileName}`;
 
     // Create presigned URL for PUT operation
     const putObjectCommand = new PutObjectCommand({
@@ -89,6 +109,7 @@ async function generatePresignedUrl(body: string | null): Promise<APIGatewayProx
       presignedUrl,
       mediaUrl,
       key,
+      folder: folder || 'uploads',
       expiresIn: 3600,
     });
   } catch (error) {
@@ -97,17 +118,31 @@ async function generatePresignedUrl(body: string | null): Promise<APIGatewayProx
   }
 }
 
-async function listMediaFiles(): Promise<APIGatewayProxyResult> {
+async function listMediaFiles(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   try {
+    // Get query parameters
+    const folder = event.queryStringParameters?.folder;
+    const limit = event.queryStringParameters?.limit ? parseInt(event.queryStringParameters.limit) : 1000; // Default to 1000, max 1000
+    const continuationToken = event.queryStringParameters?.continuationToken;
+    
     const listCommand = new ListObjectsV2Command({
       Bucket: BUCKET_NAME,
-      MaxKeys: 100,
+      Prefix: folder ? `${folder}/` : undefined,
+      MaxKeys: Math.min(limit, 1000), // S3 max is 1000, but we allow custom limit up to 1000
+      ContinuationToken: continuationToken,
     });
 
     const response = await s3Client.send(listCommand);
     
     if (!response.Contents) {
-      return createResponse(200, { files: [] });
+      return createResponse(200, { 
+        files: [],
+        pagination: {
+          hasMore: false,
+          nextContinuationToken: null,
+          totalFiles: 0
+        }
+      });
     }
 
     const files: MediaFile[] = response.Contents.map((obj: any) => ({
@@ -117,7 +152,15 @@ async function listMediaFiles(): Promise<APIGatewayProxyResult> {
       lastModified: obj.LastModified,
     }));
 
-    return createResponse(200, { files });
+    return createResponse(200, { 
+      files,
+      pagination: {
+        hasMore: !!response.NextContinuationToken,
+        nextContinuationToken: response.NextContinuationToken || null,
+        totalFiles: files.length,
+        isTruncated: response.IsTruncated || false
+      }
+    });
   } catch (error) {
     console.error('Error listing media files:', error);
     return createResponse(500, { error: 'Failed to list media files' });
