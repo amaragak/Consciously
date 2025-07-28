@@ -81,7 +81,35 @@ async function generatePresignedUrl(body: string | null): Promise<APIGatewayProx
     }
 
     // Validate folder parameter if provided
-    const allowedFolders = ['video', 'audio', 'uploads', 'Breakcard'];
+    const allowedFolders = [
+      // Existing folders
+      'video', 
+      'audio', 
+      'uploads', 
+      'Breakcard',
+      
+      // Audio/Soundscapes folders
+      'audio/soundscapes',
+      'audio/soundscapes/Original',
+      'audio/soundscapes/Binaural',
+      'audio/soundscapes/Chakras',
+      'audio/soundscapes/Fire',
+      'audio/soundscapes/Instrumental',
+      'audio/soundscapes/Nature',
+      'audio/soundscapes/Noise',
+      'audio/soundscapes/Vinyl',
+      
+      // Themes folders
+      'themes',
+      'themes/space',
+      'themes/nature',
+      'themes/spiritual',
+      'themes/illustration',
+      'themes/beatific',
+      'themes/misc',
+      'themes/auras'
+    ];
+    
     if (folder && !allowedFolders.includes(folder)) {
       return createResponse(400, { 
         error: `Invalid folder specified. Allowed folders: ${allowedFolders.join(', ')}` 
