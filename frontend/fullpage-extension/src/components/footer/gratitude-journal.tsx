@@ -23,32 +23,13 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
   
   const gratitudeService = GratitudeService.getInstance();
 
-  // Load today's gratitude entry
+  // Load all gratitude data once on mount (optimistic approach)
   useEffect(() => {
-    const loadTodayEntry = async () => {
+    const loadGratitudeData = async () => {
       try {
         setLoading(true);
-        const todayEntry = await gratitudeService.getTodayGratitudeEntry();
-        if (todayEntry) {
-          setGratitude1(todayEntry.gratitudes[0] || '');
-          setGratitude2(todayEntry.gratitudes[1] || '');
-          setGratitude3(todayEntry.gratitudes[2] || '');
-        }
-      } catch (error) {
-        console.error('Failed to load today\'s gratitude entry:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadTodayEntry();
-  }, []);
-
-  // Load past entries
-  useEffect(() => {
-    const loadPastEntries = async () => {
-      try {
-        setLoading(true);
+        
+        // Fetch all entries once
         const result = await gratitudeService.getGratitudeEntries({ limit: 50 });
         const entriesMap: Record<string, string[]> = {};
         
@@ -60,38 +41,44 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
         });
         
         setPastEntries(entriesMap);
+        
+        // Load today's entry from the fetched data
+        const today = new Date().toDateString();
+        const todayEntry = entriesMap[today];
+        if (todayEntry) {
+          setGratitude1(todayEntry[0] || '');
+          setGratitude2(todayEntry[1] || '');
+          setGratitude3(todayEntry[2] || '');
+        }
       } catch (error) {
-        console.error('Failed to load past gratitude entries:', error);
+        console.error('Failed to load gratitude data:', error);
       } finally {
         setLoading(false);
       }
     };
 
-    loadPastEntries();
+    loadGratitudeData();
   }, []);
 
-  // Save gratitude entries when they change
+  // Save gratitude entries optimistically
   const saveGratitudes = async () => {
     const gratitudes = [gratitude1, gratitude2, gratitude3].filter(g => g.trim() !== '');
     if (gratitudes.length === 0) return;
 
     try {
       setLoading(true);
+      
+      // Save optimistically - update local state immediately
+      const today = new Date().toDateString();
+      const updatedEntries = { ...pastEntries };
+      updatedEntries[today] = gratitudes;
+      setPastEntries(updatedEntries);
+      
+      // Save to backend in background
       await gratitudeService.saveTodayGratitudeEntry(gratitudes);
-      
-      // Reload past entries to include the new entry
-      const result = await gratitudeService.getGratitudeEntries({ limit: 50 });
-      const entriesMap: Record<string, string[]> = {};
-      
-      result.entries.forEach(entry => {
-        const date = new Date(entry.date);
-        const formattedDate = date.toDateString();
-        entriesMap[formattedDate] = entry.gratitudes;
-      });
-      
-      setPastEntries(entriesMap);
     } catch (error) {
       console.error('Failed to save gratitude entries:', error);
+      // Could add error handling here if needed
     } finally {
       setLoading(false);
     }

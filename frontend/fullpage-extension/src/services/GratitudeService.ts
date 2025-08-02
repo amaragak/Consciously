@@ -307,14 +307,39 @@ export class GratitudeService {
     };
   }
 
-  // Get gratitude entries
+  // Get gratitude entries - Optimistic approach: fetch once, store locally
   async getGratitudeEntries(params?: {
     date?: string;
     startDate?: string;
     endDate?: string;
     limit?: number;
   }): Promise<{ entries: GratitudeEntryResponse[]; count: number }> {
-    // Try to get from backend first
+    // First try to get from local storage
+    const localEntries = this.loadFromLocal();
+    
+    // If we have local data and no specific date filter, return local data
+    if (localEntries.length > 0 && !params?.date) {
+      let filteredEntries = localEntries;
+      
+      // Apply date range filters if provided
+      if (params?.startDate && params?.endDate) {
+        filteredEntries = localEntries.filter(entry => 
+          entry.date >= params.startDate! && entry.date <= params.endDate!
+        );
+      }
+      
+      // Apply limit
+      if (params?.limit) {
+        filteredEntries = filteredEntries.slice(0, params.limit);
+      }
+      
+      return {
+        entries: filteredEntries,
+        count: filteredEntries.length
+      };
+    }
+    
+    // If no local data or specific date requested, fetch from backend
     try {
       const authService = AuthService.getInstance();
       if (authService.isAuthenticated()) {
@@ -344,9 +369,6 @@ export class GratitudeService {
     }
 
     // Fallback to local storage
-    const localEntries = this.loadFromLocal();
-    
-    // Apply filters
     let filteredEntries = localEntries;
     if (params?.date) {
       filteredEntries = localEntries.filter(entry => entry.date === params.date);
@@ -356,7 +378,6 @@ export class GratitudeService {
       );
     }
 
-    // Apply limit
     if (params?.limit) {
       filteredEntries = filteredEntries.slice(0, params.limit);
     }
@@ -412,19 +433,64 @@ export class GratitudeService {
     return await this.getGratitudeEntryForDate(today);
   }
 
-  // Save today's gratitude entry
+  // Save today's gratitude entry optimistically
   async saveTodayGratitudeEntry(gratitudes: string[]): Promise<GratitudeEntry> {
     const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
-    const existingEntry = await this.getTodayGratitudeEntry();
     
-    if (existingEntry) {
-      // Update existing entry
-      const entryId = `local-${Date.now()}`; // We don't have the real entryId from local storage
-      return await this.updateGratitudeEntry(entryId, today, gratitudes);
+    // Save to local storage immediately (optimistic)
+    const localEntries = this.loadFromLocal();
+    const existingIndex = localEntries.findIndex(entry => entry.date === today);
+    
+    if (existingIndex >= 0) {
+      localEntries[existingIndex] = { date: today, gratitudes };
     } else {
-      // Create new entry
-      return await this.createGratitudeEntry(today, gratitudes);
+      localEntries.push({ date: today, gratitudes });
     }
+    
+    this.saveToLocal(localEntries);
+    
+    // Try to sync to backend in background
+    try {
+      const authService = AuthService.getInstance();
+      if (authService.isAuthenticated()) {
+        const headers = await this.getAuthHeaders();
+        const apiUrl = ServiceUtils.getApiUrl();
+        
+        const entryData = {
+          date: today,
+          gratitudes: gratitudes
+        };
+        
+        const response = await fetch(`${apiUrl}/gratitude`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(entryData)
+        });
+
+        if (!response.ok) {
+          console.warn('Failed to sync gratitude entry to backend, but saved locally');
+        }
+      } else {
+        // Add to sync queue for later
+        this.addToSyncQueue('create', { date: today, gratitudes });
+      }
+    } catch (error) {
+      console.error('Failed to sync gratitude entry to backend:', error);
+      // Add to sync queue for retry
+      this.addToSyncQueue('create', { date: today, gratitudes });
+    }
+
+    // Return optimistic entry
+    return {
+      userId: 'local',
+      entryId: `local-${Date.now()}`,
+      date: today,
+      gratitude1: gratitudes[0] || '',
+      gratitude2: gratitudes[1] || '',
+      gratitude3: gratitudes[2] || '',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
   }
 
   // Sync all local data to backend
