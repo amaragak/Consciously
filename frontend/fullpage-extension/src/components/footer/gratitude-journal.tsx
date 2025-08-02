@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Clock, Plus, X, Heart } from 'lucide-react';
 import { useLightDarkMode } from '../../context/light-dark-context';
+import { GratitudeService, GratitudeEntryResponse } from '../../services/GratitudeService';
 
 interface GratitudeJournalProps {
   activeTab: 'today' | 'past';
@@ -13,39 +14,99 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
   const [gratitude2, setGratitude2] = useState('');
   const [gratitude3, setGratitude3] = useState('');
   const [focusedInput, setFocusedInput] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [pastEntries, setPastEntries] = useState<Record<string, string[]>>({});
   
   const textareaRef1 = useRef<HTMLTextAreaElement>(null);
   const textareaRef2 = useRef<HTMLTextAreaElement>(null);
   const textareaRef3 = useRef<HTMLTextAreaElement>(null);
-  const [pastEntries, setPastEntries] = useState<Record<string, string[]>>({
-    'Mon Jul 14 2025': [
-      'My morning coffee and quiet moments',
-      'A phone call with my best friend',
-      'The beautiful sunset I saw today'
-    ],
-    'Sun Jul 13 2025': [
-      'My family\'s health and happiness',
-      'Getting to work on projects I love'
-    ],
-    'Sat Jul 12 2025': [
-      'A good book that inspired me',
-      'The kindness of strangers',
-      'Having a roof over my head'
-    ],
-    'Fri Jul 11 2025': [
-      'My pet\'s unconditional love',
-      'Learning something new today'
-    ],
-    'Thu Jul 10 2025': [
-      'The warm sunshine on my face',
-      'A delicious meal shared with loved ones',
-      'The sound of rain on the window'
-    ],
-    'Wed Jul 09 2025': [
-      'My comfortable bed after a long day',
-      'The smell of fresh flowers'
-    ]
-  });
+  
+  const gratitudeService = GratitudeService.getInstance();
+
+  // Load today's gratitude entry
+  useEffect(() => {
+    const loadTodayEntry = async () => {
+      try {
+        setLoading(true);
+        const todayEntry = await gratitudeService.getTodayGratitudeEntry();
+        if (todayEntry) {
+          setGratitude1(todayEntry.gratitudes[0] || '');
+          setGratitude2(todayEntry.gratitudes[1] || '');
+          setGratitude3(todayEntry.gratitudes[2] || '');
+        }
+      } catch (error) {
+        console.error('Failed to load today\'s gratitude entry:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadTodayEntry();
+  }, []);
+
+  // Load past entries
+  useEffect(() => {
+    const loadPastEntries = async () => {
+      try {
+        setLoading(true);
+        const result = await gratitudeService.getGratitudeEntries({ limit: 50 });
+        const entriesMap: Record<string, string[]> = {};
+        
+        result.entries.forEach(entry => {
+          // Convert YYYY-MM-DD to readable format for display
+          const date = new Date(entry.date);
+          const formattedDate = date.toDateString(); // e.g., "Mon Jul 14 2025"
+          entriesMap[formattedDate] = entry.gratitudes;
+        });
+        
+        setPastEntries(entriesMap);
+      } catch (error) {
+        console.error('Failed to load past gratitude entries:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadPastEntries();
+  }, []);
+
+  // Save gratitude entries when they change
+  const saveGratitudes = async () => {
+    const gratitudes = [gratitude1, gratitude2, gratitude3].filter(g => g.trim() !== '');
+    if (gratitudes.length === 0) return;
+
+    try {
+      setLoading(true);
+      await gratitudeService.saveTodayGratitudeEntry(gratitudes);
+      
+      // Reload past entries to include the new entry
+      const result = await gratitudeService.getGratitudeEntries({ limit: 50 });
+      const entriesMap: Record<string, string[]> = {};
+      
+      result.entries.forEach(entry => {
+        const date = new Date(entry.date);
+        const formattedDate = date.toDateString();
+        entriesMap[formattedDate] = entry.gratitudes;
+      });
+      
+      setPastEntries(entriesMap);
+    } catch (error) {
+      console.error('Failed to save gratitude entries:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Debounced save function
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (gratitude1.trim() || gratitude2.trim() || gratitude3.trim()) {
+        saveGratitudes();
+      }
+    }, 1000); // Save after 1 second of no typing
+
+    return () => clearTimeout(timeoutId);
+  }, [gratitude1, gratitude2, gratitude3]);
 
   const handleGratitudeChange = (index: number, value: string) => {
     // Update the appropriate gratitude state
@@ -96,8 +157,14 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
   const renderTodayView = () => {
     return (
       <div className="h-80 space-y-4 overflow-y-auto">
-        <div>
+        <div className="flex items-center justify-between">
           <p className="text-base font-semibold mb-4" style={{ color: textColor }}>Today I am grateful for...</p>
+          {loading && (
+            <div className="flex items-center text-xs text-slate-400">
+              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-slate-400 mr-2"></div>
+              Saving...
+            </div>
+          )}
         </div>
         
         <div className="space-y-3">
@@ -254,7 +321,12 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
 
   const renderPastView = () => (
     <div className="h-80 overflow-y-scroll space-y-3">
-      {Object.keys(pastEntries).length === 0 ? (
+      {loading ? (
+        <div className="text-center text-slate-400 py-6">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-slate-400 mx-auto mb-3"></div>
+          <p className="text-sm">Loading gratitude entries...</p>
+        </div>
+      ) : Object.keys(pastEntries).length === 0 ? (
         <div className="text-center text-slate-400 py-6">
           <Calendar size={32} className="mx-auto mb-3 text-slate-500" />
           <p className="text-sm">No past gratitude entries yet.</p>

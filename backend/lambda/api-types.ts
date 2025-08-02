@@ -97,3 +97,14 @@ export interface BreakFromCsvAugmented {
   mascotUrl: string;
   zone: string;
 }
+
+export interface GratitudeEntry {
+  userId: string;
+  entryId: string;
+  date: string; // YYYY-MM-DD format for easy querying
+  gratitude1: string; // First gratitude statement
+  gratitude2: string; // Second gratitude statement  
+  gratitude3: string; // Third gratitude statement
+  createdAt: string; // ISO timestamp
+  updatedAt: string; // ISO timestamp
+}

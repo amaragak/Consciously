@@ -309,6 +309,22 @@ export class BackendStack extends cdk.Stack {
       },
     });
 
+    // GRATITUDE TABLE - Gratitude journal entries
+    crudTableSetup(this, {
+      api,
+      name: 'gratitude',
+      pk: 'userId',
+      sk: 'entryId',
+      pathParam: 'entryId',
+      shouldSeed: false,
+      authorizer,
+      gsi: {
+        name: 'userId-date-index',
+        partitionKey: 'userId',
+        sortKey: 'date',
+      },
+    });
+
     // const webAppFrontend = new Nextjs(this, `${appName.toLowerCase()}-nextjs-${environment}`, {
     //   nextjsPath: path.join(__dirname, '../../frontend/webapp'),
     //   environment: {
