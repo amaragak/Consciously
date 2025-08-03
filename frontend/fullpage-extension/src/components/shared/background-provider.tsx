@@ -11,6 +11,9 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
   const [backgroundLoaded, setBackgroundLoaded] = useState(false);
   const [themeLoaded, setThemeLoaded] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [backgroundImageUrl, setBackgroundImageUrl] = useState<string>('');
+  const [thumbnailImageUrl, setThumbnailImageUrl] = useState<string>('');
+  const [isLoadingHd, setIsLoadingHd] = useState(false);
 
   // Wait for theme to be loaded from storage
   useEffect(() => {
@@ -34,25 +37,49 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
     return () => clearTimeout(timer);
   }, []);
 
-  // Preload background image to prevent flashing
+  // Progressive loading: thumbnail first, then HD image
   useEffect(() => {
-    if (currentTheme.backgroundImage) {
-      const img = new Image();
-      img.onload = () => {
+    const loadBackgroundImage = async () => {
+      if (currentTheme.backgroundImage) {
+        setIsLoadingHd(true);
+        
+        // Step 1: Load thumbnail immediately for instant preview
+        const thumbnailUrl = await theme.getCurrentThemeImage(true); // true = thumbnail
+        setThumbnailImageUrl(thumbnailUrl);
+        setBackgroundImageUrl(thumbnailUrl); // Show thumbnail first
+        
+        // Step 2: Load HD image in background
+        const hdUrl = await theme.getCurrentThemeImage(false); // false = HD image
+        
+        if (hdUrl !== thumbnailUrl) {
+          const hdImg = new Image();
+          hdImg.onload = () => {
+            console.log('🎨 HD image loaded, transitioning...');
+            setBackgroundImageUrl(hdUrl);
+            setIsLoadingHd(false);
+            setBackgroundLoaded(true);
+          };
+          hdImg.onerror = () => {
+            console.warn('❌ HD image failed, keeping thumbnail');
+            setIsLoadingHd(false);
+            setBackgroundLoaded(true);
+          };
+          hdImg.src = hdUrl;
+        } else {
+          setIsLoadingHd(false);
+          setBackgroundLoaded(true);
+        }
+      } else {
         setBackgroundLoaded(true);
-      };
-      img.onerror = () => {
-        setBackgroundLoaded(true); // Continue even if image fails to load
-      };
-      img.src = currentTheme.backgroundImage;
-    } else {
-      setBackgroundLoaded(true);
-    }
-  }, [currentTheme.backgroundImage]);
+      }
+    };
 
-  const backgroundStyle = currentTheme.backgroundImage
+    loadBackgroundImage();
+  }, [currentTheme.backgroundImage, theme.currentTheme]);
+
+  const backgroundStyle = backgroundImageUrl
     ? { 
-        backgroundImage: `url(${currentTheme.backgroundImage})`, 
+        backgroundImage: `url(${backgroundImageUrl})`, 
         backgroundSize: "cover", 
         backgroundPosition: "center",
         ...currentTheme.customBackgroundStyle
@@ -71,6 +98,14 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
         ...backgroundStyle,
       }}
     >
+      {/* Loading indicator for HD image */}
+      {isLoadingHd && (
+        <div className="absolute top-4 right-4 z-20 bg-black/50 text-white px-3 py-1 rounded-full text-sm flex items-center gap-2">
+          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+          <span>Loading HD...</span>
+        </div>
+      )}
+      
       {/* Overlay for better text readability */}
       <div className="absolute inset-0 bg-black/20" />
       

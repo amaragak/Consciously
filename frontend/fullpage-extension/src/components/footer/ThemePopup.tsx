@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { themes, themeCategories, ThemeType, useTheme } from '../../hooks/useTheme';
 import { useLightDarkMode } from '../../context/light-dark-context';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
@@ -7,11 +7,22 @@ import { Menu } from '../ui/menu';
 import NewThemesMenu from './new-themes-menu';
 import { Rocket, Leaf, Palette, Sparkles, Settings, LucideIcon } from 'lucide-react';
 import type { CategoryName } from '../../hooks/useTheme';
+import { S3ThemeService } from '../../services/S3ThemeService';
 
 
 function BackgroundImageMenu() {
   const [selectedCategory, setSelectedCategory] = useState<keyof typeof themeCategories>('space');
   const { currentTheme, changeTheme } = useTheme();
+
+  // Preload HD image on hover for instant selection
+  const handleThemeHover = (themeKey: ThemeType): void => {
+    const theme = themes[themeKey];
+    if (theme.s3Image?.hdUrl) {
+      const img = new Image();
+      img.src = theme.s3Image.hdUrl;
+      console.log(`🖼️ Preloading HD: ${theme.s3Image.hdUrl}`);
+    }
+  };
 
   return (
     <>
@@ -51,6 +62,7 @@ function BackgroundImageMenu() {
               <button
                 key={themeKey}
                 onClick={() => changeTheme(themeKey)}
+                onMouseEnter={() => handleThemeHover(themeKey)}
                 className={`relative group rounded-lg overflow-hidden transition-all duration-200 ${
                   isSelected ? 'ring-2 ring-blue-500 ring-offset-2' : 'hover:scale-105'
                 }`}
@@ -59,7 +71,7 @@ function BackgroundImageMenu() {
                 <div 
                   className="w-full h-20 bg-cover bg-center relative"
                   style={{
-                    backgroundImage: theme.backgroundImage ? `url(${theme.backgroundImage})` : undefined,
+                    backgroundImage: (theme.thumbnailImage || theme.backgroundImage) ? `url(${theme.thumbnailImage || theme.backgroundImage})` : undefined,
                     ...theme.customBackgroundStyle
                   }}
                 >
@@ -119,6 +131,7 @@ export default function ThemePopup(props: ThemePopupProps) {
   const isOpen = useAppSelector(state => state.page.activeMenu === 'theme');
   const { buttonRef } = props;
   const [activeCategory, setActiveCategory] = useState<keyof typeof themeCategories>('space');
+  const [thumbnailsPreloaded, setThumbnailsPreloaded] = useState<boolean>(false);
   const { textColor } = useLightDarkMode();
 
   // Map icon strings to emoji strings
@@ -171,6 +184,43 @@ export default function ThemePopup(props: ThemePopupProps) {
     };
     return categoryMap[key] || 'Space';
   };
+
+  // Preload thumbnails when theme menu opens
+  useEffect(() => {
+    if (isOpen && !thumbnailsPreloaded) {
+      const preloadThumbnails = async () => {
+        console.log('🖼️ Preloading thumbnails for theme menu...');
+        const preloadPromises: Promise<void>[] = [];
+        
+        // Preload thumbnails for all themes
+        Object.values(themeCategories).forEach(category => {
+          category.themes.forEach(themeKey => {
+            const theme = themes[themeKey];
+            if (theme.s3Image?.thumbnailUrl) {
+              const img = new Image();
+              img.onload = () => {
+                console.log(`✅ Preloaded: ${theme.s3Image?.thumbnailUrl}`);
+              };
+              img.onerror = () => {
+                console.warn(`❌ Failed: ${theme.s3Image?.thumbnailUrl}`);
+              };
+              img.src = theme.s3Image.thumbnailUrl;
+              preloadPromises.push(new Promise((resolve) => {
+                img.onload = resolve;
+                img.onerror = resolve;
+              }));
+            }
+          });
+        });
+        
+        await Promise.allSettled(preloadPromises);
+        setThumbnailsPreloaded(true);
+        console.log('🎨 Theme menu thumbnails ready!');
+      };
+
+      preloadThumbnails();
+    }
+  }, [isOpen, thumbnailsPreloaded]);
 
   if (!isOpen) return null;
 

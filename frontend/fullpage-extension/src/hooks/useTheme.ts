@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
+import { S3ThemeService, S3ThemeImage } from '../services/S3ThemeService';
 
-export type ThemeType = 'empty' | 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel' | 'beatific-rivermonk' | 'beatific-borealis' | 'beatific-holymountain' | 'beatific-divinepath' | 'beatific-galaxy' | 'misc-guid1' | 'misc-guid2' | 'misc-guid3' | 'misc-guid4' | 'misc-guid5' | 'misc-guid6' | 'misc-guid7' | 'misc-guid8' | 'misc-guid9' | 'misc-guid10' | 'misc-guid11' | 'misc-guid12' | 'misc-guid13' | 'misc-guid14' | 'misc-guid15' | 'misc-guid16' | 'misc-guid17' | 'misc-guid18' | 'misc-guid19' | 'misc-guid20' | 'aura-orange-circle' | 'aura-pink-red-circles' | 'aura-orange-yellow' | 'aura-blue-white' | 'aura-orange-yellow-dot' | 'aura-purple-blue' | 'aura-blue-green' | 'aura-purple-strands' | 'aura-green-blob' | 'aura-pink-white' | 'aura-yellow-circle' | 'aura-purple-circle' | 'aura-yellow-green' | 'aura-orange-blue' | 'aura-white-green' | 'aura-pink-drops' | 'aura-pink-circle' | 'aura-orange-drops' | 'aura-aura' | 'aura-aura2' | 'aura-aura3' | 'aura-aura4' | 'aura-aura5';
+export type ThemeType = 'empty' | 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'mountain-snow' | 'mountain-foggy' | 'mountain-clouds' | 'mountains-lake' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel' | 'beatific-rivermonk' | 'beatific-borealis' | 'beatific-holymountain' | 'beatific-divinepath' | 'beatific-galaxy' | 'misc-guid1' | 'misc-guid2' | 'misc-guid3' | 'misc-guid4' | 'misc-guid5' | 'misc-guid6' | 'misc-guid7' | 'misc-guid8' | 'misc-guid9' | 'misc-guid10' | 'misc-guid11' | 'misc-guid12' | 'misc-guid13' | 'misc-guid14' | 'misc-guid15' | 'misc-guid16' | 'misc-guid17' | 'misc-guid18' | 'misc-guid19' | 'misc-guid20' | 'aura-orange-circle' | 'aura-pink-red-circles' | 'aura-orange-yellow' | 'aura-blue-white' | 'aura-orange-yellow-dot' | 'aura-purple-blue' | 'aura-blue-green' | 'aura-purple-strands' | 'aura-green-blob' | 'aura-pink-white' | 'aura-yellow-circle' | 'aura-purple-circle' | 'aura-yellow-green' | 'aura-orange-blue' | 'aura-white-green' | 'aura-pink-drops' | 'aura-pink-circle' | 'aura-orange-drops' | 'aura-aura' | 'aura-aura2' | 'aura-aura3' | 'aura-aura4' | 'aura-aura5' | 'galaxy' | 'astroid-belt' | 'blackhole' | 'earth-1' | 'earth-surface' | 'gods-hand' | 'jupiter-eye' | 'mars-surface' | 'mars' | 'milky-way-1' | 'moon-surface' | 'neutron-star' | 'planet-galaxy' | 'proxima' | 'saturn' | 'space' | 'supernova' | 'venus' | 'voyager' | 'beach' | 'cherry-blossoms' | 'cliff-beach' | 'lake' | 'open-road' | 'snow-mountain' | 'waterfall' | 'waves' | 'deep-ocean' | 'foggy-mountain' | 'forest-waterfall' | 'landscape' | 'misty' | 'ocean-cliffs' | 'river' | 'rocky-beach' | 'scenic-view' | 'shore' | 'stream' | 'angel' | 'buddha-png' | 'cherry-blossom' | 'gates' | 'light-1' | 'light' | 'peaceful' | 'astronaut' | 'chatgpt-image' | 'valley' | 'aurora-portal' | 'blue-crystal' | 'cave' | 'crystal-cave' | 'crystal-valley' | 'enchanted-meditation' | 'enchanted' | 'fiery-tree' | 'glowing-beach' | 'glowing-palm' | 'glowing-rock' | 'glowing-stream' | 'golden-temple' | 'mystic-forest' | 'mystic-sky' | 'mystic-volcano' | 'raining-fire' | 'spacecraft' | 'illustration' | 'illustration-beach' | 'illustration-forest' | 'illustration-10' | 'illustration-11' | 'illustration-12' | 'illustration-2' | 'illustration-3' | 'illustration-4' | 'illustration-5' | 'illustration-6' | 'illustration-8' | 'illustration-9' | 'illustration-view' | 'illustration-ocean' | 'rays' | 'shooting-star';
 
 export interface ThemeConfig {
   name: string;
   displayName: string;
   backgroundImage?: string;
+  thumbnailImage?: string; // New field for thumbnail preview
   headerGradient: string;
   buttonGradient: string;
   accentColor: string;
@@ -13,9 +15,34 @@ export interface ThemeConfig {
   isTransparent?: boolean;
   category: 'hidden' | 'space' | 'nature' | 'spiritual' | 'illustration' | 'beatific' | 'misc' | 'aura';
   customBackgroundStyle?: React.CSSProperties;
+  s3Image?: S3ThemeImage; // S3 image data
 }
 
 const defaultTheme = 'beatific-rivermonk';
+
+// Helper function to create S3 theme configuration
+const createS3Theme = (
+  name: string, 
+  displayName: string, 
+  category: string, 
+  filename: string,
+  options: Partial<ThemeConfig> = {}
+): ThemeConfig => {
+  const s3Image = S3ThemeService.getThemeImageUrls(category, filename);
+  
+  return {
+    name,
+    displayName,
+    backgroundImage: s3Image.hdUrl, // HD image for background
+    thumbnailImage: s3Image.thumbnailUrl, // Thumbnail for UI preview
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: category as any,
+    s3Image,
+    ...options
+  };
+};
 
 export const themes: Record<ThemeType, ThemeConfig> = {
   empty: {
@@ -26,596 +53,160 @@ export const themes: Record<ThemeType, ThemeConfig> = {
     accentColor: 'gray',
     category: 'hidden'
   },
-  earth: {
-    name: 'earth',
-    displayName: 'Earth',
-    backgroundImage: '/themes/space/earth.png',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'space'
-  },
-  nebula: {
-    name: 'nebula',
-    displayName: 'Nebula',
-    backgroundImage: '/themes/space/nebula.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    isTransparent: true,
-    category: 'space'
-  },
-  moon: {
-    name: 'moon',
-    displayName: 'Moon',
-    backgroundImage: '/themes/space/moon.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'space'
-  },
-  sun: {
-    name: 'sun',
-    displayName: 'Sun',
-    backgroundImage: '/themes/space/sun.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'space'
-  },
-  oceansun: {
-    name: 'oceansun',
-    displayName: 'Ocean Sun',
-    backgroundImage: '/themes/nature/oceansun.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'nature'
-  },
-  foresthires: {
-    name: 'foresthires',
-    displayName: 'Forest',
-    backgroundImage: '/themes/nature/foresthires.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'nature'
-  },
-  mountains: {
-    name: 'mountains',
-    displayName: 'Mountains',
-    backgroundImage: '/themes/nature/Mountains.png',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'nature'
-  },
-  nightmountain: {
-    name: 'nightmountain',
-    displayName: 'Night Mountain',
-    backgroundImage: '/themes/nature/nightmountain.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'nature'
-  },
-  nightdesert: {
-    name: 'nightdesert',
-    displayName: 'Night Desert',
-    backgroundImage: '/themes/nature/nightdesert.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'nature'
-  },
-  sunsetbeach: {
-    name: 'sunsetbeach',
-    displayName: 'Sunset Beach',
-    backgroundImage: '/themes/nature/sunsetbeach.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'nature'
-  },
-  ayahuasca: {
-    name: 'ayahuasca',
-    displayName: 'Ayahuasca',
-    backgroundImage: '/themes/spiritual/ayahuasca.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'spiritual'
-  },
-  buddha: {
-    name: 'buddha',
-    displayName: 'Buddha',
-    backgroundImage: '/themes/spiritual/buddha.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'spiritual'
-  },
-  tibetan: {
-    name: 'tibetan',
-    displayName: 'Tibetan',
-    backgroundImage: '/themes/spiritual/tibetan.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'spiritual'
-  },
-  heaven: {
-    name: 'heaven',
-    displayName: 'Heaven',
-    backgroundImage: '/themes/spiritual/heaven.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'spiritual',
-    customBackgroundStyle: {
-      filter: 'brightness(0.7)'
-    }
-  },
-  'sistine-chapel': {
-    name: 'sistine-chapel',
-    displayName: 'Sistine Chapel',
-    backgroundImage: '/themes/spiritual/sistine-chapel.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'spiritual'
-  },
-  suncartoon: {
-    name: 'suncartoon',
-    displayName: 'Sun Cartoon',
-    backgroundImage: '/themes/illustration/suncartoon.png',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'illustration'
-  },
-  milkyway: {
-    name: 'milkyway',
-    displayName: 'Milky Way',
-    backgroundImage: '/themes/space/milkyway.jpg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'space'
-  },
-  'beatific-rivermonk': {
-    name: 'beatific-rivermonk',
-    displayName: 'River Monk',
-    backgroundImage: '/themes/beatific/rivermonk.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'beatific',
-    isDefault: true
-  },
-  'beatific-borealis': {
-    name: 'beatific-borealis',
-    displayName: 'Borealis',
-    backgroundImage: '/themes/beatific/borealis.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'beatific'
-  },
-  'beatific-holymountain': {
-    name: 'beatific-holymountain',
-    displayName: 'Holy Mountain',
-    backgroundImage: '/themes/beatific/holymountain.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'beatific'
-  },
-  'beatific-divinepath': {
-    name: 'beatific-divinepath',
-    displayName: 'Divine Path',
-    backgroundImage: '/themes/beatific/divinepath.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'beatific'
-  },
-  'beatific-galaxy': {
-    name: 'beatific-galaxy',
-    displayName: 'Galaxy',
-    backgroundImage: '/themes/beatific/galaxy.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'beatific'
-  },
-  'misc-guid1': {
-    name: 'misc-guid1',
-    displayName: 'Misc 1',
-    backgroundImage: '/themes/misc/91184cfe-8aa7-4310-9be8-be02261d73f0.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid2': {
-    name: 'misc-guid2',
-    displayName: 'Misc 2',
-    backgroundImage: '/themes/misc/06547a77-a041-4daf-a3a3-d6ef9ba20d09.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid3': {
-    name: 'misc-guid3',
-    displayName: 'Misc 3',
-    backgroundImage: '/themes/misc/f0a31413-4fb9-4c3d-a41a-824fdafe36b3.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid4': {
-    name: 'misc-guid4',
-    displayName: 'Misc 4',
-    backgroundImage: '/themes/misc/2b50c1b9-6c30-4d75-b2a8-1f7aa362d7fd.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid5': {
-    name: 'misc-guid5',
-    displayName: 'Misc 5',
-    backgroundImage: '/themes/misc/42a2c881-afc8-49bd-99bd-58b3da62dcb5.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid6': {
-    name: 'misc-guid6',
-    displayName: 'Misc 6',
-    backgroundImage: '/themes/misc/90150da8-0a33-4bf2-b933-512171514ab2.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid7': {
-    name: 'misc-guid7',
-    displayName: 'Misc 7',
-    backgroundImage: '/themes/misc/f1558d49-1c6f-4dec-9726-db5d44829c2c.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid8': {
-    name: 'misc-guid8',
-    displayName: 'Misc 8',
-    backgroundImage: '/themes/misc/8b442c63-6525-4108-a0a7-429ceed0bffa.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid9': {
-    name: 'misc-guid9',
-    displayName: 'Misc 9',
-    backgroundImage: '/themes/misc/9684d346-8592-4f2a-a634-e6da8d35eeee.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid10': {
-    name: 'misc-guid10',
-    displayName: 'Misc 10',
-    backgroundImage: '/themes/misc/eb6e2336-9a84-465a-8b8d-c3241c109c11.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid11': {
-    name: 'misc-guid11',
-    displayName: 'Misc 11',
-    backgroundImage: '/themes/misc/2eb7c9a3-61de-4dca-b503-06b5d0d9bb54.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid12': {
-    name: 'misc-guid12',
-    displayName: 'Misc 12',
-    backgroundImage: '/themes/misc/50a28a5b-4a88-468e-91a2-8ec0ed97a5ee.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid13': {
-    name: 'misc-guid13',
-    displayName: 'Misc 13',
-    backgroundImage: '/themes/misc/58bee624-5769-4f26-84b9-10807c84b246.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid14': {
-    name: 'misc-guid14',
-    displayName: 'Misc 14',
-    backgroundImage: '/themes/misc/45ea5c46-9bc0-4eaa-9e70-d4099ca892c7.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid15': {
-    name: 'misc-guid15',
-    displayName: 'Misc 15',
-    backgroundImage: '/themes/misc/6cd09f9b-4bf7-40f3-abb0-2d1c11990d5f.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid16': {
-    name: 'misc-guid16',
-    displayName: 'Misc 16',
-    backgroundImage: '/themes/misc/lotusmountain.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid17': {
-    name: 'misc-guid17',
-    displayName: 'Misc 17',
-    backgroundImage: '/themes/misc/fisherman.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid18': {
-    name: 'misc-guid18',
-    displayName: 'Misc 18',
-    backgroundImage: '/themes/misc/aitrees.png',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid19': {
-    name: 'misc-guid19',
-    displayName: 'Misc 19',
-    backgroundImage: '/themes/misc/aiblobs.png',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'misc-guid20': {
-    name: 'misc-guid20',
-    displayName: 'Misc 20',
-    backgroundImage: '/themes/misc/Mountains.png',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'misc'
-  },
-  'aura-orange-circle': {
-    name: 'aura-orange-circle',
-    displayName: 'Orange Circle',
-    backgroundImage: '/themes/auras/orangecircle.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-pink-red-circles': {
-    name: 'aura-pink-red-circles',
-    displayName: 'Pink Red Circles',
-    backgroundImage: '/themes/auras/pinkredcircles.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-orange-yellow': {
-    name: 'aura-orange-yellow',
-    displayName: 'Orange Yellow',
-    backgroundImage: '/themes/auras/orangecircle-yellow.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-blue-white': {
-    name: 'aura-blue-white',
-    displayName: 'Blue White',
-    backgroundImage: '/themes/auras/bluecircle-white.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-orange-yellow-dot': {
-    name: 'aura-orange-yellow-dot',
-    displayName: 'Orange Yellow Dot',
-    backgroundImage: '/themes/auras/orangecircle-yellowdot.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-purple-blue': {
-    name: 'aura-purple-blue',
-    displayName: 'Purple Blue',
-    backgroundImage: '/themes/auras/purplecircle-blue.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-blue-green': {
-    name: 'aura-blue-green',
-    displayName: 'Blue Green',
-    backgroundImage: '/themes/auras/bluecircle-green.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-purple-strands': {
-    name: 'aura-purple-strands',
-    displayName: 'Purple Strands',
-    backgroundImage: '/themes/auras/purplestrands.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-green-blob': {
-    name: 'aura-green-blob',
-    displayName: 'Green Blob',
-    backgroundImage: '/themes/auras/greenblob.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-pink-white': {
-    name: 'aura-pink-white',
-    displayName: 'Pink White',
-    backgroundImage: '/themes/auras/pinkcircle-white.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-yellow-circle': {
-    name: 'aura-yellow-circle',
-    displayName: 'Yellow Circle',
-    backgroundImage: '/themes/auras/yellowcircle.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-purple-circle': {
-    name: 'aura-purple-circle',
-    displayName: 'Purple Circle',
-    backgroundImage: '/themes/auras/purplecircle.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-yellow-green': {
-    name: 'aura-yellow-green',
-    displayName: 'Yellow Green',
-    backgroundImage: '/themes/auras/yellowcircle-green.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-orange-blue': {
-    name: 'aura-orange-blue',
-    displayName: 'Orange Blue',
-    backgroundImage: '/themes/auras/orangecircle-blue.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-white-green': {
-    name: 'aura-white-green',
-    displayName: 'White Green',
-    backgroundImage: '/themes/auras/whitecircle-green.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-pink-drops': {
-    name: 'aura-pink-drops',
-    displayName: 'Pink Drops',
-    backgroundImage: '/themes/auras/pinkdrops.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-pink-circle': {
-    name: 'aura-pink-circle',
-    displayName: 'Pink Circle',
-    backgroundImage: '/themes/auras/pinkcircle.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-orange-drops': {
-    name: 'aura-orange-drops',
-    displayName: 'Orange Drops',
-    backgroundImage: '/themes/auras/orangedrops.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-aura': {
-    name: 'aura-aura',
-    displayName: 'Aura',
-    backgroundImage: '/themes/auras/aura.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-aura2': {
-    name: 'aura-aura2',
-    displayName: 'Aura 2',
-    backgroundImage: '/themes/auras/aura2.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-aura3': {
-    name: 'aura-aura3',
-    displayName: 'Aura 3',
-    backgroundImage: '/themes/auras/aura3.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-aura4': {
-    name: 'aura-aura4',
-    displayName: 'Aura 4',
-    backgroundImage: '/themes/auras/aura4.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  },
-  'aura-aura5': {
-    name: 'aura-aura5',
-    displayName: 'Aura 5',
-    backgroundImage: '/themes/auras/aura5.jpeg',
-    headerGradient: 'from-black/40 to-black/20',
-    buttonGradient: 'from-gray-800 to-gray-700',
-    accentColor: 'gray',
-    category: 'aura'
-  }
+  earth: createS3Theme('earth', 'Earth', 'space', 'earth.png'),
+  nebula: createS3Theme('nebula', 'Nebula', 'space', 'nebula.jpg', { isTransparent: true }),
+  moon: createS3Theme('moon', 'Moon', 'space', 'moon.jpg'),
+  sun: createS3Theme('sun', 'Sun', 'space', 'sun.jpg'),
+  galaxy: createS3Theme('galaxy', 'Galaxy', 'space', 'Galaxy.png'),
+  'astroid-belt': createS3Theme('astroid-belt', 'Asteroid Belt', 'space', 'astroid belt.png'),
+  blackhole: createS3Theme('blackhole', 'Black Hole', 'space', 'blackhole.png'),
+  'earth-1': createS3Theme('earth-1', 'Earth 1', 'space', 'earth 1.png'),
+  'earth-surface': createS3Theme('earth-surface', 'Earth Surface', 'space', 'earth surface.png'),
+  'gods-hand': createS3Theme('gods-hand', 'Gods Hand', 'space', 'gods hand.png'),
+  'jupiter-eye': createS3Theme('jupiter-eye', 'Jupiter Eye', 'space', 'jupiter eye.png'),
+  'mars-surface': createS3Theme('mars-surface', 'Mars Surface', 'space', 'mars surface.png'),
+  mars: createS3Theme('mars', 'Mars', 'space', 'mars.png'),
+  'milky-way-1': createS3Theme('milky-way-1', 'Milky Way 1', 'space', 'milky way 1.png'),
+  'moon-surface': createS3Theme('moon-surface', 'Moon Surface', 'space', 'moon surface.png'),
+  'neutron-star': createS3Theme('neutron-star', 'Neutron Star', 'space', 'neutron star.png'),
+  'planet-galaxy': createS3Theme('planet-galaxy', 'Planet Galaxy', 'space', 'planet and galaxy.png'),
+  proxima: createS3Theme('proxima', 'Proxima', 'space', 'proxima.png'),
+  saturn: createS3Theme('saturn', 'Saturn', 'space', 'saturn.png'),
+  space: createS3Theme('space', 'Space', 'space', 'space.jpg'),
+  supernova: createS3Theme('supernova', 'Supernova', 'space', 'supernova.png'),
+  venus: createS3Theme('venus', 'Venus', 'space', 'venus.png'),
+  voyager: createS3Theme('voyager', 'Voyager', 'space', 'voyager.png'),
+  oceansun: createS3Theme('oceansun', 'Ocean Sun', 'nature', 'oceansun.jpg'),
+  foresthires: createS3Theme('foresthires', 'Forest', 'nature', 'foresthires.jpeg'),
+  mountains: createS3Theme('mountains', 'Mountains', 'nature', 'Mountains.png'),
+  'mountain-snow': createS3Theme('mountain-snow', 'Snow Mountain', 'nature', 'Snow mountain.png'),
+  'mountain-foggy': createS3Theme('mountain-foggy', 'Foggy Mountain', 'nature', 'foggy mountain.png'),
+  'mountain-clouds': createS3Theme('mountain-clouds', 'Mountain and Clouds', 'nature', 'mountain and clouds.png'),
+  'mountains-lake': createS3Theme('mountains-lake', 'Mountains and Lake', 'nature', 'mountains and lake.jpg'),
+  nightmountain: createS3Theme('nightmountain', 'Night Mountain', 'nature', 'nightmountain.jpg'),
+  nightdesert: createS3Theme('nightdesert', 'Night Desert', 'nature', 'nightdesert.jpg'),
+  sunsetbeach: createS3Theme('sunsetbeach', 'Sunset Beach', 'nature', 'sunsetbeach.jpg'),
+  beach: createS3Theme('beach', 'Beach', 'nature', 'Beach.png'),
+  'cherry-blossoms': createS3Theme('cherry-blossoms', 'Cherry Blossoms', 'nature', 'Cherry blossoms.png'),
+  'cliff-beach': createS3Theme('cliff-beach', 'Cliff and Beach', 'nature', 'Cliff and beach.png'),
+  lake: createS3Theme('lake', 'Lake', 'nature', 'Lake.png'),
+  'open-road': createS3Theme('open-road', 'Open Road', 'nature', 'Open road.png'),
+  'snow-mountain': createS3Theme('snow-mountain', 'Snow Mountain', 'nature', 'Snow mountain.png'),
+  waterfall: createS3Theme('waterfall', 'Waterfall', 'nature', 'Waterfall.png'),
+  waves: createS3Theme('waves', 'Waves', 'nature', 'Waves.png'),
+  'deep-ocean': createS3Theme('deep-ocean', 'Deep Ocean', 'nature', 'deep ocean.png'),
+  'foggy-mountain': createS3Theme('foggy-mountain', 'Foggy Mountain', 'nature', 'foggy mountain.png'),
+  'forest-waterfall': createS3Theme('forest-waterfall', 'Forest Waterfall', 'nature', 'forest waterfall.png'),
+  landscape: createS3Theme('landscape', 'Landscape', 'nature', 'landscape.png'),
+  misty: createS3Theme('misty', 'Misty', 'nature', 'misty.png'),
+  'ocean-cliffs': createS3Theme('ocean-cliffs', 'Ocean Cliffs', 'nature', 'ocean cliffs.png'),
+  river: createS3Theme('river', 'River', 'nature', 'river.png'),
+  'rocky-beach': createS3Theme('rocky-beach', 'Rocky Beach', 'nature', 'rocky beach.png'),
+  'scenic-view': createS3Theme('scenic-view', 'Scenic View', 'nature', 'scenic view.png'),
+  stream: createS3Theme('stream', 'Stream', 'nature', 'stream.png'),
+  shore: createS3Theme('shore', 'Shore', 'nature', 'shore.png'),
+  ayahuasca: createS3Theme('ayahuasca', 'Ayahuasca', 'spiritual', 'ayahuasca.jpg'),
+  buddha: createS3Theme('buddha', 'Buddha', 'spiritual', 'buddha.jpg'),
+  tibetan: createS3Theme('tibetan', 'Tibetan', 'spiritual', 'tibetan.jpeg'),
+  heaven: createS3Theme('heaven', 'Heaven', 'spiritual', 'heaven.jpg', {
+    customBackgroundStyle: { filter: 'brightness(0.7)' }
+  }),
+  'sistine-chapel': createS3Theme('sistine-chapel', 'Sistine Chapel', 'spiritual', 'sistine-chapel.jpg'),
+  angel: createS3Theme('angel', 'Angel', 'spiritual', 'angel.png'),
+  'buddha-png': createS3Theme('buddha-png', 'Buddha PNG', 'spiritual', 'buddha.png'),
+  'cherry-blossom': createS3Theme('cherry-blossom', 'Cherry Blossom', 'spiritual', 'cherry blossom.png'),
+  gates: createS3Theme('gates', 'Gates', 'spiritual', 'gates.png'),
+  'light-1': createS3Theme('light-1', 'Light 1', 'spiritual', 'light 1.png'),
+  light: createS3Theme('light', 'Light', 'spiritual', 'light.png'),
+  peaceful: createS3Theme('peaceful', 'Peaceful', 'spiritual', 'peaceful.png'),
+  suncartoon: createS3Theme('suncartoon', 'Sun Cartoon', 'illustration', 'suncartoon.png'),
+  illustration: createS3Theme('illustration', 'Illustration', 'illustration', 'Illustration.png'),
+  'illustration-beach': createS3Theme('illustration-beach', 'Beach', 'illustration', 'beach.jpg'),
+  'illustration-forest': createS3Theme('illustration-forest', 'Forest', 'illustration', 'forest.jpg'),
+  'illustration-10': createS3Theme('illustration-10', 'Illustration 10', 'illustration', 'illustration 10.png'),
+  'illustration-11': createS3Theme('illustration-11', 'Illustration 11', 'illustration', 'illustration 11.png'),
+  'illustration-12': createS3Theme('illustration-12', 'Illustration 12', 'illustration', 'illustration 12.png'),
+  'illustration-2': createS3Theme('illustration-2', 'Illustration 2', 'illustration', 'illustration 2.png'),
+  'illustration-3': createS3Theme('illustration-3', 'Illustration 3', 'illustration', 'illustration 3.png'),
+  'illustration-4': createS3Theme('illustration-4', 'Illustration 4', 'illustration', 'illustration 4.png'),
+  'illustration-5': createS3Theme('illustration-5', 'Illustration 5', 'illustration', 'illustration 5.png'),
+  'illustration-6': createS3Theme('illustration-6', 'Illustration 6', 'illustration', 'illustration 6.png'),
+  'illustration-8': createS3Theme('illustration-8', 'Illustration 8', 'illustration', 'illustration 8.png'),
+  'illustration-9': createS3Theme('illustration-9', 'Illustration 9', 'illustration', 'illustration 9.png'),
+  'illustration-view': createS3Theme('illustration-view', 'Illustration View', 'illustration', 'illustration view.png'),
+  'illustration-ocean': createS3Theme('illustration-ocean', 'Ocean', 'illustration', 'ocean.jpg'),
+  rays: createS3Theme('rays', 'Rays', 'illustration', 'rays.png'),
+  'shooting-star': createS3Theme('shooting-star', 'Shooting Star', 'illustration', 'shooting star.png'),
+  milkyway: createS3Theme('milkyway', 'Milky Way', 'space', 'milkyway.jpg'),
+  'beatific-rivermonk': createS3Theme('beatific-rivermonk', 'River Monk', 'beatific', 'rivermonk.jpeg', { isDefault: true }),
+  'beatific-borealis': createS3Theme('beatific-borealis', 'Borealis', 'beatific', 'borealis.jpeg'),
+  'beatific-holymountain': createS3Theme('beatific-holymountain', 'Holy Mountain', 'beatific', 'holymountain.jpeg'),
+  'beatific-divinepath': createS3Theme('beatific-divinepath', 'Divine Path', 'beatific', 'divinepath.jpeg'),
+  'beatific-galaxy': createS3Theme('beatific-galaxy', 'Galaxy', 'beatific', 'galaxy.jpeg'),
+  astronaut: createS3Theme('astronaut', 'Astronaut', 'beatific', 'Astronaut.png'),
+  'chatgpt-image': createS3Theme('chatgpt-image', 'ChatGPT Image', 'beatific', 'ChatGPT Image Jul 30, 2025, 01_23_17 PM.png'),
+  valley: createS3Theme('valley', 'The Valley', 'beatific', 'The valley.png'),
+  'aurora-portal': createS3Theme('aurora-portal', 'Aurora Portal', 'beatific', 'aurora portal.png'),
+  'blue-crystal': createS3Theme('blue-crystal', 'Blue Crystal', 'beatific', 'blue crystal.png'),
+  cave: createS3Theme('cave', 'Cave', 'beatific', 'cave.png'),
+  'crystal-cave': createS3Theme('crystal-cave', 'Crystal Cave', 'beatific', 'crystal cave.png'),
+  'crystal-valley': createS3Theme('crystal-valley', 'Crystal Valley', 'beatific', 'crystal valley.png'),
+  'enchanted-meditation': createS3Theme('enchanted-meditation', 'Enchanted Meditation', 'beatific', 'enchanted meditation.png'),
+  enchanted: createS3Theme('enchanted', 'Enchanted', 'beatific', 'enchanted.png'),
+  'fiery-tree': createS3Theme('fiery-tree', 'Fiery Tree', 'beatific', 'fiery tree.png'),
+  'glowing-beach': createS3Theme('glowing-beach', 'Glowing Beach', 'beatific', 'glowing beach.png'),
+  'glowing-palm': createS3Theme('glowing-palm', 'Glowing Palm', 'beatific', 'glowing palm.png'),
+  'glowing-rock': createS3Theme('glowing-rock', 'Glowing Rock', 'beatific', 'glowing rock.png'),
+  'glowing-stream': createS3Theme('glowing-stream', 'Glowing Stream', 'beatific', 'glowing stream.png'),
+  'golden-temple': createS3Theme('golden-temple', 'Golden Temple', 'beatific', 'golden temple.png'),
+  'mystic-forest': createS3Theme('mystic-forest', 'Mystic Forest', 'beatific', 'mystic forest.png'),
+  'mystic-sky': createS3Theme('mystic-sky', 'Mystic Sky', 'beatific', 'mystic sky.png'),
+  'mystic-volcano': createS3Theme('mystic-volcano', 'Mystic Volcano', 'beatific', 'mystic volcano.png'),
+  'raining-fire': createS3Theme('raining-fire', 'Raining Fire', 'beatific', 'raining fire.png'),
+  spacecraft: createS3Theme('spacecraft', 'Spacecraft', 'beatific', 'spacecraft.png'),
+  'misc-guid1': createS3Theme('misc-guid1', 'Misc 1', 'misc', '91184cfe-8aa7-4310-9be8-be02261d73f0.jpeg'),
+  'misc-guid2': createS3Theme('misc-guid2', 'Misc 2', 'misc', '06547a77-a041-4daf-a3a3-d6ef9ba20d09.jpeg'),
+  'misc-guid3': createS3Theme('misc-guid3', 'Misc 3', 'misc', 'f0a31413-4fb9-4c3d-a41a-824fdafe36b3.jpeg'),
+  'misc-guid4': createS3Theme('misc-guid4', 'Misc 4', 'misc', '2b50c1b9-6c30-4d75-b2a8-1f7aa362d7fd.jpeg'),
+  'misc-guid5': createS3Theme('misc-guid5', 'Misc 5', 'misc', '42a2c881-afc8-49bd-99bd-58b3da62dcb5.jpeg'),
+  'misc-guid6': createS3Theme('misc-guid6', 'Misc 6', 'misc', '90150da8-0a33-4bf2-b933-512171514ab2.jpeg'),
+  'misc-guid7': createS3Theme('misc-guid7', 'Misc 7', 'misc', 'f1558d49-1c6f-4dec-9726-db5d44829c2c.jpeg'),
+  'misc-guid8': createS3Theme('misc-guid8', 'Misc 8', 'misc', '8b442c63-6525-4108-a0a7-429ceed0bffa.jpeg'),
+  'misc-guid9': createS3Theme('misc-guid9', 'Misc 9', 'misc', '9684d346-8592-4f2a-a634-e6da8d35eeee.jpeg'),
+  'misc-guid10': createS3Theme('misc-guid10', 'Misc 10', 'misc', 'eb6e2336-9a84-465a-8b8d-c3241c109c11.jpeg'),
+  'misc-guid11': createS3Theme('misc-guid11', 'Misc 11', 'misc', '2eb7c9a3-61de-4dca-b503-06b5d0d9bb54.jpeg'),
+  'misc-guid12': createS3Theme('misc-guid12', 'Misc 12', 'misc', '50a28a5b-4a88-468e-91a2-8ec0ed97a5ee.jpeg'),
+  'misc-guid13': createS3Theme('misc-guid13', 'Misc 13', 'misc', '58bee624-5769-4f26-84b9-10807c84b246.jpeg'),
+  'misc-guid14': createS3Theme('misc-guid14', 'Misc 14', 'misc', '45ea5c46-9bc0-4eaa-9e70-d4099ca892c7.jpeg'),
+  'misc-guid15': createS3Theme('misc-guid15', 'Misc 15', 'misc', '6cd09f9b-4bf7-40f3-abb0-2d1c11990d5f.jpeg'),
+  'misc-guid16': createS3Theme('misc-guid16', 'Misc 16', 'misc', 'lotusmountain.jpeg'),
+  'misc-guid17': createS3Theme('misc-guid17', 'Misc 17', 'misc', 'fisherman.jpeg'),
+  'misc-guid18': createS3Theme('misc-guid18', 'Misc 18', 'misc', 'aitrees.png'),
+  'misc-guid19': createS3Theme('misc-guid19', 'Misc 19', 'misc', 'aiblobs.png'),
+  'misc-guid20': createS3Theme('misc-guid20', 'Misc 20', 'misc', 'Mountains.png'),
+  'aura-orange-circle': createS3Theme('aura-orange-circle', 'Orange Circle', 'auras', 'orangecircle.jpeg'),
+  'aura-pink-red-circles': createS3Theme('aura-pink-red-circles', 'Pink Red Circles', 'auras', 'pinkredcircles.jpeg'),
+  'aura-orange-yellow': createS3Theme('aura-orange-yellow', 'Orange Yellow', 'auras', 'orangecircle-yellow.jpeg'),
+  'aura-blue-white': createS3Theme('aura-blue-white', 'Blue White', 'auras', 'bluecircle-white.jpeg'),
+  'aura-orange-yellow-dot': createS3Theme('aura-orange-yellow-dot', 'Orange Yellow Dot', 'auras', 'orangecircle-yellowdot.jpeg'),
+  'aura-purple-blue': createS3Theme('aura-purple-blue', 'Purple Blue', 'auras', 'purplecircle-blue.jpeg'),
+  'aura-blue-green': createS3Theme('aura-blue-green', 'Blue Green', 'auras', 'bluecircle-green.jpeg'),
+  'aura-purple-strands': createS3Theme('aura-purple-strands', 'Purple Strands', 'auras', 'purplestrands.jpeg'),
+  'aura-green-blob': createS3Theme('aura-green-blob', 'Green Blob', 'auras', 'greenblob.jpeg'),
+  'aura-pink-white': createS3Theme('aura-pink-white', 'Pink White', 'auras', 'pinkcircle-white.jpeg'),
+  'aura-yellow-circle': createS3Theme('aura-yellow-circle', 'Yellow Circle', 'auras', 'yellowcircle.jpeg'),
+  'aura-purple-circle': createS3Theme('aura-purple-circle', 'Purple Circle', 'auras', 'purplecircle.jpeg'),
+  'aura-yellow-green': createS3Theme('aura-yellow-green', 'Yellow Green', 'auras', 'yellowcircle-green.jpeg'),
+  'aura-orange-blue': createS3Theme('aura-orange-blue', 'Orange Blue', 'auras', 'orangecircle-blue.jpeg'),
+  'aura-white-green': createS3Theme('aura-white-green', 'White Green', 'auras', 'whitecircle-green.jpeg'),
+  'aura-pink-drops': createS3Theme('aura-pink-drops', 'Pink Drops', 'auras', 'pinkdrops.jpeg'),
+  'aura-pink-circle': createS3Theme('aura-pink-circle', 'Pink Circle', 'auras', 'pinkcircle.jpeg'),
+  'aura-orange-drops': createS3Theme('aura-orange-drops', 'Orange Drops', 'auras', 'orangedrops.jpeg'),
+  'aura-aura': createS3Theme('aura-aura', 'Aura', 'auras', 'aura.jpeg'),
+  'aura-aura2': createS3Theme('aura-aura2', 'Aura 2', 'auras', 'aura2.jpeg'),
+  'aura-aura3': createS3Theme('aura-aura3', 'Aura 3', 'auras', 'aura3.jpeg'),
+  'aura-aura4': createS3Theme('aura-aura4', 'Aura 4', 'auras', 'aura4.jpeg'),
+  'aura-aura5': createS3Theme('aura-aura5', 'Aura 5', 'auras', 'aura5.jpeg')
 };
 
 // Theme categories
@@ -623,27 +214,27 @@ export const themeCategories = {
   space: {
     name: 'Space',
     icon: '🌌',
-    themes: ['earth', 'nebula', 'milkyway', 'moon', 'sun'] as ThemeType[]
+    themes: ['earth', 'nebula', 'milkyway', 'moon', 'sun', 'galaxy', 'astroid-belt', 'blackhole', 'earth-1', 'earth-surface', 'gods-hand', 'jupiter-eye', 'mars-surface', 'mars', 'milky-way-1', 'moon-surface', 'neutron-star', 'planet-galaxy', 'proxima', 'saturn', 'space', 'supernova', 'venus', 'voyager'] as ThemeType[]
   },
   nature: {
     name: 'Nature',
     icon: '🌿',
-    themes: ['oceansun', 'foresthires', 'mountains', 'nightmountain', 'nightdesert', 'sunsetbeach'] as ThemeType[]
+    themes: ['oceansun', 'foresthires', 'mountains', 'mountain-snow', 'mountain-foggy', 'mountain-clouds', 'mountains-lake', 'nightmountain', 'nightdesert', 'sunsetbeach', 'beach', 'cherry-blossoms', 'cliff-beach', 'lake', 'open-road', 'snow-mountain', 'waterfall', 'waves', 'deep-ocean', 'foggy-mountain', 'forest-waterfall', 'landscape', 'misty', 'ocean-cliffs', 'river', 'rocky-beach', 'scenic-view', 'shore', 'stream'] as ThemeType[]
   },
   spiritual: {
     name: 'Spiritual',
     icon: '✨',
-    themes: ['ayahuasca', 'buddha', 'tibetan', 'heaven', 'sistine-chapel'] as ThemeType[]
+    themes: ['ayahuasca', 'buddha', 'tibetan', 'heaven', 'sistine-chapel', 'angel', 'buddha-png', 'cherry-blossom', 'gates', 'light-1', 'light', 'peaceful'] as ThemeType[]
   },
   illustration: {
     name: 'Illustrations',
     icon: '🎨',
-    themes: ['suncartoon'] as ThemeType[]
+    themes: ['suncartoon', 'illustration', 'illustration-beach', 'illustration-forest', 'illustration-10', 'illustration-11', 'illustration-12', 'illustration-2', 'illustration-3', 'illustration-4', 'illustration-5', 'illustration-6', 'illustration-8', 'illustration-9', 'illustration-view', 'illustration-ocean', 'rays', 'shooting-star'] as ThemeType[]
   },
   beatific: {
     name: 'Beatific',
     icon: '🕊️',
-    themes: ['beatific-rivermonk', 'beatific-borealis', 'beatific-holymountain', 'beatific-divinepath', 'beatific-galaxy'] as ThemeType[]
+    themes: ['beatific-rivermonk', 'beatific-borealis', 'beatific-holymountain', 'beatific-divinepath', 'beatific-galaxy', 'astronaut', 'chatgpt-image', 'valley', 'aurora-portal', 'blue-crystal', 'cave', 'crystal-cave', 'crystal-valley', 'enchanted-meditation', 'enchanted', 'fiery-tree', 'glowing-beach', 'glowing-palm', 'glowing-rock', 'glowing-stream', 'golden-temple', 'mystic-forest', 'mystic-sky', 'mystic-volcano', 'raining-fire', 'spacecraft'] as ThemeType[]
   },
   misc: {
     name: 'Misc',
@@ -743,11 +334,45 @@ export const useTheme = () => {
     return colorMap[theme.accentColor as keyof typeof colorMap]?.[colorType] || colorMap.indigo[colorType];
   }, [getCurrentTheme]);
 
+  // Function to get theme image with fallback
+  const getThemeImage = useCallback(async (themeName: ThemeType, useThumbnail = false): Promise<string> => {
+    const theme = themes[themeName];
+    if (!theme) return '';
+
+    // If theme has S3 image data, try S3 first
+    if (theme.s3Image) {
+      const s3Url = useThumbnail ? theme.s3Image.thumbnailUrl : theme.s3Image.hdUrl;
+      
+      try {
+        const exists = await S3ThemeService.checkImageExists(s3Url);
+        if (exists) {
+          return s3Url;
+        }
+      } catch (error) {
+        console.warn(`Failed to check S3 image: ${s3Url}`, error);
+      }
+    }
+
+    // Fallback to local image
+    if (useThumbnail && theme.thumbnailImage) {
+      return theme.thumbnailImage;
+    }
+    
+    return theme.backgroundImage || '';
+  }, [themes]);
+
+  // Function to get current theme image with fallback
+  const getCurrentThemeImage = useCallback(async (useThumbnail = false): Promise<string> => {
+    return getThemeImage(currentTheme, useThumbnail);
+  }, [currentTheme, getThemeImage]);
+
   return {
     currentTheme,
     changeTheme,
     getCurrentTheme,
     getThemeColor,
+    getThemeImage,
+    getCurrentThemeImage,
     themes
   };
 }; 

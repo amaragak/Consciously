@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Rocket, 
   Leaf, 
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useLightDarkMode } from '../../context/light-dark-context';
 import { themes, themeCategories, CategoryName, useTheme } from '../../hooks/useTheme';
+import { S3ThemeService } from '../../services/S3ThemeService';
 
 interface Category {
   name: CategoryName;
@@ -42,8 +43,9 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
   const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
   const [isDark, setIsDark] = useState<boolean>(true);
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const [thumbnailsPreloaded, setThumbnailsPreloaded] = useState<boolean>(false);
   const { textColor } = useLightDarkMode();
-  const { currentTheme, changeTheme } = useTheme();
+  const { currentTheme, changeTheme, getThemeImage } = useTheme();
   
   // Use external activeCategory if provided, otherwise use internal state
   const activeCategory = externalActiveCategory || internalActiveCategory;
@@ -67,20 +69,77 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
     
     if (!categoryKey) return [];
     
-    return themeCategories[categoryKey as keyof typeof themeCategories].themes.map(themeKey => {
+    const themesList = themeCategories[categoryKey as keyof typeof themeCategories].themes.map(themeKey => {
       const theme = themes[themeKey];
+      console.log(`🎨 Theme ${themeKey}:`, {
+        displayName: theme.displayName,
+        thumbnailImage: theme.thumbnailImage,
+        backgroundImage: theme.backgroundImage,
+        s3Image: theme.s3Image
+      });
+      
       return {
         name: theme.displayName,
         color: 'from-gray-400 to-gray-600',
         icon: Rocket,
         themeKey: themeKey,
-        backgroundImage: theme.backgroundImage,
+        backgroundImage: theme.thumbnailImage || theme.backgroundImage, // Use thumbnail for preview
         customBackgroundStyle: theme.customBackgroundStyle
       };
     });
+    
+    console.log(`📋 Found ${themesList.length} themes for category: ${categoryName}`);
+    return themesList;
   };
 
   const currentThemes = getThemesForCategory(activeCategory);
+
+  // Preload all thumbnails when component mounts
+  useEffect(() => {
+    const preloadThumbnails = async () => {
+      if (thumbnailsPreloaded) return;
+      
+      console.log('🖼️ Preloading all theme thumbnails...');
+      const preloadPromises: Promise<void>[] = [];
+      
+      // Get all themes from all categories
+      Object.values(themeCategories).forEach(category => {
+        category.themes.forEach(themeKey => {
+          const theme = themes[themeKey];
+          if (theme.s3Image?.thumbnailUrl) {
+            const img = new Image();
+            img.onload = () => {
+              console.log(`✅ Preloaded thumbnail: ${theme.s3Image?.thumbnailUrl}`);
+            };
+            img.onerror = () => {
+              console.warn(`❌ Failed to preload thumbnail: ${theme.s3Image?.thumbnailUrl}`);
+            };
+            img.src = theme.s3Image.thumbnailUrl;
+            preloadPromises.push(new Promise((resolve) => {
+              img.onload = resolve;
+              img.onerror = resolve; // Continue even if some fail
+            }));
+          }
+        });
+      });
+      
+      await Promise.allSettled(preloadPromises);
+      setThumbnailsPreloaded(true);
+      console.log('🎨 All thumbnails preloaded!');
+    };
+
+    preloadThumbnails();
+  }, [thumbnailsPreloaded]);
+
+  // Preload HD image on hover for instant selection
+  const handleThemeHover = (themeKey: string): void => {
+    const theme = themes[themeKey];
+    if (theme.s3Image?.hdUrl) {
+      const img = new Image();
+      img.src = theme.s3Image.hdUrl;
+      console.log(`🖼️ Preloading HD: ${theme.s3Image.hdUrl}`);
+    }
+  };
 
   const handleThemeSelect = (themeKey: string): void => {
     setSelectedTheme(selectedTheme === themeKey ? null : themeKey);
@@ -144,6 +203,7 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
                 }`}
                 style={{ aspectRatio: '1.2/1', minHeight: '80px' }}
                 onClick={() => handleThemeSelect(theme.themeKey)}
+                onMouseEnter={() => handleThemeHover(theme.themeKey)}
               >
                 {/* Background Preview */}
                 <div 
