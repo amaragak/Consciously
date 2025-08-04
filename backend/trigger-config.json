@@ -1,0 +1,19 @@
+{
+  "LambdaFunctionConfigurations": [
+    {
+      "Id": "thumbnail-trigger",
+      "LambdaFunctionArn": "arn:aws:lambda:eu-west-1:281156594770:function:thumbnail-generator",
+      "Events": ["s3:ObjectCreated:*"],
+      "Filter": {
+        "Key": {
+          "FilterRules": [
+            {
+              "Name": "prefix",
+              "Value": "themes/"
+            }
+          ]
+        }
+      }
+    }
+  ]
+} 
