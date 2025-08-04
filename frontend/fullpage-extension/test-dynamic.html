@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Theme Test</title>
+</head>
+<body>
+    <h1>Dynamic Theme Loading Test</h1>
+    <p>Check the browser console for dynamic theme loading logs.</p>
+    <script type="module">
+        // Test the API directly
+        console.log('🧪 Testing dynamic theme loading...');
+        
+        const API_URL = 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod';
+        
+        async function testDynamicThemes() {
+            try {
+                console.log('🔍 Testing API call...');
+                const response = await fetch(`${API_URL}/theme-discovery?category=space`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('✅ API Response:', data);
+                console.log(`📊 Found ${data.total} themes for space category`);
+                console.log('🎨 Theme names:', data.themes.map(t => t.name));
+                
+            } catch (error) {
+                console.error('❌ API test failed:', error);
+            }
+        }
+        
+        testDynamicThemes();
+    </script>
+</body>
+</html> 

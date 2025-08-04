@@ -2,6 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigateway from 'aws-cdk-lib/aws-apigateway';
 import * as iam from 'aws-cdk-lib/aws-iam';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
 import * as path from 'path';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -345,6 +346,32 @@ export class BackendStack extends cdk.Stack {
       addCorsOptions,
       breaksTable,
     });
+
+    // Theme Discovery Lambda Function
+    const themeDiscoveryLambda = new lambdaNodejs.NodejsFunction(this, `ThemeDiscoveryHandler${environment}`, {
+      entry: path.join(__dirname, '../lambda/theme-discovery/index.ts'),
+      handler: 'handler',
+      runtime: lambda.Runtime.NODEJS_18_X,
+      environment: {
+        BUCKET_NAME: mediaBucket.bucketName,
+      },
+      role: lambdaRole,
+      timeout: cdk.Duration.seconds(30),
+      memorySize: 512,
+    });
+
+    // Grant S3 list permissions to theme discovery
+    mediaBucket.grantRead(themeDiscoveryLambda);
+
+    // Add theme discovery endpoint to API Gateway
+    const themeDiscoveryResource = api.root.addResource('theme-discovery');
+    addCorsOptions(themeDiscoveryResource);
+    
+    themeDiscoveryResource.addMethod('GET', new apigateway.LambdaIntegration(themeDiscoveryLambda), {
+      authorizationType: apigateway.AuthorizationType.NONE,
+    });
+
+
 
     new cdk.CfnOutput(this, `${appName}UserPoolId${environment}`, {
       value: userPool.userPoolId,

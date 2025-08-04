@@ -1,17 +1,24 @@
 FROM public.ecr.aws/lambda/nodejs:18
 
-# Install zip for packaging
+# Set working directory
+WORKDIR /opt
+
+# Install zip
 RUN yum install -y zip
 
-WORKDIR /app
+# Copy package files
+COPY package*.json ./
 
-COPY package.json tsconfig.json index.ts ./
-
-# Install all dependencies including dev dependencies for TypeScript compilation
+# Install dependencies
 RUN npm install
-RUN npx tsc
 
-# Create the deployment package with Linux dependencies
-RUN zip -r lambda.zip dist node_modules
+# Copy source code
+COPY . .
 
-CMD [ "dist/index.handler" ] 
+# Build the TypeScript code
+RUN npm run build
+
+# Create the deployment package
+RUN zip -r lambda.zip dist/ node_modules/
+
+# The zip file will be available at /opt/lambda.zip 

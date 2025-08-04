@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { S3ThemeService, S3ThemeImage } from '../services/S3ThemeService';
+import { ThemeDiscoveryService, ThemeInfo } from '../services/ThemeDiscoveryService';
 
-export type ThemeType = 'empty' | 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountains' | 'mountain-snow' | 'mountain-foggy' | 'mountain-clouds' | 'mountains-lake' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel' | 'beatific-rivermonk' | 'beatific-borealis' | 'beatific-holymountain' | 'beatific-divinepath' | 'beatific-galaxy' | 'misc-guid1' | 'misc-guid2' | 'misc-guid3' | 'misc-guid4' | 'misc-guid5' | 'misc-guid6' | 'misc-guid7' | 'misc-guid8' | 'misc-guid9' | 'misc-guid10' | 'misc-guid11' | 'misc-guid12' | 'misc-guid13' | 'misc-guid14' | 'misc-guid15' | 'misc-guid16' | 'misc-guid17' | 'misc-guid18' | 'misc-guid19' | 'misc-guid20' | 'aura-orange-circle' | 'aura-pink-red-circles' | 'aura-orange-yellow' | 'aura-blue-white' | 'aura-orange-yellow-dot' | 'aura-purple-blue' | 'aura-blue-green' | 'aura-purple-strands' | 'aura-green-blob' | 'aura-pink-white' | 'aura-yellow-circle' | 'aura-purple-circle' | 'aura-yellow-green' | 'aura-orange-blue' | 'aura-white-green' | 'aura-pink-drops' | 'aura-pink-circle' | 'aura-orange-drops' | 'aura-aura' | 'aura-aura2' | 'aura-aura3' | 'aura-aura4' | 'aura-aura5' | 'galaxy' | 'astroid-belt' | 'blackhole' | 'earth-1' | 'earth-surface' | 'gods-hand' | 'jupiter-eye' | 'mars-surface' | 'mars' | 'milky-way-1' | 'moon-surface' | 'neutron-star' | 'planet-galaxy' | 'proxima' | 'saturn' | 'space' | 'supernova' | 'venus' | 'voyager' | 'beach' | 'cherry-blossoms' | 'cliff-beach' | 'lake' | 'open-road' | 'snow-mountain' | 'waterfall' | 'waves' | 'deep-ocean' | 'foggy-mountain' | 'forest-waterfall' | 'landscape' | 'misty' | 'ocean-cliffs' | 'river' | 'rocky-beach' | 'scenic-view' | 'shore' | 'stream' | 'angel' | 'buddha-png' | 'cherry-blossom' | 'gates' | 'light-1' | 'light' | 'peaceful' | 'astronaut' | 'chatgpt-image' | 'valley' | 'aurora-portal' | 'blue-crystal' | 'cave' | 'crystal-cave' | 'crystal-valley' | 'enchanted-meditation' | 'enchanted' | 'fiery-tree' | 'glowing-beach' | 'glowing-palm' | 'glowing-rock' | 'glowing-stream' | 'golden-temple' | 'mystic-forest' | 'mystic-sky' | 'mystic-volcano' | 'raining-fire' | 'spacecraft' | 'illustration' | 'illustration-beach' | 'illustration-forest' | 'illustration-10' | 'illustration-11' | 'illustration-12' | 'illustration-2' | 'illustration-3' | 'illustration-4' | 'illustration-5' | 'illustration-6' | 'illustration-8' | 'illustration-9' | 'illustration-view' | 'illustration-ocean' | 'rays' | 'shooting-star';
+export type ThemeType = 'empty' | 'earth' | 'nebula' | 'oceansun' | 'foresthires' | 'mountain-snow' | 'mountain-foggy' | 'mountain-clouds' | 'mountains-lake' | 'nightmountain' | 'nightdesert' | 'ayahuasca' | 'buddha' | 'tibetan' | 'suncartoon' | 'milkyway' | 'sunsetbeach' | 'moon' | 'sun' | 'heaven' | 'sistine-chapel' | 'beatific-rivermonk' | 'beatific-borealis' | 'beatific-holymountain' | 'beatific-divinepath' | 'beatific-galaxy' | 'misc-guid1' | 'misc-guid2' | 'misc-guid3' | 'misc-guid4' | 'misc-guid5' | 'misc-guid6' | 'misc-guid7' | 'misc-guid8' | 'misc-guid9' | 'misc-guid10' | 'misc-guid11' | 'misc-guid12' | 'misc-guid13' | 'misc-guid14' | 'misc-guid15' | 'misc-guid16' | 'misc-guid17' | 'misc-guid18' | 'misc-guid19' | 'aura-orange-circle' | 'aura-pink-red-circles' | 'aura-orange-yellow' | 'aura-blue-white' | 'aura-orange-yellow-dot' | 'aura-purple-blue' | 'aura-blue-green' | 'aura-purple-strands' | 'aura-green-blob' | 'aura-pink-white' | 'aura-yellow-circle' | 'aura-purple-circle' | 'aura-yellow-green' | 'aura-orange-blue' | 'aura-white-green' | 'aura-pink-drops' | 'aura-pink-circle' | 'aura-orange-drops' | 'aura-aura' | 'aura-aura2' | 'aura-aura3' | 'aura-aura4' | 'aura-aura5' | 'galaxy' | 'astroid-belt' | 'blackhole' | 'earth-1' | 'earth-surface' | 'gods-hand' | 'jupiter-eye' | 'mars-surface' | 'mars' | 'milky-way-1' | 'moon-surface' | 'neutron-star' | 'planet-galaxy' | 'proxima' | 'saturn' | 'space' | 'supernova' | 'venus' | 'voyager' | 'beach' | 'cherry-blossoms' | 'cliff-beach' | 'lake' | 'open-road' | 'snow-mountain' | 'waterfall' | 'waves' | 'deep-ocean' | 'foggy-mountain' | 'forest-waterfall' | 'landscape' | 'misty' | 'ocean-cliffs' | 'river' | 'rocky-beach' | 'scenic-view' | 'shore' | 'stream' | 'angel' | 'buddha-png' | 'cherry-blossom' | 'gates' | 'light-1' | 'light' | 'peaceful' | 'astronaut' | 'chatgpt-image' | 'valley' | 'aurora-portal' | 'blue-crystal' | 'cave' | 'crystal-cave' | 'crystal-valley' | 'enchanted-meditation' | 'enchanted' | 'fiery-tree' | 'glowing-beach' | 'glowing-palm' | 'glowing-rock' | 'glowing-stream' | 'golden-temple' | 'mystic-forest' | 'mystic-sky' | 'mystic-volcano' | 'raining-fire' | 'spacecraft' | 'illustration' | 'illustration-beach' | 'illustration-forest' | 'illustration-10' | 'illustration-11' | 'illustration-12' | 'illustration-2' | 'illustration-3' | 'illustration-4' | 'illustration-5' | 'illustration-6' | 'illustration-8' | 'illustration-9' | 'illustration-view' | 'illustration-ocean' | 'rays' | 'shooting-star' | 'spark1' | 'spark3' | 'chatgpt-image-jul-21-2025-12-09-52-pm' | 'chatgpt-image-jun-25-2025-06-04-22-pm' | 'test-earth' | 'test1' | 'aura' | 'aura2' | 'aura3' | 'aura4' | 'aura5' | 'bluecircle-green' | 'bluecircle-white' | 'greenblob' | 'orangecircle-blue' | 'orangecircle-yellow' | 'orangecircle-yellowdot' | 'orangecircle' | 'orangedrops' | 'pinkcircle-white' | 'pinkcircle' | 'pinkdrops' | 'pinkredcircles' | 'purplecircle-blue' | 'purplecircle' | 'purplestrands' | 'whitecircle-green' | 'yellowcircle-green' | 'yellowcircle';
 
 export interface ThemeConfig {
   name: string;
@@ -19,6 +20,26 @@ export interface ThemeConfig {
 }
 
 const defaultTheme = 'beatific-rivermonk';
+
+// Helper function to convert ThemeInfo to ThemeConfig
+const convertThemeInfoToConfig = (themeInfo: ThemeInfo): ThemeConfig => {
+  return {
+    name: themeInfo.name,
+    displayName: themeInfo.displayName,
+    backgroundImage: themeInfo.hdUrl,
+    thumbnailImage: themeInfo.thumbnailUrl,
+    headerGradient: 'from-black/40 to-black/20',
+    buttonGradient: 'from-gray-800 to-gray-700',
+    accentColor: 'gray',
+    category: themeInfo.category as any,
+    s3Image: {
+      thumbnailUrl: themeInfo.thumbnailUrl || '',
+      hdUrl: themeInfo.hdUrl || '',
+      name: themeInfo.name,
+      category: themeInfo.category
+    }
+  };
+};
 
 // Helper function to create S3 theme configuration
 const createS3Theme = (
@@ -60,6 +81,7 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   galaxy: createS3Theme('galaxy', 'Galaxy', 'space', 'Galaxy.png'),
   'astroid-belt': createS3Theme('astroid-belt', 'Asteroid Belt', 'space', 'astroid belt.png'),
   blackhole: createS3Theme('blackhole', 'Black Hole', 'space', 'blackhole.png'),
+  bomb: createS3Theme('bomb', 'Bomb', 'space', 'bomb.png'),
   'earth-1': createS3Theme('earth-1', 'Earth 1', 'space', 'earth 1.png'),
   'earth-surface': createS3Theme('earth-surface', 'Earth Surface', 'space', 'earth surface.png'),
   'gods-hand': createS3Theme('gods-hand', 'Gods Hand', 'space', 'gods hand.png'),
@@ -76,9 +98,15 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   supernova: createS3Theme('supernova', 'Supernova', 'space', 'supernova.png'),
   venus: createS3Theme('venus', 'Venus', 'space', 'venus.png'),
   voyager: createS3Theme('voyager', 'Voyager', 'space', 'voyager.png'),
+  spark1: createS3Theme('spark1', 'Spark1', 'space', 'Spark1.png'),
+  spark3: createS3Theme('spark3', 'Spark3', 'space', 'Spark3.png'),
+  'chatgpt-image-jul-21-2025-12-09-52-pm': createS3Theme('chatgpt-image-jul-21-2025-12-09-52-pm', 'ChatGPT Image Jul 21, 2025, 12_09_52 PM', 'space', 'ChatGPT Image Jul 21, 2025, 12_09_52 PM.png'),
+  'chatgpt-image-jun-25-2025-06-04-22-pm': createS3Theme('chatgpt-image-jun-25-2025-06-04-22-pm', 'ChatGPT Image Jun 25, 2025, 06_04_22 PM', 'space', 'ChatGPT Image Jun 25, 2025, 06_04_22 PM.png'),
+  'test-earth': createS3Theme('test-earth', 'Test Earth', 'space', 'test-earth.png'),
+  test1: createS3Theme('test1', 'Test1', 'space', 'test1.png'),
   oceansun: createS3Theme('oceansun', 'Ocean Sun', 'nature', 'oceansun.jpg'),
   foresthires: createS3Theme('foresthires', 'Forest', 'nature', 'foresthires.jpeg'),
-  mountains: createS3Theme('mountains', 'Mountains', 'nature', 'Mountains.png'),
+  // Removed Mountains.png - not found in S3
   'mountain-snow': createS3Theme('mountain-snow', 'Snow Mountain', 'nature', 'Snow mountain.png'),
   'mountain-foggy': createS3Theme('mountain-foggy', 'Foggy Mountain', 'nature', 'foggy mountain.png'),
   'mountain-clouds': createS3Theme('mountain-clouds', 'Mountain and Clouds', 'nature', 'mountain and clouds.png'),
@@ -183,7 +211,7 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   'misc-guid17': createS3Theme('misc-guid17', 'Misc 17', 'misc', 'fisherman.jpeg'),
   'misc-guid18': createS3Theme('misc-guid18', 'Misc 18', 'misc', 'aitrees.png'),
   'misc-guid19': createS3Theme('misc-guid19', 'Misc 19', 'misc', 'aiblobs.png'),
-  'misc-guid20': createS3Theme('misc-guid20', 'Misc 20', 'misc', 'Mountains.png'),
+  // Removed misc-guid20 - Mountains.png not found in S3
   'aura-orange-circle': createS3Theme('aura-orange-circle', 'Orange Circle', 'auras', 'orangecircle.jpeg'),
   'aura-pink-red-circles': createS3Theme('aura-pink-red-circles', 'Pink Red Circles', 'auras', 'pinkredcircles.jpeg'),
   'aura-orange-yellow': createS3Theme('aura-orange-yellow', 'Orange Yellow', 'auras', 'orangecircle-yellow.jpeg'),
@@ -206,7 +234,31 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   'aura-aura2': createS3Theme('aura-aura2', 'Aura 2', 'auras', 'aura2.jpeg'),
   'aura-aura3': createS3Theme('aura-aura3', 'Aura 3', 'auras', 'aura3.jpeg'),
   'aura-aura4': createS3Theme('aura-aura4', 'Aura 4', 'auras', 'aura4.jpeg'),
-  'aura-aura5': createS3Theme('aura-aura5', 'Aura 5', 'auras', 'aura5.jpeg')
+  'aura-aura5': createS3Theme('aura-aura5', 'Aura 5', 'auras', 'aura5.jpeg'),
+  // Additional auras themes
+  aura: createS3Theme('aura', 'Aura', 'auras', 'aura.jpeg'),
+  aura2: createS3Theme('aura2', 'Aura2', 'auras', 'aura2.jpeg'),
+  aura3: createS3Theme('aura3', 'Aura3', 'auras', 'aura3.jpeg'),
+  aura4: createS3Theme('aura4', 'Aura4', 'auras', 'aura4.jpeg'),
+  aura5: createS3Theme('aura5', 'Aura5', 'auras', 'aura5.jpeg'),
+  'bluecircle-green': createS3Theme('bluecircle-green', 'Bluecircle Green', 'auras', 'bluecircle-green.jpeg'),
+  'bluecircle-white': createS3Theme('bluecircle-white', 'Bluecircle White', 'auras', 'bluecircle-white.jpeg'),
+  greenblob: createS3Theme('greenblob', 'Greenblob', 'auras', 'greenblob.jpeg'),
+  'orangecircle-blue': createS3Theme('orangecircle-blue', 'Orangecircle Blue', 'auras', 'orangecircle-blue.jpeg'),
+  'orangecircle-yellow': createS3Theme('orangecircle-yellow', 'Orangecircle Yellow', 'auras', 'orangecircle-yellow.jpeg'),
+  'orangecircle-yellowdot': createS3Theme('orangecircle-yellowdot', 'Orangecircle Yellowdot', 'auras', 'orangecircle-yellowdot.jpeg'),
+  orangecircle: createS3Theme('orangecircle', 'Orangecircle', 'auras', 'orangecircle.jpeg'),
+  orangedrops: createS3Theme('orangedrops', 'Orangedrops', 'auras', 'orangedrops.jpeg'),
+  'pinkcircle-white': createS3Theme('pinkcircle-white', 'Pinkcircle White', 'auras', 'pinkcircle-white.jpeg'),
+  pinkcircle: createS3Theme('pinkcircle', 'Pinkcircle', 'auras', 'pinkcircle.jpeg'),
+  pinkdrops: createS3Theme('pinkdrops', 'Pinkdrops', 'auras', 'pinkdrops.jpeg'),
+  pinkredcircles: createS3Theme('pinkredcircles', 'Pinkredcircles', 'auras', 'pinkredcircles.jpeg'),
+  'purplecircle-blue': createS3Theme('purplecircle-blue', 'Purplecircle Blue', 'auras', 'purplecircle-blue.jpeg'),
+  purplecircle: createS3Theme('purplecircle', 'Purplecircle', 'auras', 'purplecircle.jpeg'),
+  purplestrands: createS3Theme('purplestrands', 'Purplestrands', 'auras', 'purplestrands.jpeg'),
+  'whitecircle-green': createS3Theme('whitecircle-green', 'Whitecircle Green', 'auras', 'whitecircle-green.jpeg'),
+  'yellowcircle-green': createS3Theme('yellowcircle-green', 'Yellowcircle Green', 'auras', 'yellowcircle-green.jpeg'),
+  yellowcircle: createS3Theme('yellowcircle', 'Yellowcircle', 'auras', 'yellowcircle.jpeg')
 };
 
 // Theme categories
@@ -219,7 +271,7 @@ export const themeCategories = {
   nature: {
     name: 'Nature',
     icon: '🌿',
-    themes: ['oceansun', 'foresthires', 'mountains', 'mountain-snow', 'mountain-foggy', 'mountain-clouds', 'mountains-lake', 'nightmountain', 'nightdesert', 'sunsetbeach', 'beach', 'cherry-blossoms', 'cliff-beach', 'lake', 'open-road', 'snow-mountain', 'waterfall', 'waves', 'deep-ocean', 'foggy-mountain', 'forest-waterfall', 'landscape', 'misty', 'ocean-cliffs', 'river', 'rocky-beach', 'scenic-view', 'shore', 'stream'] as ThemeType[]
+    themes: ['oceansun', 'foresthires', 'mountain-snow', 'mountain-foggy', 'mountain-clouds', 'mountains-lake', 'nightmountain', 'nightdesert', 'sunsetbeach', 'beach', 'cherry-blossoms', 'cliff-beach', 'lake', 'open-road', 'snow-mountain', 'waterfall', 'waves', 'deep-ocean', 'foggy-mountain', 'forest-waterfall', 'landscape', 'misty', 'ocean-cliffs', 'river', 'rocky-beach', 'scenic-view', 'shore', 'stream'] as ThemeType[]
   },
   spiritual: {
     name: 'Spiritual',
@@ -239,12 +291,12 @@ export const themeCategories = {
   misc: {
     name: 'Misc',
     icon: '🎲',
-    themes: ['misc-guid1', 'misc-guid2', 'misc-guid3', 'misc-guid4', 'misc-guid5', 'misc-guid6', 'misc-guid7', 'misc-guid8', 'misc-guid9', 'misc-guid10', 'misc-guid11', 'misc-guid12', 'misc-guid13', 'misc-guid14', 'misc-guid15', 'misc-guid16', 'misc-guid17', 'misc-guid18', 'misc-guid19', 'misc-guid20'] as ThemeType[]
+    themes: ['misc-guid1', 'misc-guid2', 'misc-guid3', 'misc-guid4', 'misc-guid5', 'misc-guid6', 'misc-guid7', 'misc-guid8', 'misc-guid9', 'misc-guid10', 'misc-guid11', 'misc-guid12', 'misc-guid13', 'misc-guid14', 'misc-guid15', 'misc-guid16', 'misc-guid17', 'misc-guid18', 'misc-guid19'] as ThemeType[]
   },
   aura: {
     name: 'Aura',
     icon: '✨',
-    themes: ['aura-orange-circle', 'aura-pink-red-circles', 'aura-orange-yellow', 'aura-blue-white', 'aura-orange-yellow-dot', 'aura-purple-blue', 'aura-blue-green', 'aura-purple-strands', 'aura-green-blob', 'aura-pink-white', 'aura-yellow-circle', 'aura-purple-circle', 'aura-yellow-green', 'aura-orange-blue', 'aura-white-green', 'aura-pink-drops', 'aura-pink-circle', 'aura-orange-drops', 'aura-aura', 'aura-aura2', 'aura-aura3', 'aura-aura4', 'aura-aura5'] as ThemeType[]
+    themes: ['aura-orange-circle', 'aura-pink-red-circles', 'aura-orange-yellow', 'aura-blue-white', 'aura-orange-yellow-dot', 'aura-purple-blue', 'aura-blue-green', 'aura-purple-strands', 'aura-green-blob', 'aura-pink-white', 'aura-yellow-circle', 'aura-purple-circle', 'aura-yellow-green', 'aura-orange-blue', 'aura-white-green', 'aura-pink-drops', 'aura-pink-circle', 'aura-orange-drops', 'aura-aura', 'aura-aura2', 'aura-aura3', 'aura-aura4', 'aura-aura5', 'aura', 'aura2', 'aura3', 'aura4', 'aura5', 'bluecircle-green', 'bluecircle-white', 'greenblob', 'orangecircle-blue', 'orangecircle-yellow', 'orangecircle-yellowdot', 'orangecircle', 'orangedrops', 'pinkcircle-white', 'pinkcircle', 'pinkdrops', 'pinkredcircles', 'purplecircle-blue', 'purplecircle', 'purplestrands', 'whitecircle-green', 'yellowcircle-green', 'yellowcircle'] as ThemeType[]
   }
 };
 
@@ -261,6 +313,79 @@ const notifyThemeChange = () => {
 
 export const useTheme = () => {
   const [currentTheme, setCurrentTheme] = useState<ThemeType>(currentThemeState);
+  const [dynamicThemes, setDynamicThemes] = useState<Record<string, ThemeConfig>>({});
+  const [dynamicCategories, setDynamicCategories] = useState<Record<string, { name: string; icon: string; themes: string[] }>>({});
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Dynamic theme loading - automatically picks up new themes from S3
+  useEffect(() => {
+    const loadDynamicThemes = async () => {
+      try {
+        setIsLoading(true);
+        console.log('🔍 Loading dynamic themes from S3...');
+        
+        const discoveredThemes = await ThemeDiscoveryService.discoverAllCategories();
+        
+        console.log('🔍 Raw API response:', discoveredThemes);
+        console.log('🔍 Space themes from API:', discoveredThemes.space?.themes?.length || 0);
+        
+        // Convert discovered themes to our format
+        const newThemes: Record<string, ThemeConfig> = {};
+        const newCategories: Record<string, { name: string; icon: string; themes: string[] }> = {};
+        
+        const categoryIcons = {
+          space: '🌌',
+          nature: '🌿', 
+          spiritual: '✨',
+          illustration: '🎨',
+          beatific: '🕊️',
+          misc: '🎲',
+          auras: '✨'
+        };
+        
+        for (const [category, response] of Object.entries(discoveredThemes)) {
+          const categoryThemes: string[] = [];
+          
+          for (const themeInfo of response.themes) {
+            const themeConfig = convertThemeInfoToConfig(themeInfo);
+            newThemes[themeInfo.name] = themeConfig;
+            categoryThemes.push(themeInfo.name);
+          }
+          
+          newCategories[category] = {
+            name: category.charAt(0).toUpperCase() + category.slice(1),
+            icon: categoryIcons[category as keyof typeof categoryIcons] || '🎨',
+            themes: categoryThemes
+          };
+        }
+        
+        setDynamicThemes(newThemes);
+        setDynamicCategories(newCategories);
+        
+        console.log(`✅ Loaded ${Object.keys(newThemes).length} dynamic themes from S3`);
+        console.log('📊 Themes by category:', Object.entries(newCategories).map(([cat, data]) => `${cat}: ${data.themes.length}`));
+        
+        // Debug: List ALL space themes found
+        const spaceThemes = Object.keys(newThemes).filter(key => newThemes[key].category === 'space');
+        console.log('🔍 ALL space themes found:', spaceThemes);
+        console.log('🔍 Space themes count:', spaceThemes.length);
+        
+        // Debug: Check if "bomb" theme is in the dynamic themes
+        if (newThemes['bomb']) {
+          console.log('🎯 Found "bomb" theme in dynamic themes:', newThemes['bomb']);
+        } else {
+          console.log('❌ "bomb" theme NOT found in dynamic themes');
+        }
+        
+      } catch (error) {
+        console.error('❌ Failed to load dynamic themes:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadDynamicThemes();
+  }, []);
 
   useEffect(() => {
     // Load theme from storage on mount
@@ -303,7 +428,15 @@ export const useTheme = () => {
   }, []);
 
   const changeTheme = useCallback((theme: ThemeType) => {
-    if (themes[theme] && theme !== currentThemeState) {
+    console.log('🎨 changeTheme called with:', theme);
+    console.log('🎨 Theme exists in static themes:', !!themes[theme]);
+    console.log('🎨 Theme exists in dynamic themes:', !!dynamicThemes[theme]);
+    console.log('🎨 Current theme state:', currentThemeState);
+    
+    // Check if theme exists in either static or dynamic themes
+    const themeExists = themes[theme] || dynamicThemes[theme];
+    
+    if (themeExists && theme !== currentThemeState) {
       console.log('🎨 Theme changing from', currentThemeState, 'to', theme);
       currentThemeState = theme;
       setCurrentTheme(theme);
@@ -311,12 +444,31 @@ export const useTheme = () => {
       chrome.storage.sync.set({ selectedTheme: theme });
       // Notify all listeners
       notifyThemeChange();
+    } else {
+      console.log('🎨 Theme change blocked:', {
+        themeExists,
+        isDifferent: theme !== currentThemeState
+      });
     }
-  }, [currentThemeState]);
+  }, [currentThemeState, dynamicThemes]);
 
   const getCurrentTheme = useCallback(() => {
-    return themes[currentTheme];
-  }, [currentTheme]);
+    // Check both static and dynamic themes
+    const staticTheme = themes[currentTheme];
+    const dynamicTheme = dynamicThemes[currentTheme];
+    
+    if (staticTheme) {
+      return staticTheme;
+    } else if (dynamicTheme) {
+      return dynamicTheme;
+    } else {
+      console.error('🎨 Theme not found:', currentTheme);
+      console.error('🎨 Available static themes:', Object.keys(themes));
+      console.error('🎨 Available dynamic themes:', Object.keys(dynamicThemes));
+      // Return a fallback theme to prevent crashes
+      return themes['earth'] || themes['beatific-rivermonk'] || themes[Object.keys(themes)[0]];
+    }
+  }, [currentTheme, dynamicThemes]);
 
   const getThemeColor = useCallback((colorType: 'primary' | 'secondary' = 'primary') => {
     const colorMap = {
@@ -336,7 +488,8 @@ export const useTheme = () => {
 
   // Function to get theme image with fallback
   const getThemeImage = useCallback(async (themeName: ThemeType, useThumbnail = false): Promise<string> => {
-    const theme = themes[themeName];
+    // Check both static and dynamic themes
+    const theme = themes[themeName] || dynamicThemes[themeName];
     if (!theme) return '';
 
     // If theme has S3 image data, try S3 first
@@ -359,12 +512,16 @@ export const useTheme = () => {
     }
     
     return theme.backgroundImage || '';
-  }, [themes]);
+  }, [themes, dynamicThemes]);
 
   // Function to get current theme image with fallback
   const getCurrentThemeImage = useCallback(async (useThumbnail = false): Promise<string> => {
     return getThemeImage(currentTheme, useThumbnail);
   }, [currentTheme, getThemeImage]);
+
+  // Use dynamic themes if available, otherwise fall back to static themes
+  const activeThemes = Object.keys(dynamicThemes).length > 0 ? dynamicThemes : themes;
+  const activeCategories = Object.keys(dynamicCategories).length > 0 ? dynamicCategories : themeCategories;
 
   return {
     currentTheme,
@@ -373,6 +530,9 @@ export const useTheme = () => {
     getThemeColor,
     getThemeImage,
     getCurrentThemeImage,
-    themes
+    themes: activeThemes, // Use dynamic themes when available
+    dynamicThemes,
+    dynamicCategories: activeCategories, // Use dynamic categories when available
+    isLoading
   };
 }; 

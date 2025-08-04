@@ -1,0 +1,7 @@
+{
+  "httpMethod": "POST",
+  "body": "{\"sourceFolder\": \"themes\", \"targetFolder\": \"thumbnail\", \"width\": 300, \"height\": 300}",
+  "headers": {
+    "Content-Type": "application/json"
+  }
+} 

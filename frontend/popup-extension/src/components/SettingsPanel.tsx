@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import FocusSoundControls from './FocusSoundControls';
-import { useTheme, ThemeType, themeCategories } from '../hooks/useTheme';
+import { useTheme, ThemeType } from '../hooks/useTheme';
 
 interface SettingsPanelProps {
   notificationsOn: boolean;

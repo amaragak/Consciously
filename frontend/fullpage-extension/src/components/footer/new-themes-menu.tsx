@@ -45,7 +45,7 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
   const [thumbnailsPreloaded, setThumbnailsPreloaded] = useState<boolean>(false);
   const { textColor } = useLightDarkMode();
-  const { currentTheme, changeTheme, getThemeImage } = useTheme();
+  const { currentTheme, changeTheme, getThemeImage, dynamicThemes, dynamicCategories } = useTheme();
   
   // Use external activeCategory if provided, otherwise use internal state
   const activeCategory = externalActiveCategory || internalActiveCategory;
@@ -63,14 +63,24 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
 
   // Get themes from the actual theme data
   const getThemesForCategory = (categoryName: CategoryName) => {
-    const categoryKey = Object.keys(themeCategories).find(key => 
-      themeCategories[key as keyof typeof themeCategories].name === categoryName
+    // Use dynamic categories if available, otherwise fall back to static
+    const activeCategories = Object.keys(dynamicCategories).length > 0 ? dynamicCategories : themeCategories;
+    const activeThemes = Object.keys(dynamicThemes).length > 0 ? dynamicThemes : themes;
+    
+    const categoryKey = Object.keys(activeCategories).find(key => 
+      activeCategories[key].name === categoryName
     );
     
     if (!categoryKey) return [];
     
-    const themesList = themeCategories[categoryKey as keyof typeof themeCategories].themes.map(themeKey => {
-      const theme = themes[themeKey];
+    const isUsingDynamic = Object.keys(dynamicCategories).length > 0;
+    console.log(`🔍 Using ${isUsingDynamic ? 'DYNAMIC' : 'STATIC'} categories for category:`, categoryName);
+    console.log(`📊 ${isUsingDynamic ? 'Dynamic' : 'Static'} themes count:`, activeCategories[categoryKey].themes.length);
+    console.log('🔍 Dynamic categories available:', Object.keys(dynamicCategories));
+    console.log('🔍 Dynamic themes available:', Object.keys(dynamicThemes));
+    
+    const themesList = activeCategories[categoryKey].themes.map((themeKey: string) => {
+      const theme = activeThemes[themeKey as keyof typeof activeThemes] as any;
       console.log(`🎨 Theme ${themeKey}:`, {
         displayName: theme.displayName,
         thumbnailImage: theme.thumbnailImage,
@@ -94,57 +104,19 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
 
   const currentThemes = getThemesForCategory(activeCategory);
 
-  // Preload all thumbnails when component mounts
-  useEffect(() => {
-    const preloadThumbnails = async () => {
-      if (thumbnailsPreloaded) return;
-      
-      console.log('🖼️ Preloading all theme thumbnails...');
-      const preloadPromises: Promise<void>[] = [];
-      
-      // Get all themes from all categories
-      Object.values(themeCategories).forEach(category => {
-        category.themes.forEach(themeKey => {
-          const theme = themes[themeKey];
-          if (theme.s3Image?.thumbnailUrl) {
-            const img = new Image();
-            img.onload = () => {
-              console.log(`✅ Preloaded thumbnail: ${theme.s3Image?.thumbnailUrl}`);
-            };
-            img.onerror = () => {
-              console.warn(`❌ Failed to preload thumbnail: ${theme.s3Image?.thumbnailUrl}`);
-            };
-            img.src = theme.s3Image.thumbnailUrl;
-            preloadPromises.push(new Promise((resolve) => {
-              img.onload = resolve;
-              img.onerror = resolve; // Continue even if some fail
-            }));
-          }
-        });
-      });
-      
-      await Promise.allSettled(preloadPromises);
-      setThumbnailsPreloaded(true);
-      console.log('🎨 All thumbnails preloaded!');
-    };
+  // Removed expensive preloading for better performance
 
-    preloadThumbnails();
-  }, [thumbnailsPreloaded]);
-
-  // Preload HD image on hover for instant selection
-  const handleThemeHover = (themeKey: string): void => {
-    const theme = themes[themeKey];
-    if (theme.s3Image?.hdUrl) {
-      const img = new Image();
-      img.src = theme.s3Image.hdUrl;
-      console.log(`🖼️ Preloading HD: ${theme.s3Image.hdUrl}`);
-    }
-  };
+  // Removed hover preloading for better performance
 
   const handleThemeSelect = (themeKey: string): void => {
+    console.log('🎯 Theme clicked:', themeKey);
+    console.log('🎯 Theme data:', currentThemes.find(t => t.themeKey === themeKey));
+    
     setSelectedTheme(selectedTheme === themeKey ? null : themeKey);
     // Change the actual theme
     changeTheme(themeKey as any);
+    
+    console.log('🎯 Theme changed to:', themeKey);
   };
 
   const toggleDarkMode = (): void => {
@@ -190,7 +162,7 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
           </div>
         </div>
 
-        {/* Themes Grid - 2x2 */}
+        {/* Themes Grid - 2x2 - Optimized for Performance */}
         <div className="grid grid-cols-2 gap-4">
           {currentThemes.map((theme, index: number) => {
             const isSelected = currentTheme === theme.themeKey;
@@ -198,23 +170,28 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
             return (
               <div
                 key={`${theme.themeKey}-${index}`}
-                className={`relative group cursor-pointer rounded-xl overflow-hidden transition-all duration-200 hover:scale-105 ${
+                className={`relative cursor-pointer rounded-xl overflow-hidden ${
                   isSelected ? 'ring-2 ring-blue-400 shadow-xl' : 'shadow-md'
                 }`}
-                style={{ aspectRatio: '1.2/1', minHeight: '80px' }}
+                style={{ 
+                  aspectRatio: '1.2/1', 
+                  minHeight: '80px',
+                  willChange: 'transform',
+                  transform: 'translateZ(0)' // Force GPU acceleration
+                }}
                 onClick={() => handleThemeSelect(theme.themeKey)}
-                onMouseEnter={() => handleThemeHover(theme.themeKey)}
               >
                 {/* Background Preview */}
                 <div 
                   className="w-full h-full bg-cover bg-center relative"
                   style={{
                     backgroundImage: theme.backgroundImage ? `url(${theme.backgroundImage})` : undefined,
-                    ...theme.customBackgroundStyle
+                    ...theme.customBackgroundStyle,
+                    willChange: 'transform'
                   }}
                 >
                   {/* Overlay for better text visibility */}
-                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
+                  <div className="absolute inset-0 bg-black/20" />
                   
                   {/* Theme name overlay */}
                   <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 p-2">
@@ -222,9 +199,6 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
                       {theme.name}
                     </span>
                   </div>
-                  
-                  {/* Hover overlay */}
-                  <div className="absolute inset-0 bg-black opacity-0 group-hover:opacity-20 transition-opacity duration-200"></div>
                 </div>
               </div>
             );

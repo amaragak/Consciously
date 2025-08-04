@@ -15,7 +15,7 @@ export class S3ThemeService {
     return this.MEDIA_URL;
   }
 
-  // Get thumbnail URL for UI preview
+  // Get thumbnail URL using the existing CloudFront distribution
   static getThumbnailUrl(category: string, filename: string): string {
     const encodedFilename = encodeURIComponent(filename);
     const url = `${this.getBaseUrl()}/thumbnails/${category}/${encodedFilename}`;

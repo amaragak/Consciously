@@ -60,4 +60,10 @@ build/
 
 # Temporary folders
 tmp/
-temp/ 
+temp/
+
+# THUMBNAIL SYSTEM PROTECTION - DO NOT MODIFY
+# These files are protected from AI modifications
+lambda/thumbnail-generator/
+lambda-layers/sharp-layer/
+deploy-thumbnail-system.ps1 
