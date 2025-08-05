@@ -10,15 +10,9 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
   const currentTheme = theme.getCurrentTheme();
   const [backgroundLoaded, setBackgroundLoaded] = useState(false);
   const [themeLoaded, setThemeLoaded] = useState(false);
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const [backgroundImageUrl, setBackgroundImageUrl] = useState<string>('');
-  const [thumbnailImageUrl, setThumbnailImageUrl] = useState<string>('');
   const [isLoadingHd, setIsLoadingHd] = useState(false);
   const [previousTheme, setPreviousTheme] = useState<string>('');
-  const [isFading, setIsFading] = useState(false);
-  const [previousImageUrl, setPreviousImageUrl] = useState<string>('');
-  const [fadeProgress, setFadeProgress] = useState(0); // 0 = old image, 1 = new image
-  const [newImageUrl, setNewImageUrl] = useState<string>(''); // Store new image separately
 
   // Wait for theme to be loaded from storage
   useEffect(() => {
@@ -26,10 +20,6 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
     const checkThemeLoaded = () => {
       chrome.storage.sync.get(['selectedTheme'], (result) => {
         setThemeLoaded(true);
-        // Start fade transition if we're moving from empty to a real theme
-        if (theme.currentTheme === 'empty' && result.selectedTheme && result.selectedTheme !== 'empty') {
-          setIsTransitioning(true);
-        }
       });
     };
     
@@ -42,53 +32,21 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
     return () => clearTimeout(timer);
   }, []);
 
-  // Progressive loading: keep old image until HD image loads, then transition
+  // Instant loading: show HD image immediately when loaded
   useEffect(() => {
     const loadBackgroundImage = async () => {
       if (currentTheme.backgroundImage) {
         setIsLoadingHd(true);
         
-        // Step 1: Load HD image in background without showing it yet
+        // Load HD image directly
         const hdUrl = await theme.getCurrentThemeImage(false); // false = HD image
         
         if (hdUrl && hdUrl !== backgroundImageUrl) {
           const hdImg = new Image();
           hdImg.onload = () => {
-            console.log('🎨 HD image loaded, starting 0.5s transition...');
-            // Trigger the crossfade transition when HD image loads
-            setPreviousImageUrl(backgroundImageUrl);
-            setNewImageUrl(hdUrl);
-            setIsFading(true);
-            setFadeProgress(0);
-            
-            // Start the 0.5 second transition
-            const startTime = Date.now();
-            const duration = 500;
-            
-            const animateFade = () => {
-              const elapsed = Date.now() - startTime;
-              const progress = Math.min(elapsed / duration, 1);
-              
-              // Ultra-smooth ease-in-out function with extra smoothness at the end
-              const easedProgress = 0.5 * (1 - Math.cos(progress * Math.PI)) + 0.03 * Math.sin(progress * Math.PI * 5) + 0.02 * Math.sin(progress * Math.PI * 7) + 0.01 * Math.sin(progress * Math.PI * 11);
-              
-              setFadeProgress(easedProgress);
-              
-              if (progress < 1) {
-                requestAnimationFrame(animateFade);
-              } else {
-                // Animation complete
-                setFadeProgress(1);
-                setTimeout(() => {
-                  setIsFading(false);
-                  setFadeProgress(0);
-                  setNewImageUrl('');
-                  setBackgroundImageUrl(hdUrl);
-                }, 50);
-              }
-            };
-            
-            requestAnimationFrame(animateFade);
+            console.log('🎨 HD image loaded, showing instantly...');
+            // Show HD image immediately without animation
+            setBackgroundImageUrl(hdUrl);
             setIsLoadingHd(false);
             setBackgroundLoaded(true);
           };
@@ -142,33 +100,17 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
         fontFamily: "Poppins, sans-serif",
       }}
     >
-            {/* Previous background layer (fading out) */}
-      {(isFading || (previousImageUrl && !backgroundImageUrl)) && previousImageUrl && (
-        <div 
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `url(${previousImageUrl})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            opacity: isFading ? (1 - fadeProgress) : 1, // Perfect complementary: 100% → 0%
-            transition: 'opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-            ...currentTheme.customBackgroundStyle
-          }}
-        />
-      )}
-      
-      {/* Current background layer - always show to prevent white flash */}
+      {/* Single background layer - instant loading */}
       <div 
         className="absolute inset-0"
         style={{
-          backgroundImage: `url(${isFading ? newImageUrl : backgroundImageUrl})`,
+          backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : undefined,
           backgroundSize: "cover",
           backgroundPosition: "center",
-          opacity: isFading ? fadeProgress : 1, // Perfect complementary: 0% → 100%
-          transition: 'opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
           ...currentTheme.customBackgroundStyle
         }}
       />
+      
       {/* Loading indicator for HD image */}
       {isLoadingHd && (
         <div className="absolute top-4 right-4 z-20 bg-black/50 text-white px-3 py-1 rounded-full text-sm flex items-center gap-2">
