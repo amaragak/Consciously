@@ -66,7 +66,31 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
   // Get themes from the actual theme data
   const getThemesForCategory = (categoryName: CategoryName) => {
     try {
-      // Always start with static themes for stability
+      // For Auras category, ONLY use static themes to ensure correct auras display
+      if (categoryName === 'Auras') {
+        const staticCategoryKey = Object.keys(themeCategories).find(key => 
+          themeCategories[key as keyof typeof themeCategories].name === categoryName
+        );
+        
+        if (staticCategoryKey) {
+          const staticThemes = themeCategories[staticCategoryKey as keyof typeof themeCategories].themes.map((themeKey: string) => {
+            const theme = themes[themeKey as keyof typeof themes] as any;
+            return {
+              name: theme.displayName,
+              color: 'from-gray-400 to-gray-600',
+              icon: Rocket,
+              themeKey: themeKey,
+              backgroundImage: theme.thumbnailImage || theme.backgroundImage,
+              customBackgroundStyle: theme.customBackgroundStyle,
+              isStatic: true
+            };
+          });
+          
+          return staticThemes;
+        }
+      }
+      
+      // For all other categories, use the existing logic
       const staticCategoryKey = Object.keys(themeCategories).find(key => 
         themeCategories[key as keyof typeof themeCategories].name === categoryName
       );

@@ -202,7 +202,7 @@ export default function ThemePopup(props: ThemePopupProps) {
       'illustration': 'Illustrations',
       'beatific': 'Beatific',
       'misc': 'Misc',
-      'aura': 'Aura'
+      'auras': 'Auras'
     };
     return categoryMap[key] || 'Space';
   };
