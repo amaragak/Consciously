@@ -30,6 +30,8 @@ interface Theme {
   themeKey: string;
   backgroundImage?: string;
   customBackgroundStyle?: React.CSSProperties;
+  isStatic?: boolean;
+  isDynamic?: boolean;
 }
 
 type ThemesData = Record<CategoryName, Theme[]>;
@@ -58,48 +60,92 @@ const NewThemesMenu: React.FC<NewThemesMenuProps> = ({ activeCategory: externalA
     { name: 'Spiritual', icon: Sparkles },
     { name: 'Beatific', icon: Sparkles },
     { name: 'Misc', icon: Settings },
-    { name: 'Aura', icon: Sparkles }
+    { name: 'Auras', icon: Sparkles }
   ];
 
   // Get themes from the actual theme data
   const getThemesForCategory = (categoryName: CategoryName) => {
-    // Use dynamic categories if available, otherwise fall back to static
-    const activeCategories = Object.keys(dynamicCategories).length > 0 ? dynamicCategories : themeCategories;
-    const activeThemes = Object.keys(dynamicThemes).length > 0 ? dynamicThemes : themes;
-    
-    const categoryKey = Object.keys(activeCategories).find(key => 
-      activeCategories[key].name === categoryName
-    );
-    
-    if (!categoryKey) return [];
-    
-    const isUsingDynamic = Object.keys(dynamicCategories).length > 0;
-    console.log(`🔍 Using ${isUsingDynamic ? 'DYNAMIC' : 'STATIC'} categories for category:`, categoryName);
-    console.log(`📊 ${isUsingDynamic ? 'Dynamic' : 'Static'} themes count:`, activeCategories[categoryKey].themes.length);
-    console.log('🔍 Dynamic categories available:', Object.keys(dynamicCategories));
-    console.log('🔍 Dynamic themes available:', Object.keys(dynamicThemes));
-    
-    const themesList = activeCategories[categoryKey].themes.map((themeKey: string) => {
-      const theme = activeThemes[themeKey as keyof typeof activeThemes] as any;
-      console.log(`🎨 Theme ${themeKey}:`, {
-        displayName: theme.displayName,
-        thumbnailImage: theme.thumbnailImage,
-        backgroundImage: theme.backgroundImage,
-        s3Image: theme.s3Image
-      });
+    try {
+      // Always start with static themes for stability
+      const staticCategoryKey = Object.keys(themeCategories).find(key => 
+        themeCategories[key as keyof typeof themeCategories].name === categoryName
+      );
       
-      return {
-        name: theme.displayName,
-        color: 'from-gray-400 to-gray-600',
-        icon: Rocket,
-        themeKey: themeKey,
-        backgroundImage: theme.thumbnailImage || theme.backgroundImage, // Use thumbnail for preview
-        customBackgroundStyle: theme.customBackgroundStyle
-      };
-    });
-    
-    console.log(`📋 Found ${themesList.length} themes for category: ${categoryName}`);
-    return themesList;
+      const dynamicCategoryKey = Object.keys(dynamicCategories).find(key => 
+        (dynamicCategories as any)[key]?.name === categoryName
+      );
+      
+      let themesList: Theme[] = [];
+      const existingThemeKeys = new Set<string>(); // Track existing theme keys to prevent duplicates
+      
+      // First, add static themes (always available)
+      if (staticCategoryKey) {
+        const staticThemes = themeCategories[staticCategoryKey as keyof typeof themeCategories].themes.map((themeKey: string) => {
+          const theme = themes[themeKey as keyof typeof themes] as any;
+          existingThemeKeys.add(themeKey); // Track this theme key
+          return {
+            name: theme.displayName,
+            color: 'from-gray-400 to-gray-600',
+            icon: Rocket,
+            themeKey: themeKey,
+            backgroundImage: theme.thumbnailImage || theme.backgroundImage,
+            customBackgroundStyle: theme.customBackgroundStyle,
+            isStatic: true // Mark as static for potential styling
+          };
+        });
+        themesList.push(...staticThemes);
+      }
+      
+      // Then, append only NEW dynamic themes (avoid duplicates)
+      if (dynamicCategoryKey && Object.keys(dynamicThemes).length > 0) {
+        try {
+          const dynamicThemeList = (dynamicCategories as any)[dynamicCategoryKey]?.themes
+            .filter((themeKey: string) => {
+              // Only include themes that don't already exist in static themes
+              // Use exact name matching to prevent duplicates
+              const isNew = !existingThemeKeys.has(themeKey);
+              if (!isNew) {
+                console.log(`🔍 Skipping duplicate: "${themeKey}"`);
+              }
+              return isNew;
+            })
+            .map((themeKey: string) => {
+              const theme = dynamicThemes[themeKey as keyof typeof dynamicThemes] as any;
+              // Skip themes that don't exist in dynamicThemes
+              if (!theme) {
+                console.warn(`⚠️ Dynamic theme not found: ${themeKey}`);
+                return null;
+              }
+              return {
+                name: theme.displayName,
+                color: 'from-gray-400 to-gray-600',
+                icon: Rocket,
+                themeKey: themeKey,
+                backgroundImage: theme.thumbnailImage || theme.backgroundImage,
+                customBackgroundStyle: theme.customBackgroundStyle,
+                isDynamic: true // Mark as dynamic for potential styling
+              };
+            }).filter(Boolean) || [];
+          themesList.push(...dynamicThemeList);
+        } catch (dynamicError) {
+          console.error('❌ Error loading dynamic themes:', dynamicError);
+          // Continue with static themes only
+        }
+      }
+      
+      const staticCount = staticCategoryKey ? themeCategories[staticCategoryKey as keyof typeof themeCategories].themes.length : 0;
+      const dynamicCount = dynamicCategoryKey && Object.keys(dynamicThemes).length > 0 ? (dynamicCategories as any)[dynamicCategoryKey]?.themes.length || 0 : 0;
+      
+      console.log(`🔍 Category: ${categoryName} - Static: ${staticCount}, Dynamic: ${dynamicCount}, Total: ${themesList.length}`);
+      console.log('🔍 Dynamic themes available:', Object.keys(dynamicThemes).length > 0 ? 'Yes' : 'No');
+      console.log('🔍 Themes being returned:', themesList.map(t => t.themeKey));
+      
+      return themesList;
+    } catch (error) {
+      console.error('❌ Error in getThemesForCategory:', error);
+      // Return empty array as fallback
+      return [];
+    }
   };
 
   const currentThemes = getThemesForCategory(activeCategory);

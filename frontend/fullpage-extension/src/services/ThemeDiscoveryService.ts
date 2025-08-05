@@ -41,7 +41,7 @@ export class ThemeDiscoveryService {
 
   // Discover all categories
   static async discoverAllCategories(): Promise<Record<string, ThemeDiscoveryResponse>> {
-    const categories = ['space', 'nature', 'spiritual', 'illustration', 'beatific', 'misc', 'aura'];
+    const categories = ['space', 'nature', 'spiritual', 'illustration', 'beatific', 'misc', 'auras'];
     const results: Record<string, ThemeDiscoveryResponse> = {};
     
     console.log('🔍 Discovering themes for all categories...');

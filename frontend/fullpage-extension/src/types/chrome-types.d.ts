@@ -40,9 +40,9 @@ declare namespace chrome {
       removeListener(callback: (port: any) => void): void;
     };
     
-    const lastError?: {
+    const lastError: {
       message: string;
-    };
+    } | undefined;
   }
 
   namespace offscreen {

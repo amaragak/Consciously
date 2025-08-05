@@ -309,7 +309,7 @@ function resolveThemeBackground(callback: (style: string) => void) {
     'sistine-chapel': '/themes/sistine-chapel.jpg',
     suncartoon: '/themes/suncartoon.png',
     milkyway: '/themes/milkyway.jpg',
-    'beatific-rivermonk': '/themes/rivermonk.jpeg',
+    'rivermonk': '/themes/rivermonk.jpeg',
     'beatific-borealis': '/themes/borealis.jpeg',
     'beatific-holymountain': '/themes/holymountain.jpeg',
     'beatific-divinepath': '/themes/divinepath.jpeg',
@@ -361,7 +361,7 @@ function resolveThemeBackground(callback: (style: string) => void) {
 
   try {
     chrome.storage.sync.get(['selectedTheme'], (result) => {
-      const themeName = (result.selectedTheme || 'beatific-rivermonk') as string;
+      const themeName = (result.selectedTheme || 'rivermonk') as string;
       console.log('Content script: Theme name:', themeName);
       const relativePath = themeBackgrounds[themeName];
       console.log('Content script: Relative path:', relativePath);
