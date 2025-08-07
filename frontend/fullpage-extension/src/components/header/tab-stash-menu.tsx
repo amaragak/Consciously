@@ -107,7 +107,18 @@ export default function TabStashMenu() {
 
       {/* Stashed Tabs Section */}
       <div>
-        <h3 className="text-xs font-semibold text-gray-500 uppercase mb-3">Stashed Tabs</h3>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-xs font-semibold text-gray-500 uppercase">Stashed Tabs</h3>
+          {tabStash.tabStashData.length > 0 && (
+            <button 
+              onClick={tabStash.clearAllStashedTabs}
+              className="text-red-600 hover:text-red-800 text-xs px-2 py-1 rounded-lg hover:bg-red-50 transition-colors"
+              title="Clear all stashed tabs"
+            >
+              Clear All
+            </button>
+          )}
+        </div>
         <div className="max-h-40 overflow-y-auto space-y-2" style={{
           scrollbarWidth: 'thin',
           scrollbarColor: '#cbd5e1 #f1f5f9'

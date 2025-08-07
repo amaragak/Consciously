@@ -109,8 +109,8 @@ export class GratitudeService {
     const queue = this.getSyncQueue();
     if (queue.length === 0) return;
 
-    const authService = AuthService.getInstance();
-    if (!authService.isAuthenticated()) {
+    const isAuthenticated = await AuthService.isAuthenticated();
+    if (!isAuthenticated) {
       console.log('User not authenticated, skipping sync');
       return;
     }
@@ -137,25 +137,24 @@ export class GratitudeService {
 
   private async syncItemToBackend(item: any): Promise<void> {
     const headers = await this.getAuthHeaders();
-    const apiUrl = ServiceUtils.getApiUrl();
 
     switch (item.action) {
       case 'create':
-        await fetch(`${apiUrl}/gratitude`, {
+        await fetch(ServiceUtils.buildUrl('/gratitude'), {
           method: 'POST',
           headers,
           body: JSON.stringify(item.data)
         });
         break;
       case 'update':
-        await fetch(`${apiUrl}/gratitude/${item.data.entryId}`, {
+        await fetch(ServiceUtils.buildUrl(`/gratitude/${item.data.entryId}`), {
           method: 'PUT',
           headers,
           body: JSON.stringify(item.data)
         });
         break;
       case 'delete':
-        await fetch(`${apiUrl}/gratitude/${item.data.entryId}`, {
+        await fetch(ServiceUtils.buildUrl(`/gratitude/${item.data.entryId}`), {
           method: 'DELETE',
           headers
         });
@@ -166,11 +165,11 @@ export class GratitudeService {
   }
 
   private async getAuthHeaders(): Promise<HeadersInit> {
-    const authService = AuthService.getInstance();
-    const token = await authService.getAccessToken();
+    // Use ServiceUtils to get proper authentication headers
+    const authHeaders = await ServiceUtils.getAuthHeaders();
     return {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
+      ...authHeaders
     };
   }
 
@@ -202,12 +201,11 @@ export class GratitudeService {
 
     // Try to sync to backend
     try {
-      const authService = AuthService.getInstance();
-      if (authService.isAuthenticated()) {
+      const isAuthenticated = await AuthService.isAuthenticated();
+      if (isAuthenticated) {
         const headers = await this.getAuthHeaders();
-        const apiUrl = ServiceUtils.getApiUrl();
         
-        const response = await fetch(`${apiUrl}/gratitude`, {
+        const response = await fetch(ServiceUtils.buildUrl('/gratitude'), {
           method: 'POST',
           headers,
           body: JSON.stringify(entryData)
@@ -267,12 +265,10 @@ export class GratitudeService {
 
     // Try to sync to backend
     try {
-      const authService = AuthService.getInstance();
-      if (authService.isAuthenticated()) {
+      const isAuthenticated = await AuthService.isAuthenticated();
+      if (isAuthenticated) {
         const headers = await this.getAuthHeaders();
-        const apiUrl = ServiceUtils.getApiUrl();
-        
-        const response = await fetch(`${apiUrl}/gratitude/${entryId}`, {
+        const response = await fetch(ServiceUtils.buildUrl(`/gratitude/${entryId}`), {
           method: 'PUT',
           headers,
           body: JSON.stringify(updateData)
@@ -341,10 +337,9 @@ export class GratitudeService {
     
     // If no local data or specific date requested, fetch from backend
     try {
-      const authService = AuthService.getInstance();
-      if (authService.isAuthenticated()) {
+      const isAuthenticated = await AuthService.isAuthenticated();
+      if (isAuthenticated) {
         const headers = await this.getAuthHeaders();
-        const apiUrl = ServiceUtils.getApiUrl();
         
         const queryParams = new URLSearchParams();
         if (params?.date) queryParams.append('date', params.date);
@@ -352,7 +347,7 @@ export class GratitudeService {
         if (params?.endDate) queryParams.append('endDate', params.endDate);
         if (params?.limit) queryParams.append('limit', params.limit.toString());
         
-        const response = await fetch(`${apiUrl}/gratitude?${queryParams}`, {
+        const response = await fetch(`${ServiceUtils.buildUrl('/gratitude')}?${queryParams}`, {
           method: 'GET',
           headers
         });
@@ -403,12 +398,11 @@ export class GratitudeService {
 
     // Try to sync to backend
     try {
-      const authService = AuthService.getInstance();
-      if (authService.isAuthenticated()) {
+      const isAuthenticated = await AuthService.isAuthenticated();
+      if (isAuthenticated) {
         const headers = await this.getAuthHeaders();
-        const apiUrl = ServiceUtils.getApiUrl();
         
-        const response = await fetch(`${apiUrl}/gratitude/${entryId}`, {
+        const response = await fetch(ServiceUtils.buildUrl(`/gratitude/${entryId}`), {
           method: 'DELETE',
           headers
         });
@@ -437,6 +431,9 @@ export class GratitudeService {
   async saveTodayGratitudeEntry(gratitudes: string[]): Promise<GratitudeEntry> {
     const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
     
+    console.log('Saving gratitude entries:', gratitudes);
+    console.log('Today date:', today);
+    
     // Save to local storage immediately (optimistic)
     const localEntries = this.loadFromLocal();
     const existingIndex = localEntries.findIndex(entry => entry.date === today);
@@ -448,29 +445,43 @@ export class GratitudeService {
     }
     
     this.saveToLocal(localEntries);
+    console.log('Saved to local storage. Total entries:', localEntries.length);
     
     // Try to sync to backend in background
     try {
-      const authService = AuthService.getInstance();
-      if (authService.isAuthenticated()) {
+      const isAuthenticated = await AuthService.isAuthenticated();
+      console.log('Auth service authenticated:', isAuthenticated);
+      
+      if (isAuthenticated) {
         const headers = await this.getAuthHeaders();
-        const apiUrl = ServiceUtils.getApiUrl();
+        
+        console.log('Headers:', headers);
         
         const entryData = {
           date: today,
           gratitudes: gratitudes
         };
         
-        const response = await fetch(`${apiUrl}/gratitude`, {
+        console.log('Sending to backend:', entryData);
+        
+        const response = await fetch(ServiceUtils.buildUrl('/gratitude'), {
           method: 'POST',
           headers,
           body: JSON.stringify(entryData)
         });
 
+        console.log('Backend response status:', response.status);
+        console.log('Backend response ok:', response.ok);
+
         if (!response.ok) {
-          console.warn('Failed to sync gratitude entry to backend, but saved locally');
+          const errorText = await response.text();
+          console.error('Failed to sync gratitude entry to backend:', response.status, errorText);
+        } else {
+          const result = await response.json();
+          console.log('Backend sync successful:', result);
         }
       } else {
+        console.log('User not authenticated, adding to sync queue');
         // Add to sync queue for later
         this.addToSyncQueue('create', { date: today, gratitudes });
       }

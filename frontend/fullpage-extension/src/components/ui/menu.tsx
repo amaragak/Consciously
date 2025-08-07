@@ -16,6 +16,8 @@ interface MenuProps {
   customHeight?: string;
   headerControls?: React.ReactNode;
   subMenuButtons?: React.ReactNode[];
+  noPadding?: boolean;
+  noTitleMargin?: boolean;
 }
 
 export function Menu({
@@ -30,7 +32,9 @@ export function Menu({
   customWidth,
   customHeight,
   headerControls,
-  subMenuButtons
+  subMenuButtons,
+  noPadding = false,
+  noTitleMargin = false
 }: MenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const mouseDownTargetRef = useRef<EventTarget | null>(null);
@@ -147,7 +151,7 @@ export function Menu({
       <div
         className={`rounded-2xl shadow-2xl border backdrop-blur-md ${
           fixedWidth ? 'w-80' : 'max-w-md w-full'
-        } ${subMenuButtons ? 'p-0' : 'p-4'}`}
+        } ${subMenuButtons ? 'p-0' : noPadding ? 'p-0' : 'p-4'}`}
         style={{
           backgroundColor: cardColor,
           borderColor: borderColor,
@@ -157,17 +161,20 @@ export function Menu({
         }}
       >
         {/* Title */}
-        <div className={`flex items-center justify-between mb-4 ${subMenuButtons ? 'px-4 pt-4' : ''}`}>
+        <div className={`flex items-center justify-between ${subMenuButtons ? 'px-4 pt-4' : 'pt-2'} ${noTitleMargin ? 'mb-0' : 'mb-4'}`}>
+          <div className="flex-1"></div>
           <h2 className="text-2xl font-bold tracking-tight" style={{ color: textColor }}>
             {title}
           </h2>
-          {headerControls && <div className="flex items-center">{headerControls}</div>}
+          <div className="flex-1 flex justify-end">
+            {headerControls && <div className="flex items-center">{headerControls}</div>}
+          </div>
         </div>
 
         {/* Content with optional side controls */}
-        <div className="flex">
-          {/* Side Controls */}
-          {subMenuButtons && (
+        {subMenuButtons ? (
+          <div className="flex">
+            {/* Side Controls */}
             <div 
               className="w-12 pt-2 px-2 border-r rounded-bl-2xl"
               style={{ 
@@ -185,11 +192,24 @@ export function Menu({
                 ))}
               </nav>
             </div>
-          )}
 
-          {/* Main Content */}
+            {/* Main Content */}
+            <div
+              className="flex-1 p-3 overflow-y-auto overflow-x-hidden"
+              style={{
+                ...(fixedHeight ? { height: 'calc(400px - 60px)' } : {}),
+                ...(customHeight ? { height: `calc(${customHeight} - 60px)` } : {}),
+                scrollbarWidth: 'thin',
+                scrollbarColor: scrollBarColor
+              }}
+            >
+              {content}
+            </div>
+          </div>
+        ) : (
+          /* Direct content without flex container */
           <div
-            className={`overflow-y-auto overflow-x-hidden ${subMenuButtons ? 'flex-1 p-3' : ''}`}
+            className="overflow-y-auto overflow-x-hidden"
             style={{
               ...(fixedHeight ? { height: 'calc(400px - 60px)' } : {}),
               ...(customHeight ? { height: `calc(${customHeight} - 60px)` } : {}),
@@ -199,7 +219,7 @@ export function Menu({
           >
             {content}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -174,6 +174,20 @@ export const useTabStash = () => {
     }
   };
 
+  const clearAllStashedTabs = async (): Promise<void> => {
+    // Clear from local storage first for instant UI update
+    const localResult = await TabStashServiceLocal.clearAllTabs();
+    if (localResult.success) {
+      // Update UI immediately
+      setTabStashData([]);
+      
+      // Sync clear to backend in background
+      TabStashService.clearAllTabs().catch(error => {
+        console.error('Background clear sync failed:', error);
+      });
+    }
+  };
+
   // Load initial data
   const loadInitialData = async () => {
     const isInitialized = await checkInitializationStatus();
@@ -211,6 +225,7 @@ export const useTabStash = () => {
     stashTabs,
     restoreTab,
     deleteStashedTab,
+    clearAllStashedTabs,
     loadInitialData
   };
 }; 

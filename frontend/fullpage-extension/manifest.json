@@ -12,10 +12,19 @@
     "alarms",
     "notifications",
     "offscreen",
-    "scripting"
+    "scripting",
+    "identity"
   ],
+  "oauth2": {
+    "client_id": "26207289980-l9qegdhq1c0mtmuef70rvciqd5t3gr2a.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/calendar.readonly",
+      "https://www.googleapis.com/auth/calendar.events"
+    ]
+  },
   "host_permissions": [
-    "<all_urls>"
+    "<all_urls>",
+    "https://www.googleapis.com/"
   ],
   "action": {
     "default_title": "Open Consciously Focus App"

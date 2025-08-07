@@ -129,5 +129,27 @@ export class TabStashService {
     }
   }
 
+  static async clearAllTabs(): Promise<{ success: boolean; error?: string }> {
+    try {
+      const authHeaders = await ServiceUtils.getAuthHeaders();
+      const response = await fetch(ServiceUtils.buildUrl('/tabstash/clear'), {
+        method: 'DELETE',
+        headers: {
+          ...authHeaders,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      return { success: true };
+    } catch (error: any) {
+      console.error('Error clearing all tabs:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
   // Always connected to backend now
 } 

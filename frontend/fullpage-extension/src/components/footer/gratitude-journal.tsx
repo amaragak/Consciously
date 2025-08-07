@@ -15,6 +15,7 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
   const [gratitude3, setGratitude3] = useState('');
   const [focusedInput, setFocusedInput] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [pastEntries, setPastEntries] = useState<Record<string, string[]>>({});
   
   const textareaRef1 = useRef<HTMLTextAreaElement>(null);
@@ -67,6 +68,7 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
 
     try {
       setLoading(true);
+      setSaved(false);
       
       // Save optimistically - update local state immediately
       const today = new Date().toDateString();
@@ -76,6 +78,10 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
       
       // Save to backend in background
       await gratitudeService.saveTodayGratitudeEntry(gratitudes);
+      
+      // Show saved indicator
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000); // Hide after 2 seconds
     } catch (error) {
       console.error('Failed to save gratitude entries:', error);
       // Could add error handling here if needed
@@ -103,6 +109,28 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
       setGratitude2(value);
     } else if (index === 2) {
       setGratitude3(value);
+    }
+  };
+
+  const handleGratitudeKeyDown = (index: number, e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      
+      // Save the current gratitude entry immediately
+      const gratitudes = [gratitude1, gratitude2, gratitude3].filter(g => g.trim() !== '');
+      if (gratitudes.length > 0) {
+        saveGratitudes();
+      }
+      
+      // Move to next input if available
+      const nextIndex = index + 1;
+      if (nextIndex < 3) {
+        const nextRef = nextIndex === 0 ? textareaRef1 : nextIndex === 1 ? textareaRef2 : textareaRef3;
+        if (nextRef.current) {
+          nextRef.current.focus();
+          setFocusedInput(nextIndex);
+        }
+      }
     }
   };
 
@@ -146,12 +174,20 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
       <div className="h-80 space-y-4 overflow-y-auto">
         <div className="flex items-center justify-between">
           <p className="text-base font-semibold mb-4" style={{ color: textColor }}>Today I am grateful for...</p>
-          {loading && (
-            <div className="flex items-center text-xs text-slate-400">
-              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-slate-400 mr-2"></div>
-              Saving...
-            </div>
-          )}
+          <div className="flex items-center text-xs">
+            {loading && (
+              <div className="flex items-center text-slate-400">
+                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-slate-400 mr-2"></div>
+                Saving...
+              </div>
+            )}
+            {saved && !loading && (
+              <div className="flex items-center text-green-400">
+                <div className="w-3 h-3 bg-green-400 rounded-full mr-2"></div>
+                Saved!
+              </div>
+            )}
+          </div>
         </div>
         
         <div className="space-y-3">
@@ -176,6 +212,7 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
                   ref={textareaRef1}
                   value={gratitude1}
                   onChange={(e) => handleGratitudeChange(0, e.target.value)}
+                  onKeyDown={(e) => handleGratitudeKeyDown(0, e)}
                   placeholder=""
                   className="w-full pr-8 bg-transparent border-none focus:ring-0 focus:border-transparent focus:outline-none resize-none text-slate-200 placeholder-slate-400 text-sm leading-relaxed min-h-[20px] cursor-text"
                   rows={1}
@@ -225,6 +262,7 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
                   ref={textareaRef2}
                   value={gratitude2}
                   onChange={(e) => handleGratitudeChange(1, e.target.value)}
+                  onKeyDown={(e) => handleGratitudeKeyDown(1, e)}
                   placeholder=""
                   className="w-full pr-8 bg-transparent border-none focus:ring-0 focus:border-transparent focus:outline-none resize-none text-slate-200 placeholder-slate-400 text-sm leading-relaxed min-h-[20px] cursor-text"
                   rows={1}
@@ -274,6 +312,7 @@ export default function GratitudeJournal({ activeTab, onTabChange }: GratitudeJo
                   ref={textareaRef3}
                   value={gratitude3}
                   onChange={(e) => handleGratitudeChange(2, e.target.value)}
+                  onKeyDown={(e) => handleGratitudeKeyDown(2, e)}
                   placeholder=""
                   className="w-full pr-8 bg-transparent border-none focus:border-transparent focus:outline-none resize-none text-slate-200 placeholder-slate-400 text-sm leading-relaxed min-h-[20px] cursor-text"
                   rows={1}
