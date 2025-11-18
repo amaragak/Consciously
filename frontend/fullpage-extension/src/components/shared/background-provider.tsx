@@ -6,6 +6,7 @@ interface BackgroundProviderProps {
 }
 
 export default function BackgroundProvider({ children }: BackgroundProviderProps) {
+  console.log('🎨 BackgroundProvider rendering...');
   const theme = useTheme();
   const currentTheme = theme.getCurrentTheme();
   const [backgroundLoaded, setBackgroundLoaded] = useState(false);
@@ -17,20 +18,47 @@ export default function BackgroundProvider({ children }: BackgroundProviderProps
   // Wait for theme to be loaded from storage
   useEffect(() => {
     if (themeLoaded) return;
+    
     const checkThemeLoaded = () => {
-      chrome.storage.sync.get(['selectedTheme'], (result) => {
-        setThemeLoaded(true);
-      });
+      try {
+        if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
+          chrome.storage.sync.get(['selectedTheme'], (result) => {
+            setThemeLoaded(true);
+          });
+        } else {
+          // In dev mode, just mark as loaded immediately
+          console.log('[BackgroundProvider] Chrome storage not available, using default theme');
+          setThemeLoaded(true);
+        }
+      } catch (error) {
+        console.warn('[BackgroundProvider] Error checking theme:', error);
+        setThemeLoaded(true); // Don't block rendering
+      }
     };
     
     // Check immediately
     checkThemeLoaded();
     
     // Also check after a short delay to ensure storage is ready
-    const timer = setTimeout(checkThemeLoaded, 100);
+    const timer = setTimeout(() => {
+      if (!themeLoaded) {
+        checkThemeLoaded();
+      }
+    }, 100);
     
-    return () => clearTimeout(timer);
-  }, []);
+    // Fallback: mark as loaded after 1 second max
+    const fallbackTimer = setTimeout(() => {
+      if (!themeLoaded) {
+        console.log('[BackgroundProvider] Timeout, marking theme as loaded');
+        setThemeLoaded(true);
+      }
+    }, 1000);
+    
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(fallbackTimer);
+    };
+  }, [themeLoaded]);
 
   // Instant loading: show HD image immediately when loaded
   useEffect(() => {

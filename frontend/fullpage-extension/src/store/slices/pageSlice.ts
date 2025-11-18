@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { Break } from '../../components/break-library/types';
 
 export type PageType = 'home' | 'focus' | 'break';
 
@@ -6,12 +7,16 @@ export interface PageState {
   currentPage: PageType;
   activeMenu: string | null;
   showBreakLibrary: boolean;
+  selectedAudioBreak: Break | null;
+  isAudioPlaying: boolean;
 }
 
 const initialState: PageState = {
   currentPage: 'home',
   activeMenu: null,
   showBreakLibrary: true,
+  selectedAudioBreak: null,
+  isAudioPlaying: false,
 };
 
 const pageSlice = createSlice({
@@ -26,6 +31,12 @@ const pageSlice = createSlice({
     },
     setShowBreakLibrary: (state, action: PayloadAction<boolean>) => {
       state.showBreakLibrary = action.payload;
+    },
+    setSelectedAudioBreak: (state, action: PayloadAction<Break | null>) => {
+      state.selectedAudioBreak = action.payload;
+    },
+    setIsAudioPlaying: (state, action: PayloadAction<boolean>) => {
+      state.isAudioPlaying = action.payload;
     },
     resetPageState: () => {
       return initialState;
@@ -45,6 +56,8 @@ export const {
   setCurrentPage,
   setActiveMenu,
   setShowBreakLibrary,
+  setSelectedAudioBreak,
+  setIsAudioPlaying,
   resetPageState,
 } = pageSlice.actions;
 

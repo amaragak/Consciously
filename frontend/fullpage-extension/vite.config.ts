@@ -70,27 +70,41 @@ function copyExtensionFiles() {
 }
 
 export default defineConfig(({ mode }) => {
+  const isDev = mode === 'development';
+  const isExtensionBuild = process.env.BUILD_TARGET === 'extension';
+  const isWebBuild = process.env.BUILD_TARGET === 'web';
+
   return {
-    plugins: [react(), copyExtensionFiles()],
-    base: '/', // Use absolute paths for web deployment
+    plugins: [
+      react(),
+      // Only copy extension files during extension build
+      ...(isExtensionBuild ? [copyExtensionFiles()] : [])
+    ],
+    base: (isDev || isWebBuild) ? '/' : './', // Use absolute paths for web/dev, relative for extension
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-          define: {
-        'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod'),
-        'import.meta.env.VITE_MEDIA_URL': JSON.stringify(process.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net'),
-        'import.meta.env.VITE_REGION': JSON.stringify(process.env.VITE_REGION || 'eu-west-1'),
-        'import.meta.env.VITE_USER_POOL_ID': JSON.stringify(process.env.VITE_USER_POOL_ID || 'eu-west-1_41rPj2jTK'),
-        'import.meta.env.VITE_USER_POOL_CLIENT_ID': JSON.stringify(process.env.VITE_USER_POOL_CLIENT_ID || '4iue63sg1lilfkucfl02sn05kr'),
-        'import.meta.env.VITE_MANDATORY_SIGN_IN': JSON.stringify(process.env.VITE_MANDATORY_SIGN_IN || 'false'),
-        'import.meta.env.VITE_MEDIA_BUCKET_NAME': JSON.stringify(process.env.VITE_MEDIA_BUCKET_NAME || 'conciouslyextension-media-dev'),
-        'import.meta.env.VITE_MEDIA_DISTRIBUTION_ID': JSON.stringify(process.env.VITE_MEDIA_DISTRIBUTION_ID || 'E2BSHKE9D6JX1P'),
-        'process.env': JSON.stringify(process.env)
-      },
+    define: {
+      'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod'),
+      'import.meta.env.VITE_MEDIA_URL': JSON.stringify(process.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net'),
+      'import.meta.env.VITE_REGION': JSON.stringify(process.env.VITE_REGION || 'eu-west-1'),
+      'import.meta.env.VITE_USER_POOL_ID': JSON.stringify(process.env.VITE_USER_POOL_ID || 'eu-west-1_41rPj2jTK'),
+      'import.meta.env.VITE_USER_POOL_CLIENT_ID': JSON.stringify(process.env.VITE_USER_POOL_CLIENT_ID || '4iue63sg1lilfkucfl02sn05kr'),
+      // In dev mode, disable mandatory sign-in to allow development without auth
+      'import.meta.env.VITE_MANDATORY_SIGN_IN': JSON.stringify(isDev ? 'false' : (process.env.VITE_MANDATORY_SIGN_IN || 'false')),
+      'import.meta.env.VITE_MEDIA_BUCKET_NAME': JSON.stringify(process.env.VITE_MEDIA_BUCKET_NAME || 'conciouslyextension-media-dev'),
+      'import.meta.env.VITE_MEDIA_DISTRIBUTION_ID': JSON.stringify(process.env.VITE_MEDIA_DISTRIBUTION_ID || 'E2BSHKE9D6JX1P'),
+      'import.meta.env.MODE': JSON.stringify(mode),
+      'import.meta.env.DEV': JSON.stringify(isDev),
+      'process.env': JSON.stringify(process.env),
+      // Polyfill for Node.js globals (required by AWS Amplify)
+      'global': 'globalThis',
+    },
     build: {
-      rollupOptions: {
+      // Build extension files when building for extension
+      rollupOptions: isExtensionBuild ? {
         input: {
           main: resolve(__dirname, 'index.html'),
           newtab: resolve(__dirname, 'newtab.tsx'),
@@ -102,20 +116,26 @@ export default defineConfig(({ mode }) => {
           entryFileNames: (chunkInfo) => {
             if (chunkInfo.name === 'background') return 'background.js';
             if (chunkInfo.name === 'newtab') return 'newtab.js';
-            if (chunkInfo.name === 'content') return 'content.js';        // ✅ flatten it
+            if (chunkInfo.name === 'content') return 'content.js';
             if (chunkInfo.name === 'offscreen') return 'offscreen.js';
             return '[name]-[hash].js';
           },
           chunkFileNames: '[name]-[hash].js',
           assetFileNames: '[name]-[hash].[ext]',
         },
+      } : {
+        // For web build - single entry point
+        input: resolve(__dirname, 'index.html'),
       },
     },
     publicDir: 'public',
     server: {
       port: 3000,
       host: true,
-      open: true
+      open: true,
+      hmr: {
+        overlay: true
+      }
     }
   }
 })

@@ -32,12 +32,23 @@ let storeInstance: any = null;
 const getStore = async () => {
   if (!storeInstance) {
     try {
-      // Get initial state from background
-      const response = await chrome.runtime.sendMessage({ type: 'GET_STATE' });
-      const initialState = response.success ? response.state : undefined;
-      
-      storeInstance = createBackgroundSyncedStore(initialState);
-      console.log('[App] Store initialized with background state');
+      // Get initial state from background (if available)
+      if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
+        try {
+          const response = await chrome.runtime.sendMessage({ type: 'GET_STATE' });
+          const initialState = response?.success ? response.state : undefined;
+          storeInstance = createBackgroundSyncedStore(initialState);
+          console.log('[App] Store initialized with background state');
+        } catch (msgError) {
+          // If message fails, just create store without initial state
+          console.log('[App] Could not get background state, creating store without it');
+          storeInstance = createBackgroundSyncedStore();
+        }
+      } else {
+        // Dev mode - no chrome.runtime available
+        console.log('[App] Dev mode: Creating store without background sync');
+        storeInstance = createBackgroundSyncedStore();
+      }
     } catch (error) {
       console.error('[App] Failed to initialize store:', error);
       storeInstance = createBackgroundSyncedStore();
@@ -100,68 +111,76 @@ function ReduxProvider({ children }: { children: React.ReactNode }) {
 }
 
 function AppContent() {
+  console.log('📱 AppContent rendering...');
   const { user, loading, isAuthenticated } = useAuth();
   const [showWelcome, setShowWelcome] = useState(true);
 
   useEffect(() => {
     console.log('[tab] extension app loaded at', window.location.href);
-  }, []);
+    console.log('[AppContent] Auth state:', { loading, isAuthenticated, hasUser: !!user });
+  }, [loading, isAuthenticated, user]);
 
   // Check if welcome should be shown for this session
+  // COMMENTED OUT FOR DEV: Skip auth checks
+  // useEffect(() => {
+  //   if (isAuthenticated) {
+  //     onboardingUtils.initializeSession();
+  //     const shouldShow = onboardingUtils.shouldShowWelcome();
+  //     setShowWelcome(shouldShow);
+  //     
+  //     // Initialize clipboard service
+  //     ClipboardService.getInstance();
+  //   } else {
+  //     setShowWelcome(true);
+  //   }
+  // }, [isAuthenticated]);
+
+  // Initialize clipboard service (dev mode - skip auth)
   useEffect(() => {
-    if (isAuthenticated) {
-      onboardingUtils.initializeSession();
-      const shouldShow = onboardingUtils.shouldShowWelcome();
-      setShowWelcome(shouldShow);
-      
-      // Initialize clipboard service
-      ClipboardService.getInstance();
-    } else {
-      setShowWelcome(true);
-    }
-  }, [isAuthenticated]);
+    onboardingUtils.initializeSession();
+    setShowWelcome(true);
+    ClipboardService.getInstance();
+  }, []);
 
-  // Show loading state while checking authentication
-  if (loading) {
-    return (
-      <LightDarkProvider>
-        <BackgroundProvider>
-          <div className="min-h-screen flex items-center justify-center">
-            <div className="text-center text-white">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto"></div>
-              <p className="mt-2">Loading...</p>
-            </div>
-          </div>
-        </BackgroundProvider>
-      </LightDarkProvider>
-    );
-  }
+  // COMMENTED OUT FOR DEV: Skip loading state
+  // // Show loading state while checking authentication
+  // if (loading) {
+  //   return (
+  //     <LightDarkProvider>
+  //       <BackgroundProvider>
+  //         <div className="min-h-screen flex items-center justify-center">
+  //           <div className="text-center text-white">
+  //             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto"></div>
+  //             <p className="mt-2">Loading...</p>
+  //           </div>
+  //         </div>
+  //       </BackgroundProvider>
+  //     </LightDarkProvider>
+  //   );
+  // }
 
-  // Show login screen if not authenticated
-  if (!isAuthenticated) {
-    return (
-      <LightDarkProvider>
-        <BackgroundProvider>
-          <FullscreenAuth onAuthSuccess={() => {
-            console.log('Authentication successful');
-          }} />
-        </BackgroundProvider>
-      </LightDarkProvider>
-    );
-  }
+  // COMMENTED OUT FOR DEV: Skip login screen
+  // // Show login screen if not authenticated
+  // if (!isAuthenticated) {
+  //   return (
+  //     <LightDarkProvider>
+  //       <BackgroundProvider>
+  //         <FullscreenAuth onAuthSuccess={() => {
+  //           console.log('Authentication successful');
+  //         }} />
+  //       </BackgroundProvider>
+  //     </LightDarkProvider>
+  //   );
+  // }
 
-  // Show unified layout with conditional content
+  // Show unified layout with conditional content (DEV MODE: Always show, skip auth)
   return (
     <ReduxProvider>
       <LightDarkProvider>
         <BackgroundProvider>
           <TaskProvider>
             <NotesProvider>
-              <UnifiedLayout
-                showWelcome={showWelcome}
-                onExit={() => setShowWelcome(true)}
-                setShowWelcome={setShowWelcome}
-              />
+              <UnifiedLayout />
             </NotesProvider>
           </TaskProvider>
         </BackgroundProvider>
@@ -172,6 +191,7 @@ function AppContent() {
 
 // Main App Component
 function App() {
+  console.log('🎨 App component rendering...');
   return (
     <AuthProvider>
       <AppContent />

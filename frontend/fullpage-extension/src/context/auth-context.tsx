@@ -120,12 +120,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const checkAuthState = async () => {
     try {
-      const currentUser = await Auth.currentAuthenticatedUser();
+      // In dev mode, use shorter timeout and better error handling
+      const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
+      const timeout = isDev ? 2000 : 5000;
+      
+      const authPromise = Auth.currentAuthenticatedUser();
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Auth check timeout')), timeout)
+      );
+      
+      const currentUser = await Promise.race([authPromise, timeoutPromise]) as any;
       setUser(currentUser);
       
       // Initialize tasks if user is authenticated and tasks haven't been initialized
       await initializeTasksIfNeeded();
-    } catch (error) {
+    } catch (error: any) {
+      // Silently fail in dev mode - don't block the app
+      if (import.meta.env.DEV) {
+        console.log('[Auth] Dev mode: No authenticated user, app will show login screen');
+      } else {
+        console.log('[Auth] Not authenticated or auth check failed:', error?.message || error);
+      }
       setUser(null);
     } finally {
       setLoading(false);

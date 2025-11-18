@@ -275,18 +275,17 @@ const BreakLibrary: React.FC<{}> = ({}) => {
 
   return (
     <>
-      <div className={`w-full h-full flex flex-col items-center justify-center relative overflow-hidden transition-opacity duration-500 ease-in-out ${
+      <div className={`w-full h-full flex flex-col items-center justify-center relative transition-opacity duration-500 ease-in-out ${
         isVisible ? 'opacity-100' : 'opacity-0'
       }`}>
         <div
           ref={wrapperRef}
-          className={`rounded-2xl mx-auto${enableTransition ? ' transition-all duration-500' : ''}`}
+          className={`rounded-2xl mx-auto bg-white/10 backdrop-blur-md border border-white/20${enableTransition ? ' transition-all duration-500' : ''}`}
           onTransitionEnd={e => {
             if (e.target === wrapperRef.current && (showVideoPlayer)) setTransitionDone(true);
           }}
           style={{
-            backgroundColor: useLightDarkMode().cardColor,
-            borderColor: useLightDarkMode().borderColor,
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
             ...(hasMeasured && wrapperSize ? {
               width: `${wrapperSize.width}px`,
               height: `${wrapperSize.height}px`,

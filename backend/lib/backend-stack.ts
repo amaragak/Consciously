@@ -8,6 +8,7 @@ import * as path from 'path';
 import * as lambdaNodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import { createAuthStack } from './auth-stack';
 import { createMediaStack } from './media-stack';
+import { createWebAppStack } from './webapp-stack';
 import * as cr from 'aws-cdk-lib/custom-resources';
 import { Nextjs } from 'cdk-nextjs-standalone';
 
@@ -347,6 +348,10 @@ export class BackendStack extends cdk.Stack {
       breaksTable,
     });
 
+    const { webAppBucket, webAppDistribution } = createWebAppStack(this, {
+      environment,
+    });
+
     // Theme Discovery Lambda Function
     const themeDiscoveryLambda = new lambdaNodejs.NodejsFunction(this, `ThemeDiscoveryHandler${environment}`, {
       entry: path.join(__dirname, '../lambda/theme-discovery/index.ts'),
@@ -392,19 +397,19 @@ export class BackendStack extends cdk.Stack {
     });
 
     new cdk.CfnOutput(this, `${appName}WebAppUrl${environment}`, {
-      value: 'test', //webAppFrontend.distribution.distributionDomain,
+      value: `https://${webAppDistribution.distributionDomainName}`,
       description: 'Web App URL',
       exportName: `${appName}WebAppUrl${environment}`,
     });
 
     new cdk.CfnOutput(this, `${appName}DistributionId${environment}`, {
-      value: 'test', //webAppFrontend.distribution.distributionId,
+      value: webAppDistribution.distributionId,
       description: 'Web App Distribution ID',
       exportName: `${appName}DistributionId${environment}`,
     });
 
     new cdk.CfnOutput(this, `${appName}WebAppBucketName${environment}`, {
-      value: 'test', //webAppFrontend.bucket.bucketName,
+      value: webAppBucket.bucketName,
       description: 'Web App Bucket Name',
       exportName: `${appName}WebAppBucketName${environment}`,
     });

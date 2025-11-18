@@ -4,8 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "vite build && echo Build completed at $(date)",
+    "build": "npm run build:extension",
+    "build:extension": "BUILD_TARGET=extension vite build --mode production && echo Chrome Extension build completed at $(date)",
+    "build:web": "BUILD_TARGET=web vite build --mode production && echo Web app build completed at $(date)",
     "preview": "vite preview",
+    "preview:web": "BUILD_TARGET=web vite preview --port 3000",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "start": "vite preview --port 3000"
   },

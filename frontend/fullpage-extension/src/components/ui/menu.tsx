@@ -162,13 +162,10 @@ export function Menu({
       >
         {/* Title */}
         <div className={`flex items-center justify-between ${subMenuButtons ? 'px-4 pt-4' : 'pt-2'} ${noTitleMargin ? 'mb-0' : 'mb-4'}`}>
-          <div className="flex-1"></div>
           <h2 className="text-2xl font-bold tracking-tight" style={{ color: textColor }}>
             {title}
           </h2>
-          <div className="flex-1 flex justify-end">
-            {headerControls && <div className="flex items-center">{headerControls}</div>}
-          </div>
+          {headerControls && <div className="flex items-center">{headerControls}</div>}
         </div>
 
         {/* Content with optional side controls */}

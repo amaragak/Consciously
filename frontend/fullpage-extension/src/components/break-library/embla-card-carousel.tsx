@@ -3,6 +3,7 @@ import ClaudeBreakCard from './ClaudeBreakCard';
 import { Break } from './types';
 import useEmblaCarousel from 'embla-carousel-react';
 import { useCallback } from 'react';
+import React from 'react';
 
 interface CardCarouselProps {
   filteredBreaks: Break[];
@@ -23,9 +24,10 @@ export default function EmblaCardCarousel({
 }: CardCarouselProps) {
 
   const cardWidthRem = 14
-  const spacerWidthRem = 0.5;
-  const slotSize = cardWidthRem + spacerWidthRem * 2;
-  const carouselMaxWidthRem = slotSize * numberOfCards;
+  const spacerWidthRem = 1; // Spacer on each side (increased to prevent showing 5th card)
+  // Carousel width = initial spacer + (card + spacer) * numberOfCards
+  // This ensures exactly numberOfCards are visible with no partial 5th card
+  const carouselMaxWidthRem = spacerWidthRem + (cardWidthRem + spacerWidthRem) * numberOfCards;
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     slidesToScroll: numberOfCards,
@@ -57,24 +59,29 @@ export default function EmblaCardCarousel({
       <div className="overflow-hidden w-full" style={{ maxWidth: `${carouselMaxWidthRem}rem` }} ref={emblaRef}>
         <div className="flex">
           {filteredBreaks.length > 0 ? (
-            filteredBreaks.map((card) => (
-              <div
-                key={card.breakId}
-                className="flex-shrink-0"
-                style={{ width: `${slotSize}rem` }}
-              >
-                <div style={{ width: `${spacerWidthRem}rem` }} />
-                <ClaudeBreakCard
-                  card={card}
-                  width={`${cardWidthRem}rem`}
-                  onVideoClick={onVideoClick}
-                  onAudioClick={onAudioClick}
-                  expanded={selectedAudioBreakId === card.breakId}
-                  audioActive={selectedAudioBreakId === card.breakId}
-                />
-                <div style={{ width: `${spacerWidthRem}rem` }} />
-              </div>
-            ))
+            <>
+              {/* Half spacer before first card */}
+              <div style={{ width: `${spacerWidthRem}rem`, flexShrink: 0 }} />
+              {filteredBreaks.map((card, index) => (
+                <React.Fragment key={card.breakId}>
+                  <div
+                    className="flex-shrink-0"
+                    style={{ width: `${cardWidthRem}rem` }}
+                  >
+                    <ClaudeBreakCard
+                      card={card}
+                      width={`${cardWidthRem}rem`}
+                      onVideoClick={onVideoClick}
+                      onAudioClick={onAudioClick}
+                      expanded={selectedAudioBreakId === card.breakId}
+                      audioActive={selectedAudioBreakId === card.breakId}
+                    />
+                  </div>
+                  {/* Half spacer after each card */}
+                  <div style={{ width: `${spacerWidthRem}rem`, flexShrink: 0 }} />
+                </React.Fragment>
+              ))}
+            </>
           ) : (
             <div className="text-white text-center w-full">
               {loading ? 'Loading breaks...' : 'No breaks available'}

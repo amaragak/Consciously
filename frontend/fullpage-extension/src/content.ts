@@ -361,7 +361,7 @@ function resolveThemeBackground(callback: (style: string) => void) {
 
   try {
     chrome.storage.sync.get(['selectedTheme'], (result) => {
-      const themeName = (result.selectedTheme || 'rivermonk') as string;
+      const themeName = (result.selectedTheme || 'orangedrops') as string;
       console.log('Content script: Theme name:', themeName);
       const relativePath = themeBackgrounds[themeName];
       console.log('Content script: Relative path:', relativePath);

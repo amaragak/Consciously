@@ -107,12 +107,6 @@ export default function ClaudeBreakCard({ card, width: passedWidth, onVideoClick
   return (
     <>
       <style>{`
-        .break-card {
-          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-        }
-        .break-card:hover {
-          box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-        }
         .break-card-content {
           transform: translateY(60px);
           transition: transform 0.25s ease;

@@ -19,7 +19,7 @@ export interface ThemeConfig {
   s3Image?: S3ThemeImage; // S3 image data
 }
 
-const defaultTheme = 'rivermonk';
+const defaultTheme = 'orangedrops';
 
 // Helper function to convert ThemeInfo to ThemeConfig
 const convertThemeInfoToConfig = (themeInfo: ThemeInfo): ThemeConfig => {
@@ -192,7 +192,7 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   'mystic sky': createS3Theme('mystic sky', 'Mystic Sky', 'beatific', 'mystic sky.png'),
   'mystic volcano': createS3Theme('mystic volcano', 'Mystic Volcano', 'beatific', 'mystic volcano.png'),
   'raining fire': createS3Theme('raining fire', 'Raining Fire', 'beatific', 'raining fire.png'),
-  rivermonk: createS3Theme('rivermonk', 'Rivermonk', 'beatific', 'rivermonk.jpeg', { isDefault: true }),
+  rivermonk: createS3Theme('rivermonk', 'Rivermonk', 'beatific', 'rivermonk.jpeg'),
   spacecraft: createS3Theme('spacecraft', 'Spacecraft', 'beatific', 'spacecraft.png'),
   
   // MISC THEMES - Based on exact backend names
@@ -229,7 +229,7 @@ export const themes: Record<ThemeType, ThemeConfig> = {
   'orangecircle-yellow': createS3Theme('orangecircle-yellow', 'Orangecircle Yellow', 'auras', 'orangecircle-yellow.jpeg'),
   'orangecircle-yellowdot': createS3Theme('orangecircle-yellowdot', 'Orangecircle Yellowdot', 'auras', 'orangecircle-yellowdot.jpeg'),
   orangecircle: createS3Theme('orangecircle', 'Orangecircle', 'auras', 'orangecircle.jpeg'),
-  orangedrops: createS3Theme('orangedrops', 'Orangedrops', 'auras', 'orangedrops.jpeg'),
+  orangedrops: createS3Theme('orangedrops', 'Orangedrops', 'auras', 'orangedrops.jpeg', { isDefault: true }),
   'pinkcircle-white': createS3Theme('pinkcircle-white', 'Pinkcircle White', 'auras', 'pinkcircle-white.jpeg'),
   pinkcircle: createS3Theme('pinkcircle', 'Pinkcircle', 'auras', 'pinkcircle.jpeg'),
   pinkdrops: createS3Theme('pinkdrops', 'Pinkdrops', 'auras', 'pinkdrops.jpeg'),
@@ -480,7 +480,7 @@ export const useTheme = () => {
       console.error('🎨 Available dynamic themes:', Object.keys(dynamicThemes));
       // Return a fallback theme to prevent crashes
       const themeKeys = Object.keys(themes) as ThemeType[];
-      return themes['earth'] || themes['rivermonk'] || themes[themeKeys[0]];
+      return themes['earth'] || themes['orangedrops'] || themes[themeKeys[0]];
     }
   }, [currentTheme, dynamicThemes]);
 

@@ -13,7 +13,7 @@ type FontSize = 'small' | 'medium' | 'large';
 type FontFamily = 'inter' | 'roboto' | 'poppins' | 'system';
 type AnimationStyle = 'fade' | 'slide' | 'bounce' | 'typewriter';
 type VideoPlayerStyle = 'minimal' | 'modern' | 'classic' | 'floating';
-type TimerStyle = 'default' | 'analog';
+type TimerStyle = 'circular' | 'linear';
 type BlockerOverlay = 'default' | 'blur' | 'custom' | 'motivational';
 type ClockFormat = '12h' | '24h';
 type PreferredBreakType = 'mindfulness' | 'creative' | 'reset' | 'physical';
@@ -136,7 +136,7 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
   const [internalActiveMenu, setInternalActiveMenu] = useState<MenuId>('customization');
   const { textColor, subCardColor, menuButtonHoverColor, subSubMenuDivider, subCardHover } = useLightDarkMode();
   const dispatch = useAppDispatch();
-  const timerStyle = useAppSelector(state => state.timer.timerStyle) || 'default';
+  const timerStyle = useAppSelector(state => state.timer.timerStyle) || 'linear';
   
   // Use external activeMenu if provided, otherwise use internal state
   const activeMenu = externalActiveMenu || internalActiveMenu;
@@ -164,7 +164,7 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
     lightModeColor: '#2563eb',
     darkModeColor: '#60a5fa',
     videoPlayerStyle: 'minimal',
-    timerStyle: 'default',
+    timerStyle: 'linear',
     // Site Blocker Overlay
     blockerOverlay: 'default',
     
@@ -196,7 +196,7 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
   const TimerPreview: React.FC<TimerPreviewProps> = ({ type }) => {
     const getTimerStyle = () => {
       switch (type) {
-        case 'default':
+        case 'circular':
           return (
             <div className="relative w-16 h-16">
               <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
@@ -227,40 +227,83 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
               </div>
             </div>
           );
-        case 'analog':
+        case 'linear':
           return (
-            <div className="text-center space-y-2">
-              <div className="relative w-16 h-16 mx-auto">
-                <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="28"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    className="text-slate-300 dark:text-slate-600"
-                  />
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="28"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeDasharray="175.9"
-                    strokeDashoffset="44"
-                    className="text-orange-500"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">25:00</span>
-                </div>
+            <div className="w-full px-4">
+              <div className="w-full h-2 bg-slate-300 dark:bg-slate-600 rounded-full relative overflow-hidden">
+                <div 
+                  className="h-full bg-teal-500 rounded-full"
+                  style={{ width: '75%' }}
+                />
               </div>
-              <div className="text-xs text-slate-500">Analog</div>
             </div>
           );
+        // COMMENTED OUT: Other timer styles
+        // case 'default':
+        //   return (
+        //     <div className="relative w-16 h-16">
+        //       <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
+        //         <circle
+        //           cx="32"
+        //           cy="32"
+        //           r="28"
+        //           fill="none"
+        //           stroke="currentColor"
+        //           strokeWidth="4"
+        //           className="text-slate-300 dark:text-slate-600"
+        //         />
+        //         <circle
+        //           cx="32"
+        //           cy="32"
+        //           r="28"
+        //           fill="none"
+        //           stroke="currentColor"
+        //           strokeWidth="4"
+        //           strokeDasharray="175.9"
+        //           strokeDashoffset="44"
+        //           className="text-teal-500"
+        //           strokeLinecap="round"
+        //         />
+        //       </svg>
+        //       <div className="absolute inset-0 flex items-center justify-center">
+        //         <span className="text-xs font-bold text-slate-700 dark:text-slate-300">25:00</span>
+        //       </div>
+        //     </div>
+        //   );
+        // case 'analog':
+        //   return (
+        //     <div className="text-center space-y-2">
+        //       <div className="relative w-16 h-16 mx-auto">
+        //         <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
+        //           <circle
+        //             cx="32"
+        //             cy="32"
+        //             r="28"
+        //             fill="none"
+        //             stroke="currentColor"
+        //             strokeWidth="3"
+        //             className="text-slate-300 dark:text-slate-600"
+        //           />
+        //           <circle
+        //             cx="32"
+        //             cy="32"
+        //             r="28"
+        //             fill="none"
+        //             stroke="currentColor"
+        //             strokeWidth="3"
+        //             strokeDasharray="175.9"
+        //             strokeDashoffset="44"
+        //             className="text-orange-500"
+        //             strokeLinecap="round"
+        //           />
+        //         </svg>
+        //         <div className="absolute inset-0 flex items-center justify-center">
+        //           <span className="text-xs font-bold text-slate-700 dark:text-slate-300">25:00</span>
+        //         </div>
+        //       </div>
+        //       <div className="text-xs text-slate-500">Analog</div>
+        //     </div>
+        //   );
         default:
           return <div className="w-full h-full bg-gray-300 rounded"></div>;
       }
@@ -832,13 +875,15 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
             </div>
             <div className="grid grid-cols-2 gap-4">
               {[
-                { value: 'default', label: 'Default' },
-                { value: 'analog', label: 'Analog' },
-                { value: 'claudetimer', label: 'ClaudeTimer' }
+                { value: 'circular', label: 'Circular Timer' },
+                { value: 'linear', label: 'Linear Timer' }
+                // COMMENTED OUT: Other timer styles
+                // { value: 'default', label: 'Default' },
+                // { value: 'analog', label: 'Analog' },
               ].map((style) => (
                 <div
                   key={style.value}
-                  onClick={() => dispatch(setTimerStyle(style.value as 'default' | 'analog' | 'claudetimer'))}
+                  onClick={() => dispatch(setTimerStyle(style.value as 'circular' | 'linear'))}
                   className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
                     timerStyle === style.value
                       ? 'ring-2 ring-teal-500'
@@ -847,13 +892,45 @@ const NewSettingsMenu: React.FC<NewSettingsMenuProps> = ({ activeMenu: externalA
 
                 >
                   <div className="relative h-24 bg-slate-100 dark:bg-slate-700">
-                    {/* Placeholder for developer to add images */}
-                    <div className="w-full h-full bg-gradient-to-br from-green-500 to-blue-600 flex items-center justify-center">
-                      <div className="text-white text-center">
-                        <div className="text-xs font-medium">{style.label}</div>
-                        <div className="text-xs opacity-80">Timer Style</div>
+                    {/* Preview for timer style */}
+                    {style.value === 'circular' ? (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <div className="relative w-16 h-16">
+                          <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 64 64">
+                            <circle
+                              cx="32"
+                              cy="32"
+                              r="28"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              className="text-slate-300 dark:text-slate-600"
+                            />
+                            <circle
+                              cx="32"
+                              cy="32"
+                              r="28"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeDasharray="175.9"
+                              strokeDashoffset="44"
+                              className="text-teal-500"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center px-4">
+                        <div className="w-full h-2 bg-slate-300 dark:bg-slate-600 rounded-full relative overflow-hidden">
+                          <div 
+                            className="h-full bg-teal-500 rounded-full"
+                            style={{ width: '75%' }}
+                          />
+                        </div>
+                      </div>
+                    )}
                     
                     {/* Selection indicator */}
                     {timerStyle === style.value && (
