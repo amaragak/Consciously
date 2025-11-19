@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import React, { createContext, useContext, useEffect, useState, useRef, ReactNode } from 'react'
 import { NotesService, Note } from '../services/NotesService'
 import { useAuth } from './auth-context'
 
@@ -164,9 +164,17 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   // Don't auto-load notes - only load when explicitly requested (e.g., when notes panel opens)
   // Notes will be loaded via refreshNotes() when the notes panel opens
 
+  // Track if we're currently saving to prevent loops
+  const isSavingRef = React.useRef(false)
+
   // Listen for Chrome storage changes from other tabs (only syncs local storage, no API fetch)
   useEffect(() => {
     const handleStorageChange = (changes: { [key: string]: chrome.storage.StorageChange }) => {
+      // Ignore changes we made ourselves
+      if (isSavingRef.current) {
+        return
+      }
+      
       if (changes['v0-notes']) {
         console.log('NotesProvider: Chrome storage changed, syncing local notes...')
         // Only sync from local storage, don't fetch from API
@@ -193,6 +201,10 @@ export function NotesProvider({ children }: { children: ReactNode }) {
                 setNotes(prevNotes => {
                   const existingIds = new Set(prevNotes.map(n => n.noteId))
                   const newNotes = localNotes.filter(n => !existingIds.has(n.noteId))
+                  // Only update if there are actually new notes
+                  if (newNotes.length === 0) {
+                    return prevNotes
+                  }
                   return [...prevNotes, ...newNotes]
                 })
               } catch (parseErr) {
@@ -219,6 +231,9 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   // Save notes to Chrome storage whenever they change
   useEffect(() => {
     if (notes.length > 0) {
+      // Set flag to prevent storage listener from triggering
+      isSavingRef.current = true
+      
       // Convert to local format for Chrome storage backup
       const localNotes = notes.map(note => ({
         id: note.noteId,
@@ -230,11 +245,17 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       }))
       
       try {
-        chrome.storage.local.set({ 'v0-notes': JSON.stringify(localNotes) })
+        chrome.storage.local.set({ 'v0-notes': JSON.stringify(localNotes) }, () => {
+          // Reset flag after save completes
+          setTimeout(() => {
+            isSavingRef.current = false
+          }, 100)
+        })
       } catch (chromeErr) {
         console.error('NotesProvider: Error saving to Chrome storage:', chromeErr)
         // Fallback to localStorage for non-extension contexts
         localStorage.setItem("v0-notes", JSON.stringify(localNotes))
+        isSavingRef.current = false
       }
     }
   }, [notes])

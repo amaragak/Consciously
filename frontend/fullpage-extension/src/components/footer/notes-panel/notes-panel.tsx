@@ -293,48 +293,54 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
         await saveCurrentNote()
       }
 
-      try {
-        console.log('NotesPanel: Calling notesService.createNote...')
-        const newNote = await notesService.createNote({
-          title: title.trim() || "New Note",
-          content: "",
-          tags: []
-        })
-        console.log('NotesPanel: Note created successfully:', newNote)
-        
-        // Add the new note to the context immediately
-        addNoteToContext(newNote)
-        console.log('NotesPanel: Note added to context')
-        
-        // Set the new note as selected and load into client state
-        setSelectedNoteId(newNote.noteId)
-        setCurrentNoteContent(newNote.content)
-        setCurrentNoteTitle(newNote.title)
-        setCurrentNoteTags(newNote.tags || [])
-        setHasUnsavedChanges(false)
-        console.log('NotesPanel: Note selected and ready for editing')
-      } catch (err) {
-        console.error('Error creating note:', err)
-        // Fallback to local creation
-        const newId = Date.now().toString()
-        const localNote: Note = {
-          userId: 'local-user',
-          noteId: newId,
-          title: title.trim() || "New Note",
-          content: "",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          tags: [],
-          archived: false
-        }
-        console.log('NotesPanel: Creating local fallback note:', localNote)
-        addNoteToContext(localNote)
-        setSelectedNoteId(newId)
-        setCurrentNoteContent(localNote.content)
-        setCurrentNoteTitle(localNote.title)
-        setCurrentNoteTags(localNote.tags || [])
-        setHasUnsavedChanges(false)
+      // Create optimistic note immediately (don't wait for API)
+      const newId = Date.now().toString()
+      const optimisticNote: Note = {
+        userId: 'local-user',
+        noteId: newId,
+        title: title.trim() || "New Note",
+        content: "",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        tags: [],
+        archived: false
       }
+      
+      // Add to context and select immediately (optimistic update)
+      addNoteToContext(optimisticNote)
+      setSelectedNoteId(optimisticNote.noteId)
+      setCurrentNoteContent(optimisticNote.content)
+      setCurrentNoteTitle(optimisticNote.title)
+      setCurrentNoteTags(optimisticNote.tags || [])
+      setHasUnsavedChanges(false)
+      console.log('NotesPanel: Note added optimistically and ready for editing')
+      
+      // Create note in background (don't await - let it happen async)
+      const optimisticNoteId = optimisticNote.noteId
+      notesService.createNote({
+        title: optimisticNote.title,
+        content: optimisticNote.content,
+        tags: optimisticNote.tags
+      }).then((serverNote) => {
+        // Update the note with server response if successful
+        updateNoteInContext(optimisticNoteId, {
+          noteId: serverNote.noteId,
+          userId: serverNote.userId,
+          createdAt: serverNote.createdAt,
+          updatedAt: serverNote.updatedAt
+        })
+        // Update selected note ID if it's still the optimistic note
+        setSelectedNoteId((currentSelectedId) => {
+          if (currentSelectedId === optimisticNoteId) {
+            return serverNote.noteId
+          }
+          return currentSelectedId
+        })
+        console.log('NotesPanel: Note synced with server:', serverNote)
+      }).catch((err) => {
+        console.error('Error creating note on server (keeping local):', err)
+        // Note stays as local-only, which is fine
+      })
     },
     focusNewNoteInput: () => {
       if (quillRef.current) {
@@ -343,7 +349,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     },
   }))
 
-  // Remove focus/cursor and set default color when a note is selected
+  // Remove focus/cursor and set default color when a note is selected (only on note change, not content change)
   useEffect(() => {
     if (selectedNoteId && quillRef.current) {
       // Set flag to prevent auto-focus
@@ -375,7 +381,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
         })
       })
     }
-  }, [selectedNoteId, currentNoteContent, textColor])
+  }, [selectedNoteId, textColor]) // Removed currentNoteContent from dependencies
 
   // Prevent focus events during note loading
   useEffect(() => {
@@ -401,7 +407,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
       editorElement.removeEventListener('focus', handleFocus, true)
       editorElement.removeEventListener('focusin', handleFocus, true)
     }
-  }, [selectedNoteId, currentNoteContent])
+  }, [selectedNoteId]) // Removed currentNoteContent from dependencies
 
   const deleteNote = async (noteId: string) => {
     // Save current note if it's the one being deleted and has changes
