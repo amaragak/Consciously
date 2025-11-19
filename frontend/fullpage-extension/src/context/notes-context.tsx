@@ -161,21 +161,48 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     setNotes(prevNotes => prevNotes.filter(note => note.noteId !== noteId))
   }
 
-  // Load notes when user is authenticated, or load local notes if not authenticated
-  useEffect(() => {
-    console.log('NotesProvider: authLoading=', authLoading, 'isAuthenticated=', isAuthenticated)
-    if (!authLoading) {
-      console.log('NotesProvider: Loading notes...')
-      loadNotes()
-    }
-  }, [isAuthenticated, authLoading])
+  // Don't auto-load notes - only load when explicitly requested (e.g., when notes panel opens)
+  // Notes will be loaded via refreshNotes() when the notes panel opens
 
-  // Listen for Chrome storage changes from other tabs
+  // Listen for Chrome storage changes from other tabs (only syncs local storage, no API fetch)
   useEffect(() => {
     const handleStorageChange = (changes: { [key: string]: chrome.storage.StorageChange }) => {
       if (changes['v0-notes']) {
-        console.log('NotesProvider: Chrome storage changed, reloading notes...')
-        loadNotes()
+        console.log('NotesProvider: Chrome storage changed, syncing local notes...')
+        // Only sync from local storage, don't fetch from API
+        try {
+          const result = new Promise<{ 'v0-notes'?: string }>((resolve) => {
+            chrome.storage.local.get(['v0-notes'], resolve)
+          })
+          result.then((data) => {
+            const savedNotes = data['v0-notes']
+            if (savedNotes) {
+              try {
+                const parsedLocalNotes = JSON.parse(savedNotes)
+                const localNotes: Note[] = parsedLocalNotes.map((note: any) => ({
+                  userId: 'local-user',
+                  noteId: note.id,
+                  title: note.title,
+                  content: note.content,
+                  createdAt: new Date(note.createdAt).toISOString(),
+                  updatedAt: new Date(note.updatedAt).toISOString(),
+                  tags: note.tags || [],
+                  archived: false
+                }))
+                // Merge with existing notes (don't overwrite, just add new ones)
+                setNotes(prevNotes => {
+                  const existingIds = new Set(prevNotes.map(n => n.noteId))
+                  const newNotes = localNotes.filter(n => !existingIds.has(n.noteId))
+                  return [...prevNotes, ...newNotes]
+                })
+              } catch (parseErr) {
+                console.error('NotesProvider: Error parsing Chrome storage notes:', parseErr)
+              }
+            }
+          })
+        } catch (chromeErr) {
+          console.error('NotesProvider: Error accessing Chrome storage:', chromeErr)
+        }
       }
     }
 

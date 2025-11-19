@@ -56,7 +56,7 @@ export interface NotesPanelRef {
 }
 
 const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
-  const { notes, loading, error, addNote: addNoteToContext, updateNote: updateNoteInContext, deleteNote: deleteNoteFromContext } = useNotes()
+  const { notes, loading, error, addNote: addNoteToContext, updateNote: updateNoteInContext, deleteNote: deleteNoteFromContext, refreshNotes } = useNotes()
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null)
   const [newNoteTitle, setNewNoteTitle] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
@@ -79,9 +79,24 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
   
   const quillRef = useRef<ReactQuill>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
+  const isLoadingNoteRef = useRef(false)
   const notesService = NotesService.getInstance()
 
-  const selectedNote = notes.find((note) => note.noteId === selectedNoteId)
+  // Create computed notes list that uses local state for the currently edited note
+  const computedNotes = notes.map((note) => {
+    if (note.noteId === selectedNoteId) {
+      // Use local state for the currently edited note
+      return {
+        ...note,
+        title: currentNoteTitle || note.title,
+        content: currentNoteContent !== undefined ? currentNoteContent : note.content,
+        tags: currentNoteTags.length > 0 ? currentNoteTags : (note.tags || [])
+      }
+    }
+    return note
+  })
+
+  const selectedNote = computedNotes.find((note) => note.noteId === selectedNoteId)
 
   // Font options
   const fontOptions = [
@@ -160,14 +175,17 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
         })
         setHasUnsavedChanges(false)
         
-        // Don't update context here since it's already been updated during editing
-        // The server response will be merged when the context reloads
+        // Update context after saving so UI reflects the changes
+        updateNoteInContext(selectedNoteId, { 
+          content: currentNoteContent,
+          title: currentNoteTitle 
+        })
       } catch (err) {
         console.error('Error saving note:', err)
         // Note: error is now managed by the context
       }
     }
-  }, [selectedNoteId, hasUnsavedChanges, currentNoteContent, currentNoteTitle, notesService])
+  }, [selectedNoteId, hasUnsavedChanges, currentNoteContent, currentNoteTitle, notesService, updateNoteInContext])
 
   // Save note when component unmounts or when navigating away
   useEffect(() => {
@@ -175,6 +193,11 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
       saveCurrentNote()
     }
   }, [saveCurrentNote])
+
+  // Fetch notes from API when panel opens
+  useEffect(() => {
+    refreshNotes()
+  }, []) // Only run once when component mounts
 
   // Auto-select note on mount: create new note if none exist, or select most recent
   useEffect(() => {
@@ -213,14 +236,51 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
       await saveCurrentNote()
     }
     
-    // Load the new note into client state
-    const newSelectedNote = notes.find(note => note.noteId === noteId)
+    // Set flag to prevent auto-focus during content load
+    isLoadingNoteRef.current = true
+    
+    // Load the new note into client state (use computedNotes to get latest state)
+    const allNotes = notes.map((note) => {
+      if (note.noteId === selectedNoteId) {
+        return {
+          ...note,
+          title: currentNoteTitle || note.title,
+          content: currentNoteContent !== undefined ? currentNoteContent : note.content,
+          tags: currentNoteTags.length > 0 ? currentNoteTags : (note.tags || [])
+        }
+      }
+      return note
+    })
+    const newSelectedNote = allNotes.find(note => note.noteId === noteId)
     if (newSelectedNote) {
       setSelectedNoteId(noteId)
       setCurrentNoteContent(newSelectedNote.content)
       setCurrentNoteTitle(newSelectedNote.title)
       setCurrentNoteTags(newSelectedNote.tags || [])
       setHasUnsavedChanges(false)
+      
+      // Remove focus/cursor after content is loaded
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (quillRef.current) {
+            const quill = quillRef.current.getEditor()
+            quill.blur()
+            const editorElement = quill.root
+            if (editorElement && document.activeElement === editorElement) {
+              editorElement.blur()
+            }
+            // Also blur any focused element within the editor
+            const focusedElement = editorElement?.querySelector(':focus')
+            if (focusedElement && focusedElement instanceof HTMLElement) {
+              focusedElement.blur()
+            }
+          }
+          // Reset flag after blur
+          setTimeout(() => {
+            isLoadingNoteRef.current = false
+          }, 100)
+        })
+      })
     }
   }, [selectedNoteId, hasUnsavedChanges, notes, saveCurrentNote])
 
@@ -283,19 +343,65 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     },
   }))
 
-  // Focus editor when a note is selected and set default black color
+  // Remove focus/cursor and set default color when a note is selected
   useEffect(() => {
     if (selectedNoteId && quillRef.current) {
-      setTimeout(() => {
-        quillRef.current?.focus()
-        // Set default black color for new content
-        const quill = quillRef.current?.getEditor()
-        if (quill) {
-          quill.format('color', textColor)
-        }
-      }, 100)
+      // Set flag to prevent auto-focus
+      isLoadingNoteRef.current = true
+      
+      // Use requestAnimationFrame to ensure ReactQuill has finished rendering
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const quill = quillRef.current?.getEditor()
+          if (quill) {
+            // Remove focus so cursor is not visible - blur both Quill instance and DOM element
+            quill.blur()
+            const editorElement = quill.root
+            if (editorElement && document.activeElement === editorElement) {
+              editorElement.blur()
+            }
+            // Also blur any focused element within the editor
+            const focusedElement = editorElement?.querySelector(':focus')
+            if (focusedElement && focusedElement instanceof HTMLElement) {
+              focusedElement.blur()
+            }
+            // Set default black color for new content
+            quill.format('color', textColor)
+          }
+          // Reset flag after blur - use longer timeout to ensure ReactQuill has settled
+          setTimeout(() => {
+            isLoadingNoteRef.current = false
+          }, 500)
+        })
+      })
     }
-  }, [selectedNoteId])
+  }, [selectedNoteId, currentNoteContent, textColor])
+
+  // Prevent focus events during note loading
+  useEffect(() => {
+    if (!quillRef.current) return
+    
+    const quill = quillRef.current.getEditor()
+    const editorElement = quill.root
+    
+    const handleFocus = (e: FocusEvent) => {
+      if (isLoadingNoteRef.current) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (e.target instanceof HTMLElement) {
+          e.target.blur()
+        }
+      }
+    }
+    
+    editorElement.addEventListener('focus', handleFocus, true)
+    editorElement.addEventListener('focusin', handleFocus, true)
+    
+    return () => {
+      editorElement.removeEventListener('focus', handleFocus, true)
+      editorElement.removeEventListener('focusin', handleFocus, true)
+    }
+  }, [selectedNoteId, currentNoteContent])
 
   const deleteNote = async (noteId: string) => {
     // Save current note if it's the one being deleted and has changes
@@ -319,25 +425,16 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     }
   }
 
-  const updateNoteTitle = async (newTitle: string) => {
+  const updateNoteTitle = (newTitle: string) => {
     setCurrentNoteTitle(newTitle)
     setHasUnsavedChanges(true)
-    
-    // Update the note in the context immediately for real-time UI updates
-    if (selectedNoteId) {
-      updateNoteInContext(selectedNoteId, { title: newTitle })
-    }
+    // Don't update context here - will be saved when switching notes or closing editor
   }
 
   const handleContentChange = (content: string) => {
     setCurrentNoteContent(content)
     setHasUnsavedChanges(true)
-    
-    // Update the note in the context immediately for real-time UI updates
-    // Only update if the content actually changed to avoid conflicts
-    if (selectedNoteId && selectedNote?.content !== content) {
-      updateNoteInContext(selectedNoteId, { content })
-    }
+    // Don't update context here - will be saved when switching notes or closing editor
   }
 
   const toggleVoiceRecording = () => {
@@ -437,7 +534,8 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
     }
   }
 
-  const filteredNotes = notes.filter((note) => {
+  // Use computedNotes for filtering so search includes local state changes
+  const filteredNotes = computedNotes.filter((note) => {
     const lower = searchTerm.toLowerCase()
     return (
       note.title.toLowerCase().includes(lower) ||
@@ -517,7 +615,7 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
               >
                 <div className="flex-1 min-w-0">
                   <div className="font-medium truncate" style={{ color: textColor }}>
-                    {selectedNoteId === note.noteId ? (currentNoteTitle || "Untitled Note") : (note.title || "Untitled Note")}
+                    {note.title || "Untitled Note"}
                   </div>
                   <div className="text-xs" style={{ color: textColor, opacity: 0.7 }}>{new Date(note.updatedAt).toLocaleDateString()}</div>
                 </div>
@@ -813,7 +911,16 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
             </div>
 
             {/* React Quill Editor */}
-            <div className="flex-1 border rounded-lg overflow-hidden" style={{ background: cardColor, borderColor: borderColor }}>
+            <div 
+              className="flex-1 border rounded-lg overflow-hidden" 
+              style={{ background: cardColor, borderColor: borderColor }}
+              onMouseDown={(e) => {
+                // Prevent focus if we're loading a note
+                if (isLoadingNoteRef.current) {
+                  e.preventDefault()
+                }
+              }}
+            >
               <ReactQuill
                 ref={quillRef}
                 theme="snow"
@@ -825,6 +932,8 @@ const NotesPanel = forwardRef<NotesPanelRef>((props, ref) => {
                 style={{
                   height: '100%',
                 }}
+                bounds="self"
+                preserveWhitespace={true}
               />
             </div>
           </>

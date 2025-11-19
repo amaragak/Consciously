@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from "react";
-import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { Break as BreakType } from "../break-library/types";
 import { useLightDarkMode } from '../../context/light-dark-context';
 
@@ -98,11 +98,30 @@ const AudioStrip: React.FC<AudioStripProps> = ({
   };
 
   const theme = useLightDarkMode();
+  
+  const handleClose = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+    if (onStop) onStop();
+    if (onRequestClose) onRequestClose();
+  };
+
   return (
     <div
-      className={`fixed left-1/2 bottom-6 z-50 w-[600px] max-w-[98vw] -translate-x-1/2 rounded-xl shadow-lg text-white flex flex-col px-4 py-2 gap-1 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+      className={`fixed left-1/2 bottom-6 z-50 w-[600px] max-w-[98vw] -translate-x-1/2 rounded-xl shadow-lg text-white flex flex-col px-4 py-2 gap-1 transition-opacity duration-200 relative ${visible ? 'opacity-100' : 'opacity-0'}`}
       style={{ backdropFilter: "blur(8px)", background: theme.cardColor }}
     >
+      {/* Close Button - Top Right */}
+      <button
+        onClick={handleClose}
+        className="absolute top-1 right-1 p-0.5 rounded-full hover:bg-white/20 transition-colors z-10"
+        aria-label="Close audio player"
+      >
+        <X size={14} className="text-white" />
+      </button>
+
       {/* Progress Bar */}
       <div className="w-full flex items-center mb-1">
         <span className="text-xs opacity-70 min-w-[48px] text-right pr-2">{formatTime(currentTime)}</span>

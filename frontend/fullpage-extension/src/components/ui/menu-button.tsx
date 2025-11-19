@@ -37,13 +37,22 @@ const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(({
     <div className="relative group">
       <Button
         ref={ref}
-        onClick={onClick}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick();
+        }}
         onDoubleClick={onDoubleClick}
+        onMouseDown={(e) => {
+          e.stopPropagation();
+        }}
         style={{
           backgroundColor: isActive ? selectedMenuButtonColor : (style?.backgroundColor || menuButtonColor),
           color: 'white',
           borderColor: isActive ? menuButtonSelectedBorder : menuButtonBorder,
           border: `1px solid ${isActive ? menuButtonSelectedBorder : menuButtonBorder}`,
+          cursor: 'pointer',
+          position: 'relative',
+          zIndex: 1000,
           ...style
         }}
         onMouseEnter={(e) => {
@@ -54,11 +63,13 @@ const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(({
         }}
         className={`rounded-2xl transition-all duration-300 shadow-xl hover:shadow-2xl hover:scale-105 ${className}`}
       >
-        {icon}
+        <div style={{ pointerEvents: 'none', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {icon}
+        </div>
         {children}
       </Button>
       {showTooltip && !isActive && (
-        <div className={`${tooltipClasses} px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50`}>
+        <div className={`${tooltipClasses} px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50 pointer-events-none`}>
           {tooltip}
         </div>
       )}

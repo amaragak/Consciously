@@ -1,7 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/auth-context';
 import { setCurrentPage, setShowBreakLibrary } from '@/store/slices/pageSlice';
-import { resetTimerState } from '@/store/slices/timerSlice';
+import { resetTimerState, setStatus, setLastUpdatedAt } from '@/store/slices/timerSlice';
 import { useAppDispatch } from '@/store/hooks';
 
 export const Home: React.FC<{}> = ({}) => {
@@ -19,6 +19,9 @@ export const Home: React.FC<{}> = ({}) => {
     dispatch(resetTimerState({ totalDuration: 25*60 }))
     dispatch(setShowBreakLibrary(false));
     dispatch(setCurrentPage('focus'));
+    // Start the timer
+    dispatch(setStatus('running'));
+    dispatch(setLastUpdatedAt(Date.now()));
   };
 
   return (

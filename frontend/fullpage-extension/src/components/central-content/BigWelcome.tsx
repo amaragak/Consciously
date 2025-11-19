@@ -33,6 +33,9 @@ export const BigWelcome: React.FC<{}> = () => {
     dispatch(resetTimerState({ totalDuration: 25*60 }))
     dispatch(setShowBreakLibrary(false));
     dispatch(setCurrentPage('focus'));
+    // Start the timer
+    dispatch(setStatus('running'));
+    dispatch(setLastUpdatedAt(Date.now()));
   };
 
   return (

@@ -171,6 +171,7 @@ export default function LinearTimer() {
           <button 
             onClick={() => dispatch(setShowBreakLibrary(!showBreakLibrary))}
             className="bg-white/10 backdrop-blur-md rounded-full px-8 py-3 border border-white/20 hover:bg-white/20 transition-all text-lg font-medium transform hover:scale-105 text-white"
+            style={{ width: '240px' }}
           >
             {showBreakLibrary ? 'Hide Break Library' : 'Show Break Library'}
           </button>

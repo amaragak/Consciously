@@ -14,7 +14,7 @@ export interface PageState {
 const initialState: PageState = {
   currentPage: 'home',
   activeMenu: null,
-  showBreakLibrary: true,
+  showBreakLibrary: false,
   selectedAudioBreak: null,
   isAudioPlaying: false,
 };

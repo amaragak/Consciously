@@ -85,7 +85,7 @@ export default function BreakLibraryDrawer() {
 
         {/* Second Column - Chevron (always visible) */}
         <div
-          className="flex items-center justify-center absolute right-0 top-0 bottom-0 cursor-pointer"
+          className="relative group flex items-center justify-center absolute right-0 top-0 bottom-0 cursor-pointer"
           onClick={handleToggle}
           style={{
             width: '20px',
@@ -95,6 +95,12 @@ export default function BreakLibraryDrawer() {
           aria-label={showBreakLibrary ? 'Close break library' : 'Open break library'}
         >
           {showBreakLibrary ? <ChevronLeft size={16} style={{ color: textColor }} /> : <ChevronRight size={16} style={{ color: textColor }} />}
+          {/* Tooltip - only show when closed */}
+          {!showBreakLibrary && (
+            <div className="absolute left-full ml-2 px-2 py-1 bg-black/70 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none z-20">
+              Break Library
+            </div>
+          )}
         </div>
       </div>
     </>

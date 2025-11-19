@@ -75,11 +75,11 @@ export default function Footer({
       </div>
 
       {/* Bottom Right Menu Buttons */}
-      <div className="fixed right-6 bottom-6 z-30 flex gap-4">
+      <div className="fixed right-6 bottom-6 z-50 flex gap-4">
         <GratitudeButton />
         <TaskManagerButton />
         <NotesButton />
       </div>
     </>
   );
-} 
+}

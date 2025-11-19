@@ -414,7 +414,7 @@ export const IntentionText: React.FC<IntentionTextProps> = ({ intention, current
         {/* Plus button - always rendered, positioned below the inputs */}
         <button
           onClick={handleAddLine}
-          className="flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mt-2 flex-shrink-0"
+          className="flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] mt-3 flex-shrink-0"
           aria-label="Add another intention"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">

@@ -32,8 +32,11 @@ const GratitudeButton = () => {
             ? 'bg-teal-500 text-white' 
             : 'hover:bg-slate-100 dark:hover:bg-slate-700'
         }`}
+        style={{ cursor: 'pointer' }}
       >
-        <Icon size={14} style={{ color: textColor }} />
+        <span style={{ pointerEvents: 'none' }}>
+          <Icon size={14} style={{ color: textColor }} />
+        </span>
       </button>
       
       {/* Tooltip */}
