@@ -469,8 +469,8 @@ export default function TaskCalendar() {
                    currentDate.getMonth() === today.getMonth() && 
                    currentDate.getFullYear() === today.getFullYear();
     const currentTimePos = getCurrentTimePosition();
-    
-    return (
+
+  return (
       <div className="week-view-wrapper" ref={dayViewRef}>
         <div className="week-view-grid day-view-grid" style={{ minHeight: `${1200 * zoomLevel}px` }}>
           <div className="time-column">

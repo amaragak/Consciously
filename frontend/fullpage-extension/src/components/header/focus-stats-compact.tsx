@@ -43,20 +43,20 @@ const FocusStatsCompact = ({ buttonRef }: FocusStatsCompactProps) => {
   }, [isOpen, selectedRange]);
 
   const loadAnalytics = async () => {
+    // Map UI range to API timeRange
+    const timeRangeMap: Record<string, 'last7days' | 'last14days' | 'last30days'> = {
+      'Last 7 days': 'last7days',
+      'Last 14 days': 'last14days',
+      'Last 30 days': 'last30days',
+      'This week': 'last7days',
+      'This month': 'last30days'
+    };
+    
+    const timeRange = timeRangeMap[selectedRange] || 'last7days';
+    
     try {
       setLoading(true);
       setError(null);
-      
-      // Map UI range to API timeRange
-      const timeRangeMap: Record<string, 'last7days' | 'last14days' | 'last30days'> = {
-        'Last 7 days': 'last7days',
-        'Last 14 days': 'last14days',
-        'Last 30 days': 'last30days',
-        'This week': 'last7days',
-        'This month': 'last30days'
-      };
-      
-      const timeRange = timeRangeMap[selectedRange] || 'last7days';
       
       // Add cache-busting parameter to ensure fresh data
       const cacheBuster = Date.now();
@@ -67,9 +67,30 @@ const FocusStatsCompact = ({ buttonRef }: FocusStatsCompactProps) => {
       if (data.summary.dailyFocusGoal) {
         setFocusGoal(prev => ({ ...prev, minutes: data.summary.dailyFocusGoal }));
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error loading focus analytics:', err);
-      setError('Failed to load focus stats');
+      // Only set error for actual failures, not for empty data
+      // Empty data should be handled by the component render logic
+      if (err?.message?.includes('Authentication required') || err?.message?.includes('401') || err?.message?.includes('Unauthorized')) {
+        setError('Authentication required');
+      } else {
+        // For other errors, show error but also try to set empty analytics
+        setError('Failed to load focus stats');
+        // Set empty analytics so UI can still render
+        setAnalytics({
+          timeRange,
+          dailyStats: [],
+          summary: {
+            totalFocusTime: 0,
+            totalTimerSessions: 0,
+            totalSessionsResisted: 0,
+            dailyFocusGoal: 0,
+            daysGoalMet: 0,
+            totalDays: 0,
+            averageDailyFocus: 0
+          }
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -352,7 +373,7 @@ const FocusStatsCompact = ({ buttonRef }: FocusStatsCompactProps) => {
       ) : (
         <div className="space-y-2 max-h-64 overflow-y-auto">
           {historyData.length === 0 ? (
-            <p className="text-center text-gray-500 py-4">No focus history available</p>
+            <p className="text-center py-4" style={{ color: textColor, opacity: 0.7 }}>No focus sessions found</p>
           ) : (
             historyData.map((day, index) => (
               <div
@@ -455,6 +476,10 @@ const FocusStatsCompact = ({ buttonRef }: FocusStatsCompactProps) => {
       ) : error ? (
         <div className="text-center py-8">
           <p className="text-sm text-red-500">{error}</p>
+        </div>
+      ) : !analytics || (analytics.dailyStats && analytics.dailyStats.length === 0) ? (
+        <div className="text-center py-8">
+          <p className="text-sm" style={{ color: textColor, opacity: 0.7 }}>No focus sessions found</p>
         </div>
       ) : (
         <>

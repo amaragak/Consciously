@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Play, Pause, Square, Clock, XCircle, RotateCcw } from 'lucide-react';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../../store/slices/timerSlice';
 import { setSelectedBreak, setPlayerType, setPlaybackPosition } from '../../store/slices/breakSlice';
 import { setCurrentPage, setShowBreakLibrary } from '../../store/slices/pageSlice';
+import { FocusStatsService } from '../../services/FocusStatsService';
 
 const mockSelectedBreak = {
   title: "Deep Breathing",
@@ -59,6 +60,12 @@ export default function ClaudeTimer() {
   const timer = useAppSelector((state) => state.timer.timer);
   const { status, totalDuration, elapsedTime, lastUpdatedAt } = timer;
   const currentPage = useAppSelector((state) => state.page.currentPage);
+  
+  // Track current focus session for stats
+  const currentSessionIdRef = useRef<string | null>(null);
+  const sessionStartTimeRef = useRef<number | null>(null);
+  const lastPauseTimeRef = useRef<number | null>(null);
+  const focusStatsService = FocusStatsService.getInstance();
 
   useEffect(() => {
     return () => {
@@ -76,6 +83,8 @@ export default function ClaudeTimer() {
   useEffect(() => {
     if (!running) return;
     let animationFrame: number;
+    let lastUpdateTime = Date.now();
+    
     const tick = () => {
       const now = Date.now();
       const delta = Math.floor((now - (lastUpdatedAt || now)) / 1000);
@@ -83,6 +92,17 @@ export default function ClaudeTimer() {
         const newElapsed = Math.min(elapsedTime + delta, totalDuration);
         dispatch(setElapsedTime(newElapsed));
         dispatch(setLastUpdatedAt(now));
+        
+        // Update session duration every 5 seconds while running (only on focus page)
+        if (currentPage === 'focus' && currentSessionIdRef.current && now - lastUpdateTime > 5000) {
+          focusStatsService.updateSession(currentSessionIdRef.current, {
+            duration: newElapsed,
+            status: 'active',
+          }).catch(error => {
+            console.error('Error updating session duration:', error);
+          });
+          lastUpdateTime = now;
+        }
       }
       if (elapsedTime + delta < totalDuration) {
         animationFrame = window.requestAnimationFrame(tick);
@@ -95,7 +115,7 @@ export default function ClaudeTimer() {
       window.cancelAnimationFrame(animationFrame);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, lastUpdatedAt, elapsedTime, totalDuration, dispatch]);
+  }, [running, lastUpdatedAt, elapsedTime, totalDuration, currentPage, dispatch]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -143,12 +163,57 @@ export default function ClaudeTimer() {
   const offset = circumference * (1 - progress / 100);
 
   // Handlers
-  const handleToggle = () => {
+  const handleToggle = async () => {
+    const now = Date.now();
+    
     if (status === 'running') {
       dispatch(setStatus('paused'));
+      lastPauseTimeRef.current = now;
+      
+      // Update focus session with current elapsed time (only on focus page)
+      if (currentPage === 'focus' && currentSessionIdRef.current) {
+        try {
+          await focusStatsService.updateSession(currentSessionIdRef.current, {
+            status: 'active',
+            duration: elapsedTime,
+          });
+        } catch (error) {
+          console.error('Error tracking focus session pause:', error);
+        }
+      }
     } else {
       dispatch(setStatus('running'));
-      dispatch(setLastUpdatedAt(Date.now()));
+      dispatch(setLastUpdatedAt(now));
+      
+      // Track focus session start/resume (only on focus page)
+      if (currentPage === 'focus') {
+        try {
+          if (!currentSessionIdRef.current) {
+            // Create new session
+            const date = new Date().toISOString().split('T')[0];
+            const session = await focusStatsService.createSession({
+              date,
+              startTime: new Date(now).toISOString(),
+              duration: elapsedTime,
+              status: 'active',
+              timerSessionsStarted: 1,
+              sessionsResisted: 0,
+            });
+            currentSessionIdRef.current = session.sessionId;
+            sessionStartTimeRef.current = now;
+          } else {
+            // Update existing session (resume)
+            await focusStatsService.updateSession(currentSessionIdRef.current, {
+              status: 'active',
+              duration: elapsedTime,
+            });
+            sessionStartTimeRef.current = now;
+          }
+          lastPauseTimeRef.current = null;
+        } catch (error) {
+          console.error('Error tracking focus session start:', error);
+        }
+      }
     }
   };
 
@@ -156,8 +221,66 @@ export default function ClaudeTimer() {
     dispatch(setCurrentPage(page));
   };
 
-  const handleStop = () => {
+  // Clean up session tracking when switching away from focus page
+  useEffect(() => {
+    if (currentPage !== 'focus' && currentSessionIdRef.current) {
+      // If switching away from focus page, mark session as interrupted
+      focusStatsService.updateSession(currentSessionIdRef.current, {
+        status: 'interrupted',
+        duration: elapsedTime,
+        endTime: new Date().toISOString(),
+      }).catch(error => {
+        console.error('Error tracking interrupted session on page switch:', error);
+      });
+      currentSessionIdRef.current = null;
+      sessionStartTimeRef.current = null;
+      lastPauseTimeRef.current = null;
+    }
+  }, [currentPage, elapsedTime]);
+
+  // Track completed session when timer reaches 0 (full duration completed)
+  useEffect(() => {
+    const timeLeft = Math.max(totalDuration - elapsedTime, 0);
+    if (currentPage === 'focus' && timeLeft === 0 && status === 'stopped' && elapsedTime >= totalDuration) {
+      const trackCompletion = async () => {
+        if (currentSessionIdRef.current) {
+          try {
+            await focusStatsService.updateSession(currentSessionIdRef.current, {
+              status: 'completed',
+              duration: elapsedTime,
+              endTime: new Date().toISOString(),
+            });
+          } catch (error) {
+            console.error('Error tracking completed session:', error);
+          }
+          currentSessionIdRef.current = null;
+          sessionStartTimeRef.current = null;
+          lastPauseTimeRef.current = null;
+        }
+      };
+      trackCompletion();
+    }
+  }, [status, elapsedTime, totalDuration, currentPage]);
+
+  const handleStop = async () => {
     dispatch(setStatus('stopped'));
+    
+    // Track interrupted session if it exists (only on focus page)
+    if (currentPage === 'focus' && currentSessionIdRef.current) {
+      try {
+        await focusStatsService.updateSession(currentSessionIdRef.current, {
+          status: 'interrupted',
+          duration: elapsedTime,
+          endTime: new Date().toISOString(),
+        });
+      } catch (error) {
+        console.error('Error tracking interrupted session:', error);
+      }
+      currentSessionIdRef.current = null;
+      sessionStartTimeRef.current = null;
+      lastPauseTimeRef.current = null;
+    }
+    
     dispatch(setElapsedTime(0));
     dispatch(setPlaybackPosition(0));
     dispatch(resetTimerState({

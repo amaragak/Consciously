@@ -1,0 +1,428 @@
+[
+  {
+    "date": "2025-01-20",
+    "sessions": [
+      {
+        "startTime": "2025-01-20T09:00:00Z",
+        "endTime": "2025-01-20T09:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Morning deep work session"
+      },
+      {
+        "startTime": "2025-01-20T10:30:00Z",
+        "endTime": "2025-01-20T10:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Code review and refactoring"
+      },
+      {
+        "startTime": "2025-01-20T14:00:00Z",
+        "endTime": "2025-01-20T14:20:00Z",
+        "duration": 1200,
+        "status": "interrupted",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 1,
+        "focusGoal": 120,
+        "notes": "Interrupted by urgent meeting"
+      },
+      {
+        "startTime": "2025-01-20T15:00:00Z",
+        "endTime": "2025-01-20T15:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Feature implementation"
+      },
+      {
+        "startTime": "2025-01-20T16:30:00Z",
+        "endTime": "2025-01-20T16:50:00Z",
+        "duration": 1200,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Documentation writing"
+      }
+    ]
+  },
+  {
+    "date": "2025-01-19",
+    "sessions": [
+      {
+        "startTime": "2025-01-19T08:45:00Z",
+        "endTime": "2025-01-19T09:10:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Early morning planning session"
+      },
+      {
+        "startTime": "2025-01-19T10:00:00Z",
+        "endTime": "2025-01-19T10:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "API development"
+      },
+      {
+        "startTime": "2025-01-19T11:00:00Z",
+        "endTime": "2025-01-19T11:15:00Z",
+        "duration": 900,
+        "status": "resisted",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 1,
+        "focusGoal": 120,
+        "notes": "Stopped early - needed break"
+      },
+      {
+        "startTime": "2025-01-19T13:30:00Z",
+        "endTime": "2025-01-19T13:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Afternoon coding session"
+      },
+      {
+        "startTime": "2025-01-19T15:00:00Z",
+        "endTime": "2025-01-19T15:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Testing and debugging"
+      },
+      {
+        "startTime": "2025-01-19T16:00:00Z",
+        "endTime": "2025-01-19T16:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Code review"
+      }
+    ]
+  },
+  {
+    "date": "2025-01-18",
+    "sessions": [
+      {
+        "startTime": "2025-01-18T09:15:00Z",
+        "endTime": "2025-01-18T09:40:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Morning standup prep"
+      },
+      {
+        "startTime": "2025-01-18T10:30:00Z",
+        "endTime": "2025-01-18T10:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Feature development"
+      },
+      {
+        "startTime": "2025-01-18T11:30:00Z",
+        "endTime": "2025-01-18T11:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Database optimization"
+      },
+      {
+        "startTime": "2025-01-18T14:00:00Z",
+        "endTime": "2025-01-18T14:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "UI improvements"
+      },
+      {
+        "startTime": "2025-01-18T15:30:00Z",
+        "endTime": "2025-01-18T15:50:00Z",
+        "duration": 1200,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Email responses"
+      }
+    ]
+  },
+  {
+    "date": "2025-01-17",
+    "sessions": [
+      {
+        "startTime": "2025-01-17T08:30:00Z",
+        "endTime": "2025-01-17T08:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Early morning reading"
+      },
+      {
+        "startTime": "2025-01-17T10:00:00Z",
+        "endTime": "2025-01-17T10:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Sprint planning"
+      },
+      {
+        "startTime": "2025-01-17T11:00:00Z",
+        "endTime": "2025-01-17T11:20:00Z",
+        "duration": 1200,
+        "status": "interrupted",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Interrupted by call"
+      },
+      {
+        "startTime": "2025-01-17T13:00:00Z",
+        "endTime": "2025-01-17T13:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Afternoon deep work"
+      },
+      {
+        "startTime": "2025-01-17T14:30:00Z",
+        "endTime": "2025-01-17T14:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Code refactoring"
+      },
+      {
+        "startTime": "2025-01-17T16:00:00Z",
+        "endTime": "2025-01-17T16:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Documentation"
+      }
+    ]
+  },
+  {
+    "date": "2025-01-16",
+    "sessions": [
+      {
+        "startTime": "2025-01-16T09:00:00Z",
+        "endTime": "2025-01-16T09:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Morning routine"
+      },
+      {
+        "startTime": "2025-01-16T10:15:00Z",
+        "endTime": "2025-01-16T10:40:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Bug fixes"
+      },
+      {
+        "startTime": "2025-01-16T11:30:00Z",
+        "endTime": "2025-01-16T11:45:00Z",
+        "duration": 900,
+        "status": "resisted",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 1,
+        "focusGoal": 120,
+        "notes": "Stopped early"
+      },
+      {
+        "startTime": "2025-01-16T13:00:00Z",
+        "endTime": "2025-01-16T13:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Feature implementation"
+      },
+      {
+        "startTime": "2025-01-16T14:30:00Z",
+        "endTime": "2025-01-16T14:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Testing"
+      },
+      {
+        "startTime": "2025-01-16T16:00:00Z",
+        "endTime": "2025-01-16T16:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Code review"
+      }
+    ]
+  },
+  {
+    "date": "2025-01-15",
+    "sessions": [
+      {
+        "startTime": "2025-01-15T09:30:00Z",
+        "endTime": "2025-01-15T09:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Planning session"
+      },
+      {
+        "startTime": "2025-01-15T10:45:00Z",
+        "endTime": "2025-01-15T11:10:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Architecture design"
+      },
+      {
+        "startTime": "2025-01-15T12:00:00Z",
+        "endTime": "2025-01-15T12:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Implementation"
+      },
+      {
+        "startTime": "2025-01-15T14:00:00Z",
+        "endTime": "2025-01-15T14:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Afternoon coding"
+      },
+      {
+        "startTime": "2025-01-15T15:30:00Z",
+        "endTime": "2025-01-15T15:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Documentation"
+      }
+    ]
+  },
+  {
+    "date": "2025-01-14",
+    "sessions": [
+      {
+        "startTime": "2025-01-14T08:00:00Z",
+        "endTime": "2025-01-14T08:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Early morning work"
+      },
+      {
+        "startTime": "2025-01-14T09:30:00Z",
+        "endTime": "2025-01-14T09:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Feature development"
+      },
+      {
+        "startTime": "2025-01-14T11:00:00Z",
+        "endTime": "2025-01-14T11:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Code review"
+      },
+      {
+        "startTime": "2025-01-14T13:30:00Z",
+        "endTime": "2025-01-14T13:55:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Testing"
+      },
+      {
+        "startTime": "2025-01-14T15:00:00Z",
+        "endTime": "2025-01-14T15:25:00Z",
+        "duration": 1500,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "Bug fixes"
+      },
+      {
+        "startTime": "2025-01-14T16:30:00Z",
+        "endTime": "2025-01-14T16:50:00Z",
+        "duration": 1200,
+        "status": "completed",
+        "timerSessionsStarted": 1,
+        "sessionsResisted": 0,
+        "focusGoal": 120,
+        "notes": "End of day cleanup"
+      }
+    ]
+  }
+]
+

@@ -140,18 +140,84 @@ export class FocusStatsService {
     try {
       const headers = await this.getAuthHeaders();
       const cacheBuster = Date.now();
-      const response = await fetch(ServiceUtils.buildUrl(`/focusstats?analytics=true&timeRange=${timeRange}&_t=${cacheBuster}`), {
+      const url = ServiceUtils.buildUrl(`/focusstats?analytics=true&timeRange=${timeRange}&_t=${cacheBuster}`);
+      
+      console.log('Fetching focus analytics from:', url);
+      
+      const response = await fetch(url, {
         method: 'GET',
         headers
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to get focus analytics: ${response.statusText}`);
+        const errorText = await response.text().catch(() => 'Unknown error');
+        console.error('Focus analytics API error:', response.status, response.statusText, errorText);
+        
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('Authentication required');
+        } else if (response.status === 404) {
+          // No data found - return empty analytics structure
+          return {
+            timeRange,
+            dailyStats: [],
+            summary: {
+              totalFocusTime: 0,
+              totalTimerSessions: 0,
+              totalSessionsResisted: 0,
+              dailyFocusGoal: 0,
+              daysGoalMet: 0,
+              totalDays: 0,
+              averageDailyFocus: 0
+            }
+          };
+        } else {
+          throw new Error(`Failed to get focus analytics: ${response.status} ${response.statusText}`);
+        }
       }
 
-      return await response.json();
-    } catch (error) {
+      const data = await response.json();
+      
+      // Handle case where API returns empty data or error structure
+      if (data.error) {
+        console.warn('API returned error in response:', data.error);
+        // Return empty analytics structure instead of throwing
+        return {
+          timeRange,
+          dailyStats: [],
+          summary: {
+            totalFocusTime: 0,
+            totalTimerSessions: 0,
+            totalSessionsResisted: 0,
+            dailyFocusGoal: 0,
+            daysGoalMet: 0,
+            totalDays: 0,
+            averageDailyFocus: 0
+          }
+        };
+      }
+      
+      return data;
+    } catch (error: any) {
       console.error('Error getting focus analytics:', error);
+      
+      // If it's a network error or fetch failed, return empty data instead of throwing
+      if (error?.message?.includes('fetch') || error?.message?.includes('NetworkError') || error?.name === 'TypeError') {
+        console.warn('Network error, returning empty analytics');
+        return {
+          timeRange,
+          dailyStats: [],
+          summary: {
+            totalFocusTime: 0,
+            totalTimerSessions: 0,
+            totalSessionsResisted: 0,
+            dailyFocusGoal: 0,
+            daysGoalMet: 0,
+            totalDays: 0,
+            averageDailyFocus: 0
+          }
+        };
+      }
+      
       throw error;
     }
   }

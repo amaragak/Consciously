@@ -13,7 +13,9 @@
     "deploy-back": "ts-node scripts/deploy-back.ts",
     "deploy-webapp": "ts-node scripts/deploy-webapp.ts",
     "copy-envs": "ts-node scripts/copy-envs.ts",
-    "convert-seed": "ts-node scripts/convert-seed.ts"
+    "convert-seed": "ts-node scripts/convert-seed.ts",
+    "seed-focusstats": "ts-node scripts/seed-focusstats.ts",
+    "seed-focusstats-user": "ts-node scripts/seed-focusstats-user.ts"
   },
   "keywords": [],
   "author": "",

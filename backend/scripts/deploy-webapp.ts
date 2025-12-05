@@ -2,6 +2,7 @@ import { execSync } from 'child_process';
 import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-cloudfront';
 import { fromIni } from '@aws-sdk/credential-providers';
 import path from 'path';
+import { copyEnvs } from './copy-envs';
 
 export async function deployWebApp() {
   const appName = 'ConciouslyExtension';
@@ -69,9 +70,22 @@ export async function deployWebApp() {
     console.log(`✅ Found bucket: ${bucketName}`);
     console.log(`✅ Found distribution: ${distributionId}`);
 
+    console.log('Updating .env files...');
+    copyEnvs(environment, profile);
+
+    // Read Claude API key from environment variable (or use default)
+    const claudeApiKey = process.env.VITE_CLAUDE_API_KEY || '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';
+
     console.log('Building web app...');
     execSync('npm install', { cwd: webAppDir, stdio: 'inherit' });
-    execSync('npm run build:web', { cwd: webAppDir, stdio: 'inherit' });
+    execSync('npm run build:web', { 
+      cwd: webAppDir, 
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        VITE_CLAUDE_API_KEY: claudeApiKey
+      }
+    });
 
     const buildDir = path.join(webAppDir, 'dist');
     console.log(`Uploading to S3 bucket: ${bucketName}`);

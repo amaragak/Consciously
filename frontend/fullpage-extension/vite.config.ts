@@ -86,22 +86,23 @@ export default defineConfig(({ mode }) => {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
     },
-    define: {
-      'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod'),
-      'import.meta.env.VITE_MEDIA_URL': JSON.stringify(process.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net'),
-      'import.meta.env.VITE_REGION': JSON.stringify(process.env.VITE_REGION || 'eu-west-1'),
-      'import.meta.env.VITE_USER_POOL_ID': JSON.stringify(process.env.VITE_USER_POOL_ID || 'eu-west-1_41rPj2jTK'),
-      'import.meta.env.VITE_USER_POOL_CLIENT_ID': JSON.stringify(process.env.VITE_USER_POOL_CLIENT_ID || '4iue63sg1lilfkucfl02sn05kr'),
+          define: {
+        'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || 'https://gbplht22yi.execute-api.eu-west-1.amazonaws.com/prod'),
+        'import.meta.env.VITE_MEDIA_URL': JSON.stringify(process.env.VITE_MEDIA_URL || 'https://dfdyd2eaclmeb.cloudfront.net'),
+        'import.meta.env.VITE_REGION': JSON.stringify(process.env.VITE_REGION || 'eu-west-1'),
+        'import.meta.env.VITE_USER_POOL_ID': JSON.stringify(process.env.VITE_USER_POOL_ID || 'eu-west-1_41rPj2jTK'),
+        'import.meta.env.VITE_USER_POOL_CLIENT_ID': JSON.stringify(process.env.VITE_USER_POOL_CLIENT_ID || '4iue63sg1lilfkucfl02sn05kr'),
       // In dev mode, disable mandatory sign-in to allow development without auth
       'import.meta.env.VITE_MANDATORY_SIGN_IN': JSON.stringify(isDev ? 'false' : (process.env.VITE_MANDATORY_SIGN_IN || 'false')),
-      'import.meta.env.VITE_MEDIA_BUCKET_NAME': JSON.stringify(process.env.VITE_MEDIA_BUCKET_NAME || 'conciouslyextension-media-dev'),
-      'import.meta.env.VITE_MEDIA_DISTRIBUTION_ID': JSON.stringify(process.env.VITE_MEDIA_DISTRIBUTION_ID || 'E2BSHKE9D6JX1P'),
+        'import.meta.env.VITE_MEDIA_BUCKET_NAME': JSON.stringify(process.env.VITE_MEDIA_BUCKET_NAME || 'conciouslyextension-media-dev'),
+        'import.meta.env.VITE_MEDIA_DISTRIBUTION_ID': JSON.stringify(process.env.VITE_MEDIA_DISTRIBUTION_ID || 'E2BSHKE9D6JX1P'),
+      'import.meta.env.VITE_CLAUDE_API_KEY': JSON.stringify(process.env.VITE_CLAUDE_API_KEY || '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'),
       'import.meta.env.MODE': JSON.stringify(mode),
       'import.meta.env.DEV': JSON.stringify(isDev),
       'process.env': JSON.stringify(process.env),
       // Polyfill for Node.js globals (required by AWS Amplify)
       'global': 'globalThis',
-    },
+      },
     build: {
       // Build extension files when building for extension
       rollupOptions: isExtensionBuild ? {
@@ -135,6 +136,23 @@ export default defineConfig(({ mode }) => {
       open: true,
       hmr: {
         overlay: true
+      },
+      proxy: {
+        '/api/claude': {
+          target: 'https://api.anthropic.com',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/claude/, '/v1/messages'),
+          configure: (proxy, _options) => {
+            proxy.on('proxyReq', (proxyReq, req, _res) => {
+              // Forward the API key from environment variable
+              const apiKey = process.env.VITE_CLAUDE_API_KEY || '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';
+              proxyReq.setHeader('x-api-key', apiKey);
+              proxyReq.setHeader('anthropic-version', '2023-06-01');
+              // Set the browser access header required for browser-originated requests
+              proxyReq.setHeader('anthropic-dangerous-direct-browser-access', 'true');
+            });
+          }
+        }
       }
     }
   }

@@ -32,17 +32,30 @@ interface AnalyticsQuery {
   endDate?: string;
 }
 
+// Default user ID for seeded data when user is not authenticated
+const DEFAULT_SEEDED_USER_ID = 'seed-user-focus-stats';
+
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
   try {
     // Get user ID from Cognito
-    const userId = event.requestContext.authorizer?.claims?.sub;
-    if (!userId) {
-      return createResponse(401, { error: 'Unauthorized' });
-    }
-
+    let userId = event.requestContext.authorizer?.claims?.sub;
+    
     const method = event.httpMethod;
     const pathParameters = event.pathParameters;
     const queryParameters = event.queryStringParameters;
+
+    // For GET requests (read-only), allow unauthenticated access using seeded user ID
+    // For write operations (POST, PUT, DELETE), require authentication
+    if (!userId) {
+      if (method === 'GET') {
+        // Use default seeded user ID for read-only requests
+        userId = DEFAULT_SEEDED_USER_ID;
+        console.log('No authenticated user, using default seeded user ID for GET request');
+      } else {
+        // Require authentication for write operations
+        return createResponse(401, { error: 'Unauthorized' });
+      }
+    }
 
     switch (method) {
       case 'GET':

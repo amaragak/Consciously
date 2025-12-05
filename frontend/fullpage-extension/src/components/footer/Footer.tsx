@@ -6,6 +6,7 @@ import SoundscapesButton from './SoundscapesButton';
 import TaskManagerButton from './TaskManagerButton';
 import NotesButton from './NotesButton';
 import GratitudeButton from './GratitudeButton';
+import ChatButton from './ChatButton';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { setSelectedAudioBreak, setIsAudioPlaying } from '@/store/slices/pageSlice';
 import AudioStrip from '../media-player/audio-strip';
@@ -79,6 +80,7 @@ export default function Footer({
         <GratitudeButton />
         <TaskManagerButton />
         <NotesButton />
+        <ChatButton />
       </div>
     </>
   );

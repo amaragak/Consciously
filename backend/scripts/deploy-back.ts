@@ -67,7 +67,7 @@ export function deployBack() {
     console.log('✅ Backend deployed successfully!');
 
     console.log('Reading stack outputs...');
-    copyEnvs();
+    copyEnvs(environment, profile);
   } catch (err) {
     console.error('❌ Backend deployment failed:', err);
     

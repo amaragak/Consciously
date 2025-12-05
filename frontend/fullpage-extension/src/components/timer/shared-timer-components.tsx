@@ -68,9 +68,11 @@ const IntentionLine: React.FC<IntentionLineProps> = ({
   intentions
 }) => {
   const [textWidth, setTextWidth] = React.useState(0);
+  const [inputWidth, setInputWidth] = React.useState(0);
   const [isHovered, setIsHovered] = React.useState(false);
   const measureRef = React.useRef<HTMLSpanElement>(null);
   const lineInputRef = React.useRef<HTMLInputElement>(null);
+  const inputContainerRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (onInputRef && lineInputRef.current) {
@@ -83,11 +85,11 @@ const IntentionLine: React.FC<IntentionLineProps> = ({
     };
   }, [index, onInputRef]);
 
-  // Measure text width using a hidden span element
+  // Measure text width and input container width
   React.useEffect(() => {
-    if (measureRef.current && lineInputRef.current && value && value.trim() !== '') {
+    if (measureRef.current && lineInputRef.current && inputContainerRef.current) {
       requestAnimationFrame(() => {
-        if (measureRef.current && lineInputRef.current) {
+        if (measureRef.current && lineInputRef.current && inputContainerRef.current) {
           const inputStyles = window.getComputedStyle(lineInputRef.current);
           measureRef.current.style.fontFamily = inputStyles.fontFamily;
           measureRef.current.style.fontSize = inputStyles.fontSize;
@@ -95,12 +97,18 @@ const IntentionLine: React.FC<IntentionLineProps> = ({
           measureRef.current.style.letterSpacing = inputStyles.letterSpacing;
           measureRef.current.style.textTransform = inputStyles.textTransform;
           
-          const width = measureRef.current.offsetWidth;
-          setTextWidth(width);
+          // Measure text width
+          const textWidthValue = value && value.trim() !== '' ? measureRef.current.offsetWidth : 0;
+          
+          // Measure available width in input container (accounting for padding)
+          const containerRect = inputContainerRef.current.getBoundingClientRect();
+          const inputRect = lineInputRef.current.getBoundingClientRect();
+          const availableWidth = inputRect.width; // This is the actual input width
+          
+          setTextWidth(textWidthValue);
+          setInputWidth(availableWidth);
         }
       });
-    } else {
-      setTextWidth(0);
     }
   }, [value, isChecked]);
 
@@ -130,7 +138,7 @@ const IntentionLine: React.FC<IntentionLineProps> = ({
 
   return (
     <div 
-      className={`relative inline-flex items-center border rounded-lg px-3 py-1.5 min-w-[300px] max-w-[300px] transition-all ${
+      className={`relative inline-flex items-center border rounded-lg px-3 py-1.5 min-w-[600px] max-w-[600px] transition-all ${
         isFocused 
           ? 'border-white/50 outline-none ring-1 ring-white/20' 
           : 'border-white/35 outline-none'
@@ -169,7 +177,7 @@ const IntentionLine: React.FC<IntentionLineProps> = ({
         </label>
       </div>
       {/* Text input */}
-      <div className="flex-1 relative">
+      <div ref={inputContainerRef} className="flex-1 relative">
         <span
           ref={measureRef}
           className="absolute invisible text-2xl text-white/90 whitespace-pre"
@@ -212,7 +220,7 @@ const IntentionLine: React.FC<IntentionLineProps> = ({
           <div 
             className="absolute top-1/2 left-0 h-0.5 bg-white/90 origin-left strikethrough-line"
             style={{
-              width: `${textWidth}px`
+              width: `${Math.min(textWidth, inputWidth)}px`
             }}
           />
         )}
@@ -238,7 +246,12 @@ const IntentionLine: React.FC<IntentionLineProps> = ({
 
 export const IntentionText: React.FC<IntentionTextProps> = ({ intention, currentPage, onIntentionChange }) => {
   const [intentions, setIntentions] = React.useState<string[]>(() => {
-    return intention && intention.trim() !== '' ? [intention] : [''];
+    if (!intention || intention.trim() === '') {
+      return [''];
+    }
+    // Split by newlines for initial state
+    const split = intention.split('\n').filter(line => line.trim() !== '');
+    return split.length > 0 ? split : [''];
   });
   const [checkedStates, setCheckedStates] = React.useState<boolean[]>([]);
   const [focusedIndex, setFocusedIndex] = React.useState<number | null>(null);
@@ -269,22 +282,60 @@ export const IntentionText: React.FC<IntentionTextProps> = ({ intention, current
 
   // Sync with external intention prop
   React.useEffect(() => {
-    if (intention !== null && intention !== intentions[0]) {
-      if (intention.trim() === '' && intentions.length === 1 && intentions[0] === '') {
-        return; // Already in sync
+    if (intention !== null) {
+      // Split by newlines to create multiple intention lines
+      const splitIntentions = intention.split('\n');
+      
+      // Filter out empty lines, but keep at least one line
+      const finalIntentions = splitIntentions.filter(line => line.trim() !== '');
+      
+      // If all lines are empty or no lines, use a single empty line
+      if (finalIntentions.length === 0) {
+        setIntentions(['']);
+        setCheckedStates([false]);
+        return;
       }
-      setIntentions(intention.trim() !== '' ? [intention] : ['']);
-      setCheckedStates([]);
+      
+      // Check if current intentions match the new split intentions
+      const currentText = intentions.join('\n');
+      const newText = finalIntentions.join('\n');
+      
+      // Only update if they're different
+      // Match by content, not just by length, to properly handle deletions
+      if (currentText !== newText) {
+        // Try to preserve checked states by matching content
+        const newCheckedStates = finalIntentions.map((newLine, newIdx) => {
+          // Find the index of this line in the old intentions array
+          const oldIdx = intentions.findIndex((oldLine, idx) => 
+            oldLine === newLine && idx >= newIdx
+          );
+          // If found and within bounds, preserve the checked state
+          if (oldIdx !== -1 && oldIdx < checkedStates.length) {
+            return checkedStates[oldIdx];
+          }
+          return false;
+        });
+        
+        setIntentions(finalIntentions);
+        setCheckedStates(newCheckedStates);
+      }
+    } else {
+      // If intention is null, reset to single empty line
+      if (intentions.length !== 1 || intentions[0] !== '') {
+        setIntentions(['']);
+        setCheckedStates([false]);
+      }
     }
-  }, [intention]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intention]); // Only depend on intention, not intentions to avoid loops
 
   const handleValueChange = (index: number, value: string) => {
     const newIntentions = [...intentions];
     newIntentions[index] = value;
     setIntentions(newIntentions);
     
-    // Update parent with first line for backward compatibility
-    onIntentionChange?.(newIntentions[0] || '');
+    // Update parent with all lines joined by newlines
+    onIntentionChange?.(newIntentions.join('\n') || '');
   };
 
   const handleCheckboxClick = (index: number) => {
@@ -322,11 +373,14 @@ export const IntentionText: React.FC<IntentionTextProps> = ({ intention, current
       // Multiple rows: delete the row entirely
       const newIntentions = intentions.filter((_, i) => i !== index);
       const newCheckedStates = checkedStates.filter((_, i) => i !== index);
+      
+      // Update local state first
       setIntentions(newIntentions);
       setCheckedStates(newCheckedStates);
       
-      // Update parent with first line for backward compatibility
-      onIntentionChange?.(newIntentions[0] || '');
+      // Update parent with all lines joined by newlines (only non-empty lines)
+      const nonEmptyIntentions = newIntentions.filter(int => int && int.trim() !== '');
+      onIntentionChange?.(nonEmptyIntentions.length > 0 ? nonEmptyIntentions.join('\n') : '');
       
       // Focus the previous line or next line if available
       const focusIndex = Math.min(index, newIntentions.length - 1);

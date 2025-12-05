@@ -248,14 +248,16 @@ export class BackendStack extends cdk.Stack {
     });
 
     // FOCUSSTATS TABLE - Enhanced analytics for focus sessions
+    // Set up without authorizer so GET requests work for unauthenticated users (seeded data)
+    // Write operations (POST/PUT/DELETE) are protected in the Lambda handler
     crudTableSetup(this, {
       api,
       name: 'focusstats',
       pk: 'userId',
       sk: 'sessionId',
       pathParam: 'sessionId',
-      shouldSeed: false,
-      authorizer,
+      shouldSeed: true,
+      authorizer: null, // No authorizer - Lambda handler checks auth for write ops
       gsi: {
         name: 'userId-date-index',
         partitionKey: 'userId',
