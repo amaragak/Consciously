@@ -73,8 +73,8 @@ export async function deployWebApp() {
     console.log('Updating .env files...');
     copyEnvs(environment, profile);
 
-    // Read Claude API key from environment variable (or use default)
-    const claudeApiKey = process.env.VITE_CLAUDE_API_KEY || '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';
+    // Read Claude API key from environment variable
+    const claudeApiKey = process.env.VITE_CLAUDE_API_KEY || '';
 
     console.log('Building web app...');
     execSync('npm install', { cwd: webAppDir, stdio: 'inherit' });

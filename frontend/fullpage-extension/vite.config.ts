@@ -96,7 +96,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_MANDATORY_SIGN_IN': JSON.stringify(isDev ? 'false' : (process.env.VITE_MANDATORY_SIGN_IN || 'false')),
         'import.meta.env.VITE_MEDIA_BUCKET_NAME': JSON.stringify(process.env.VITE_MEDIA_BUCKET_NAME || 'conciouslyextension-media-dev'),
         'import.meta.env.VITE_MEDIA_DISTRIBUTION_ID': JSON.stringify(process.env.VITE_MEDIA_DISTRIBUTION_ID || 'E2BSHKE9D6JX1P'),
-      'import.meta.env.VITE_CLAUDE_API_KEY': JSON.stringify(process.env.VITE_CLAUDE_API_KEY || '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'),
+      'import.meta.env.VITE_CLAUDE_API_KEY': JSON.stringify(process.env.VITE_CLAUDE_API_KEY || ''),
       'import.meta.env.MODE': JSON.stringify(mode),
       'import.meta.env.DEV': JSON.stringify(isDev),
       'process.env': JSON.stringify(process.env),
@@ -145,7 +145,7 @@ export default defineConfig(({ mode }) => {
           configure: (proxy, _options) => {
             proxy.on('proxyReq', (proxyReq, req, _res) => {
               // Forward the API key from environment variable
-              const apiKey = process.env.VITE_CLAUDE_API_KEY || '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';
+              const apiKey = process.env.VITE_CLAUDE_API_KEY || '';
               proxyReq.setHeader('x-api-key', apiKey);
               proxyReq.setHeader('anthropic-version', '2023-06-01');
               // Set the browser access header required for browser-originated requests
